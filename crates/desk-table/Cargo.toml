@@ -1,0 +1,27 @@
+[package]
+name = "desk-table"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "A table: one Markdown file of a project in which several sessions write in turn on one question"
+
+[workspace]
+
+[dependencies]
+desk-files = { path = "../desk-files" }
+# Only its two calls of Windows that encrypt for the user who is logged in.
+desk-secrets = { path = "../desk-secrets" }
+desk-words = { path = "../desk-words" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+similar = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Only the speed of the tests: the fingerprint (sha2) is slow when it is not optimized.
+[profile.dev.package."*"]
+opt-level = 3

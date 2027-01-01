@@ -1,0 +1,17 @@
+[package]
+name = "desk-test-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-core = { path = "../desk-core" }
+serde_json = "1"
+uuid = { version = "1", features = ["v4"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[dev-dependencies]
+desk-accounts = { path = "../../../../crates/desk-accounts" }
+desk-pty = { path = "../../../../crates/desk-pty" }
+tempfile = "3"

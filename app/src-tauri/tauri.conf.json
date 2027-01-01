@@ -1,0 +1,18 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "All AI Projects",
+  "identifier": "local.project-desk",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run client:dev && npm run event:dev && npm run dev",
+    "beforeBuildCommand": "npm run build && npm run client:release && npm run event:release && npm run limits:release"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src ipc: http://ipc.localhost; object-src 'none'; base-uri 'none'; form-action 'none'"
+    }
+  },
+  "bundle": { "active": false, "publisher": "All AI Projects", "icon": ["icons/icon.ico"] }
+}

@@ -1,0 +1,116 @@
+/*
+  Project Desk: the forms of the look „Тънка линия“ (B). Cells of a table: lines of one pixel, no gaps, no corners, smaller letters.
+  Only what is different from forms.css, by the same names; what each is for: FORMS.md.
+  The controls (--control-…) are the names of ../controls.css: here with their first two forms, „с тънка линия“
+  and „само думи“; the third, „като във VS Code“, stays as it is there. The line around a quiet button is
+  the choice of the user.
+*/
+
+:root {
+  /* The window. */
+  --f-letters: 13px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-small-letters: 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-on-mark: inset 0 -2px var(--strong-line);
+
+  /* The row of the projects: the one in front has a line above it and opens downwards. */
+  --f-bar-line: 1px solid var(--line);
+  --f-bar-lead: 0px;
+  --f-bar-line-of-parts: 1px solid var(--line);
+  --f-tab-height: 36px;
+  --f-tab-pad: 13px;
+  --f-tab-state: 0px;
+  --f-tab-under: 0px;
+  --f-tab-over: var(--tab-hover);
+  --f-tab-front-letters: 600 13px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tab-front-mark: inset 0 2px var(--bar-mark);
+
+  /* The row of the sessions: one line in a tab. */
+  --f-row-height: 35px;
+  --f-row-ground: var(--bar);
+  --f-row-line: 1px solid var(--line);
+  --f-session-pad: 0 6px 0 13px;
+  --f-session-flow: flex;
+  --f-session-account: none;
+  --f-session-first-space: 0;
+  --f-session-second-space: 24px;
+  --f-session-more: 4px;
+  /* 1: here the words fade under the cross of a tab. */
+  --f-session-first-fade: 0;
+  --f-session-second-fade: 1;
+  --f-session-line: 0 none;
+  --f-session-over: var(--tab-hover);
+  --f-session-shown-line: 0 none;
+  --f-session-front-line: 0 none;
+  --f-session-shadow: inset 0 2px var(--bar-mark);
+  --f-session-shown-shadow: inset 0 2px var(--button-quiet-line);
+
+  /* How a session stands: a square sign, and the words in the letters of what the program counts. */
+  --f-state-letters: 12px/15px "Cascadia Mono", Consolas, monospace;
+  --f-sign-width: 15px;
+  --f-sign-height: 15px;
+  --f-sign-line: 15px;
+  --f-sign-letters: 10px;
+  --f-sign-corner: 1px;
+  --f-works-ink: var(--soft);
+  --f-waits-ink: var(--on-signal);
+  --f-good-ink: var(--on-badge);
+  --f-bad-ink: var(--card);
+  --f-works-sign: var(--hover);
+  --f-waits-sign: var(--signal);
+  --f-good-sign: var(--badge);
+  --f-bad-sign: var(--bad);
+  --f-waits-words: var(--wait);
+  --f-bad-words: var(--bad);
+
+  /* The places. */
+  --f-part-head: 34px;
+  --f-part-head-pad: 0 6px 0 12px;
+  --f-part-name: 600 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-part-name-ink: var(--soft);
+  --f-tabs-head-back: -34px;
+  --f-tabs-head-over: 1;
+  --f-tabs-head-side: flex-end;
+  --f-tabs-head-name: none;
+  --f-half-line: 0px;
+  --f-half-letters: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* The line above a session. */
+  --f-head: 34px;
+  --f-head-pad: 0 6px 0 14px;
+  --f-head-letters: 12px/1.5 "Cascadia Mono", Consolas, monospace;
+  --f-head-waits-height: 34px;
+  --f-head-waits-sign: var(--signal);
+  --f-head-waits-sign-ink: var(--on-signal);
+  --f-head-waits-state: var(--wait);
+  --f-head-check: 4em;
+
+  /* The left panel and the row at the bottom. */
+  --f-edge-ground: var(--status);
+  --f-edge-list-ground: var(--side);
+  --f-edge-line: 1px solid var(--line);
+  --f-edge-foot-line: 1px solid var(--line);
+  --f-edge-foot-pad: 0 8px;
+  --f-foot-line: 1px solid var(--line);
+  --f-foot-pad: 0 12px;
+  --f-foot-letters: 12px/1.5 "Cascadia Mono", Consolas, monospace;
+
+  /* What floats, and the small corners. */
+  --f-float-corner: 3px;
+  --f-float-shadow: 0 12px 32px -8px var(--shadow);
+  --f-box-corner: 3px;
+  --f-box-shadow: 0 12px 32px -8px var(--shadow);
+  --f-note-corner: 2px;
+  --f-small-corner: 2px;
+  --f-item-corner: 2px;
+}
+
+:root:not([data-forms="compact"]) {
+  --control-height: 24px;
+  --control-pad: 9px;
+  --control-radius: 2px;
+  --control-letters: 12.5px;
+  --control-gap: 5px;
+  --control-space: 4px;
+  --control-sign: 15px;
+}

@@ -1,0 +1,38 @@
+fn main() {
+    // The names of the commands in src/lib.rs. A permission is written for each.
+    tauri_plugin::Builder::new(&[
+        "watch",
+        "begin",
+        "allow",
+        "assign",
+        "prepare",
+        "give",
+        "handed",
+        "seen",
+        "take",
+        "stop",
+        "answer",
+        "line",
+        "close",
+        "rename",
+        "opinions",
+        "opinions_text",
+        "names_in_question",
+        "begin_opinions",
+        "look_at_opinions",
+        "ask_for_opinion",
+        "opinion_given",
+        "opinion_answered",
+        "opinion_ended",
+        "comparison_text",
+        "ask_to_compare",
+        "comparison_given",
+        "compared",
+        "comparison_ended",
+        "show_names",
+        "choose_opinion",
+        "write_opinions",
+        "forget_opinions",
+    ])
+    .build();
+}

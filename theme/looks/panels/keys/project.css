@@ -1,0 +1,12 @@
+/*
+  Project Desk: the page „Клавиши“ in the look „Цвят на проекта“ (D). The values are those that the window has
+  for its own notes and boxes in forms-project.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-keys-note: 10px;
+  --f-keys-field: 6px;
+  --f-keys-key: 5px;
+  --f-keys-box: 12px;
+  --f-keys-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+}

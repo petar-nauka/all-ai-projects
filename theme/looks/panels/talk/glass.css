@@ -1,0 +1,86 @@
+/*
+  Project Desk: the conversation in the look „Стъкло“ (E). What each name is: README.md.
+  A card is one level above the ground: a line of one pixel and a soft shadow, and no border.
+*/
+
+:root {
+  /* The conversation. */
+  --f-talk-space: 6px 16px 6px;
+  --f-talk-side: 16px;
+  --f-talk-gap: 16px;
+  --f-talk-scroll: var(--field-line) transparent;
+
+  /* Your words. */
+  --f-talk-yours-wide: 86%;
+  --f-talk-yours-pad: 8px 14px;
+  --f-talk-yours-corner: 12px 12px 4px 12px;
+  --f-talk-yours-ground: var(--said);
+  --f-talk-yours-ink: var(--text);
+
+  /* An answer. */
+  --f-talk-heading-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-talk-heading-weight: 600;
+  --f-talk-heading-1: 20px;
+  --f-talk-heading-2: 18px;
+  --f-talk-heading-3: 16px;
+  --f-talk-heading-3-above: 1em;
+  --f-talk-heading-under: 0.45em;
+  --f-talk-list-pad: 18px;
+  --f-talk-list-gap: 6px;
+  --f-talk-word-ground: var(--code-ground);
+  --f-talk-word-pad: 1px 5px;
+  --f-talk-code-ground: var(--code-ground);
+  --f-talk-code-clip: hidden;
+  --f-talk-code-line: 0 none;
+  --f-talk-code-pad: 2px 12px 12px;
+  --f-talk-bar-line: 0 none;
+  --f-talk-bar-family: "Cascadia Mono", Consolas, monospace;
+
+  /* The line under an answer, where it has no room: README.md. */
+  --f-talk-under-give: 1;
+
+  /* What it did. */
+  --f-talk-did-line: 2px solid var(--line);
+  --f-talk-did-next: -8px;
+
+  /* A change that waits. */
+  --f-talk-card-space: 2px 16px 12px;
+  --f-talk-card-pad: 12px 14px;
+  --f-talk-card-low: 12px;
+  --f-talk-card-line: 0 none;
+  --f-talk-card-ground: var(--card);
+  --f-talk-card-shadow: 0 0 0 1px var(--layer-stroke), 0 2px 8px var(--raise);
+  --f-talk-waits-ground: none;
+  --f-talk-waits-ink: var(--wait);
+  --f-talk-waits-pad: 0 0 0 4px;
+  --f-talk-waits-break: nowrap;
+
+  /* A question that waits: the amber of the look is see-through, so the card stands under it. */
+  --f-talk-ask-ground: linear-gradient(var(--wait-tint), var(--wait-tint)), var(--card);
+  --f-talk-ask-part: color-mix(in srgb, var(--wait) 32%, transparent);
+  --f-talk-sign: grid;
+  --f-talk-sign-room: 28px;
+  --f-talk-sign-at: 1px 0 0 -28px;
+  --f-talk-sign-ink: var(--wait);
+  --f-talk-sign-size: 16px;
+
+  /* The box for writing: a field of Windows, whose lower edge is the stronger one. */
+  --f-talk-write-space: 8px 16px 16px;
+  --f-talk-write-line: 0 none;
+  --f-talk-box: flex;
+  --f-talk-box-pad: 9px 8px 8px 13px;
+  --f-talk-box-brief: 2px;
+  --f-talk-box-line: 1px solid var(--field-edge);
+  --f-talk-box-under: 1px solid var(--field-line);
+  --f-talk-box-corner: 8px;
+  --f-talk-box-ground: var(--field);
+  --f-talk-box-ring: 0 0 0 1px var(--focus);
+  --f-talk-text-low: 38px;
+  --f-talk-text-pad: 0;
+  --f-talk-text-edge: transparent;
+  --f-talk-text-ground: none;
+  --f-talk-text-ring: transparent;
+
+  /* The small corners. */
+  --f-talk-small-corner: 4px;
+}

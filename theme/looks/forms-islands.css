@@ -1,0 +1,148 @@
+/*
+  Project Desk: the forms of the look „Острови“ (A). Quiet places with round corners that lie apart on a darker ground, with no lines.
+  Only what is different from forms.css, by the same names; what each is for: FORMS.md.
+  The controls (--control-…) are the names of ../controls.css: here with their first two forms, „с тънка линия“
+  and „само думи“; the third, „като във VS Code“, stays as it is there. The line around a quiet button is
+  the choice of the user.
+*/
+
+:root {
+  /* The window: islands on a ground. */
+  --f-letters: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-small-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-on: var(--pair);
+  --f-control-on-ink: var(--on-bar);
+  --f-control-on-mark: none;
+  --f-curve: squircle;
+  --f-front-space: 0 8px;
+  --f-between: 8px;
+  --f-between-line: transparent;
+
+  /* The row of the projects: pills on the ground. */
+  --f-bar-ground: none;
+  --f-bar-line: 0 none;
+  --f-bar-space: 8px 8px 8px 4px;
+  --f-system-edges: 1px;
+  --f-system-first: 1px;
+  --f-system-corner: 10px;
+  --f-bar-lead: 8px;
+  --f-bar-line-of-parts: 0 none;
+  --f-tab-gap: 2px;
+  --f-tab-height: 34px;
+  --f-tab-corner: 13px;
+  --f-tab-pad: 14px;
+  --f-tab-state: 0px;
+  --f-tab-under: 0px;
+  --f-tab-over: var(--tab-hover);
+  --f-tab-front: var(--tab-front);
+  --f-tab-front-letters: 600 14px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tab-front-mark: 0 1px 2px light-dark(#0B3A3F1A, #0000);
+
+  /* The row of the sessions: one line in a tab, the name and how it stands. */
+  --f-row-height: 40px;
+  --f-row-ground: none;
+  --f-row-line: 0 none;
+  --f-row-corner: 16px;
+  --f-row-pad: 3px 4px 3px 3px;
+  --f-row-space: 0 0 8px;
+  --f-session-gap: 3px;
+  --f-session-corner: 13px;
+  --f-session-pad: 0 6px 0 12px;
+  --f-session-flow: flex;
+  --f-session-account: none;
+  --f-session-first-space: 0;
+  --f-session-second-space: 24px;
+  --f-session-more: 5px;
+  /* 1: here the words fade under the cross of a tab. */
+  --f-session-first-fade: 0;
+  --f-session-second-fade: 1;
+  --f-session-line: 0 none;
+  --f-session-over: var(--tab-hover);
+  --f-session-shown: var(--pair);
+  --f-session-shown-line: 0 none;
+  --f-session-front: var(--tab-front);
+  --f-session-front-line: 0 none;
+  --f-session-shadow: 0 1px 2px light-dark(#0B3A3F1A, #0000);
+  --f-session-drop: 0;
+
+  /* How a session stands: a round mark with a sign in it. */
+  --f-state-letters: 12.5px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-sign-width: 20px;
+  --f-sign-height: 20px;
+  --f-sign-line: 20px;
+  --f-sign-letters: 12px;
+  --f-sign-corner: 50%;
+  --f-works-ink: var(--work);
+  --f-works-sign: var(--work-tint);
+  --f-waits-sign: var(--wait-tint);
+  --f-good-sign: var(--good-tint);
+  --f-bad-sign: var(--bad-tint);
+  --f-waits-words: var(--wait);
+  --f-bad-words: var(--bad);
+
+  /* The places: each is an island, and so is each of two sessions. */
+  --f-part-corner: 22px;
+  --f-part-head: 48px;
+  --f-part-head-pad: 0 8px 0 16px;
+  --f-part-head-line: 0 none;
+  --f-part-name: 600 14px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tabs-head-back: -48px;
+  --f-tabs-head-over: 1;
+  --f-tabs-head-side: flex-end;
+  --f-tabs-head-name: none;
+  --f-sessions-ground: none;
+  --f-sessions-clip: visible;
+  --f-half-corner: 22px;
+  --f-half-clip: hidden;
+  --f-half-ground: var(--card);
+  --f-half-front: var(--card);
+  --f-half-front-shadow: 0 1px 2px light-dark(#0B3A3F1A, #0000), 0 12px 28px -10px light-dark(#0B3A3F38, #0000), inset 0 0 0 1px light-dark(#0000, #FFFFFF0A);
+  --f-half-line: 0px;
+  --f-half-letters: 15px/1.55 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* The line above a session. */
+  --f-head: 48px;
+  --f-head-pad: 0 9px 0 16px;
+  --f-head-line: 0 none;
+  --f-head-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-head-narrow-pad: 6px;
+  --f-head-narrow-letters: 12.5px;
+  --f-head-waits-sign: var(--wait-tint);
+  --f-head-waits-state: var(--wait);
+  --f-head-waits-height: 48px;
+  --f-head-check: 4em;
+
+  /* The left panel and the row at the bottom. */
+  --f-edge-line: 0 none;
+  --f-edge-corner: 22px;
+  --f-edge-list-corner: 22px;
+  --f-edge-ground: none;
+  --f-edge-list-ground: var(--side);
+  --f-edge-clip: hidden;
+  --f-edge-space: 0 0 0 8px;
+  --f-edge-foot-line: 0 none;
+  --f-edge-foot-pad: 2px 8px 2px 0;
+  --f-foot-ground: none;
+  --f-foot-line: 0 none;
+  --f-foot-pad: 2px 8px;
+  --f-foot-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* What floats, and the small corners. */
+  --f-float-corner: 20px;
+  --f-float-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#0B3A3F40, #000000B0);
+  --f-box-corner: 20px;
+  --f-box-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#0B3A3F40, #000000B0);
+  --f-note-corner: 13px;
+  --f-small-corner: 11px;
+  --f-item-corner: 14px;
+}
+
+:root:not([data-forms="compact"]) {
+  --control-height: 30px;
+  --control-pad: 12px;
+  --control-radius: 11px;
+  --control-letters: 13.5px;
+  --control-gap: 6px;
+  --control-space: 4px;
+  --control-sign: 16px;
+}

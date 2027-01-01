@@ -1,0 +1,46 @@
+Colour values in this folder are taken from Visual Studio Code.
+
+Which files hold them
+  colours-modern.css   values of the themes "Light Modern" and "Dark Modern"
+  colours-2026.css     values of the themes "Light 2026" and "Dark 2026"
+  Both also hold default values that VS Code registers for colours a theme does not set,
+  among them the 16 colours of its terminal.
+  trial.html, theme.js and terminal.js hold no value of VS Code: they use the names.
+
+Where they were read
+  The public repository https://github.com/microsoft/vscode, read on 2026-12-27:
+  folder extensions/theme-defaults/themes/ and the colour registry under src/vs/,
+  at commit 5333c1dd678257d8b3d71cbd683e0923ad2d3d0d (VS Code 1.151.1);
+  two values at commit 4b2e229d9eecadaab4b4c2825906a0c2a4ae8f68 (the main branch that day).
+  The key of each value stands beside it in the two CSS files. The table with the file and
+  the line of each is in work/2026-12-27-themes/report.md.
+
+What is not VS Code's
+  The names of the colours, the choice of which key serves which part of Project Desk, and
+  the values marked "chosen here" or "corrected" in the CSS files.
+
+The licence of that repository is its file LICENSE.txt, given here whole, as it asks:
+
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2015 - present Microsoft Corporation
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

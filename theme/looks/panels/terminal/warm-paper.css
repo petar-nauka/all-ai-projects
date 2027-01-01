@@ -1,0 +1,19 @@
+/*
+  Project Desk: the terminal in the look „Топла хартия“ (C). What each name is: README.md.
+*/
+
+:root {
+  --f-terminal-letters: 13px;
+  --f-terminal-row: 20px;
+  --f-terminal-pad: 6px 4px 18px 18px;
+
+  /* The bar for scrolling. */
+  --f-terminal-bar-space: 4px;
+  --f-terminal-bar-corner: 7px;
+
+  /* What stands over the rows and above them, as the window draws the like. */
+  --f-terminal-float-corner: var(--f-float-corner);
+  --f-terminal-float-shadow: var(--f-float-shadow);
+  --f-terminal-note-corner: var(--f-note-corner);
+  --f-terminal-small-corner: var(--f-small-corner);
+}

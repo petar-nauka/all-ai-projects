@@ -1,0 +1,25 @@
+/*
+  Project Desk: the page „Маса“ in the look „Стъкло“ (E): the edge of a layer is drawn by its shadow, your lines on the ground of your messages.
+  What each name is: README.md beside this file. The corners and the shadows are those that the window
+  has for its own notes and boxes in forms-glass.css.
+*/
+
+:root {
+  --f-table-note: 8px;
+  --f-table-field: 4px;
+  --f-table-box: 8px;
+  --f-table-shadow: 0 0 0 1px var(--layer-stroke), 0 8px 16px var(--shadow), 0 16px 40px var(--shadow);
+  --f-table-scroll: var(--field-line) transparent;
+  --f-table-title-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-table-title-weight: 600;
+  --f-table-part-weight: 600;
+  --f-table-yours-pad: 8px 14px;
+  --f-table-yours-line: 0 none;
+  --f-table-yours-corner: 8px;
+  --f-table-yours-ground: var(--said);
+  --f-table-code-ground: var(--code-ground);
+  --f-table-code-corner: 8px;
+  --f-table-word-ground: var(--code-ground);
+  --f-table-word-pad: 1px 5px;
+  --f-table-word-corner: 4px;
+}

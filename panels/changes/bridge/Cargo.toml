@@ -1,0 +1,28 @@
+[package]
+name = "desk-changes-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Asks desk-changes for a window, as a Tauri plugin"
+links = "tauri-plugin-desk-changes"
+
+[lib]
+doctest = false
+
+# For the tests only: a Git that never answers. The window does not build it.
+[[bin]]
+name = "desk-changes-slow"
+path = "src/bin/slow.rs"
+test = false
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }
+
+[dependencies]
+desk-changes = { path = "../../../crates/desk-changes" }
+desk-words = { path = "../../../crates/desk-words" }
+tauri = { version = "2.13", default-features = false }
+
+[dev-dependencies]
+tempfile = "3"

@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The trial window asks for a conversation, and to keep what is typed before it closes.",
+  "windows": ["main"],
+  "permissions": ["desk-conversation:default", "core:event:allow-listen", "core:event:allow-unlisten", "core:window:allow-destroy"]
+}

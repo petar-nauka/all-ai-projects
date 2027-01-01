@@ -1,0 +1,111 @@
+/*
+  Project Desk: the forms of the look „Цвят на проекта“ (D). Neutral grey and lines of one pixel; the project in front gives its colour to its tab, to the row of its sessions and to what is pressed.
+  Only what is different from forms.css, by the same names; what each is for: FORMS.md.
+  The controls (--control-…) are the names of ../controls.css: here with their first two forms, „с тънка линия“
+  and „само думи“; the third, „като във VS Code“, stays as it is there. The line around a quiet button is
+  the choice of the user.
+*/
+
+:root {
+  /* The window. */
+  --f-letters: 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-small-letters: 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-on: var(--tab-hover);
+  --f-control-on-ink: var(--on-bar);
+  --f-control-on-mark: none;
+
+  /* The row of the projects: the tab in front joins the row of its sessions. */
+  --f-bar-line: 0 none;
+  --f-bar-space: 6px 8px 0;
+  --f-system-edges: 1px;
+  --f-system-first: 1px;
+  --f-system-corner: 10px;
+  --f-bar-lead: 6px;
+  --f-bar-line-of-parts: 0 none;
+  --f-tab-gap: 2px;
+  --f-tab-height: 38px;
+  --f-tab-corner: 8px 8px 0 0;
+  --f-tab-pad: 10px;
+  --f-tab-state: 0px;
+  --f-tab-under: 0px;
+  --f-tab-over: var(--tab-hover);
+  --f-tab-front: linear-gradient(var(--p) 0 0) top / calc(100% - 24px) 3px no-repeat, var(--p-tint);
+  --f-tab-front-ink: var(--p);
+  --f-tab-front-letters: 600 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tab-front-mark: inset 0 1px var(--p-line), inset 1px 0 var(--p-line), inset -1px 0 var(--p-line);
+
+  /* The chip of a project. */
+  --f-chip: grid;
+  --f-chip-size: 18px;
+  --f-chip-corner: 5px;
+  --f-chip-letters: 700 11px/1 "Segoe UI Variable Small", "Segoe UI", sans-serif;
+
+  /* The row of the sessions, in the colour of the project. A session that is on the screen joins its place. */
+  --f-row-height: 54px;
+  --f-row-ground: var(--p-tint);
+  --f-row-line: 1px solid var(--p-line);
+  --f-row-pad: 7px 8px 0;
+  --f-session-gap: 2px;
+  --f-session-corner: 8px 8px 0 0;
+  --f-session-pad: 2px 10px 3px 12px;
+  --f-session-line: 0 none;
+  --f-session-shown: var(--card);
+  --f-session-shown-line: 0 none;
+  --f-session-shown-shadow: inset 0 1px var(--p-line), inset 1px 0 var(--p-line), inset -1px 0 var(--p-line);
+  /* Less than the shared tint: with all of it the small words fall under 4.5 to 1 on the colour of a project. */
+  --f-session-over: color-mix(in srgb, var(--hover) 60%, transparent);
+  --f-session-front: linear-gradient(var(--p) 0 0) top / calc(100% - 16px) 2px no-repeat, var(--card);
+  --f-session-front-line: 0 none;
+  --f-session-shadow: inset 0 1px var(--p-line), inset 1px 0 var(--p-line), inset -1px 0 var(--p-line);
+
+  /* How a session stands: a sign and a word in the colour of the state. */
+  --f-state-letters: 12px/1.35 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-works-ink: var(--work);
+  --f-works-words: var(--work);
+  --f-waits-words: var(--wait);
+  --f-good-words: var(--good);
+  --f-bad-words: var(--bad);
+
+  /* The places. */
+  --f-part-head: 34px;
+  --f-part-head-pad: 0 6px 0 14px;
+  --f-part-name: 600 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-part-name-ink: var(--soft);
+  --f-tabs-head-back: -34px;
+  --f-tabs-head-over: 1;
+  --f-tabs-head-press: none;
+  --f-half-line: 0px;
+  --f-half-letters: 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* The line above a session. */
+  --f-head: 34px;
+  --f-head-pad: 0 6px 0 14px;
+  --f-head-letters: 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-head-waits-state: var(--wait);
+  --f-head-waits-height: 34px;
+  --f-head-check: 4em;
+
+  /* The row at the bottom. */
+  --f-edge-foot-pad: 1px 8px;
+  --f-foot-pad: 1px 14px;
+  --f-foot-letters: 12px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* What floats, and the small corners. */
+  --f-float-corner: 12px;
+  --f-float-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+  --f-box-corner: 12px;
+  --f-box-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+  --f-note-corner: 10px;
+  --f-small-corner: 6px;
+  --f-item-corner: 7px;
+}
+
+:root:not([data-forms="compact"]) {
+  --control-height: 26px;
+  --control-pad: 10px;
+  --control-radius: 6px;
+  --control-letters: 13px;
+  --control-gap: 6px;
+  --control-space: 4px;
+  --control-sign: 16px;
+}

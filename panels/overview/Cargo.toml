@@ -1,0 +1,10 @@
+# The bridge and the trial window share one lock file and one target folder. The real window
+# uses only the bridge, by path.
+[workspace]
+members = ["bridge", "trial/src-tauri"]
+resolver = "3"
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

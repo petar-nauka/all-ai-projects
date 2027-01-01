@@ -1,0 +1,23 @@
+/*
+  Project Desk: the terminal in the look „Стъкло“ (E). What each name is: README.md.
+  A screen with corners of its own, set a little into the layer.
+*/
+
+:root {
+  --f-terminal-letters: 12.5px;
+  --f-terminal-row: 18px;
+  --f-terminal-set: 0 8px 8px;
+  --f-terminal-pad: 10px 1px 10px 12px;
+  --f-terminal-corner: 6px;
+  --f-terminal-line: inset 0 0 0 1px var(--line);
+
+  /* The bar for scrolling. */
+  --f-terminal-bar-space: 5px;
+  --f-terminal-bar-corner: 7px;
+
+  /* What stands over the rows and above them, as the window draws the like. */
+  --f-terminal-float-corner: var(--f-float-corner);
+  --f-terminal-float-shadow: var(--f-float-shadow);
+  --f-terminal-note-corner: var(--f-note-corner);
+  --f-terminal-small-corner: var(--f-small-corner);
+}

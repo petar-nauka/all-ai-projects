@@ -1,0 +1,81 @@
+/*
+  Project Desk: the conversation in the look „Цветът на проекта“ (D). What each name is: README.md.
+  Thin lines and small corners; your words and the bullets are in the colour of the project in front.
+*/
+
+:root {
+  /* The conversation. */
+  --f-talk-space: 14px 14px 6px;
+  --f-talk-side: 14px;
+  --f-talk-gap: 14px;
+  --f-talk-scroll: var(--field-line) transparent;
+
+  /* Your words. */
+  --f-talk-yours-wide: 88%;
+  --f-talk-yours-pad: 8px 12px;
+  --f-talk-yours-corner: 12px 12px 4px 12px;
+  --f-talk-yours-ground: var(--p-tint);
+  --f-talk-yours-ink: var(--text);
+
+  /* An answer. */
+  --f-talk-heading-weight: 600;
+  --f-talk-heading-1: 17px;
+  --f-talk-heading-2: 15.5px;
+  --f-talk-heading-3: 14px;
+  --f-talk-heading-3-above: 1em;
+  --f-talk-heading-under: 0.45em;
+  --f-talk-bullet-ink: var(--p);
+  --f-talk-list-pad: 16px;
+  --f-talk-list-gap: 6px;
+  --f-talk-word-ground: var(--code-ground);
+  --f-talk-code-ground: var(--code-ground);
+  --f-talk-code-clip: hidden;
+  --f-talk-code-pad: 8px 10px;
+  --f-talk-bar-pad: 0 2px 0 10px;
+  --f-talk-bar-family: "Cascadia Mono", Consolas, monospace;
+
+  /* The line under an answer, where it has no room: README.md. */
+  --f-talk-under-give: 1;
+
+  /* What it did. */
+  --f-talk-did-line: 2px solid var(--line);
+  --f-talk-did-next: -6px;
+
+  /* A change that waits. */
+  --f-talk-card-space: 0 14px 10px;
+  --f-talk-card-pad: 10px 12px;
+  --f-talk-card-low: 10px;
+  --f-talk-card-line: 1px solid var(--line);
+  --f-talk-card-corner: 10px;
+  --f-talk-card-ground: var(--card);
+  --f-talk-waits-ground: none;
+  --f-talk-waits-ink: var(--wait);
+  --f-talk-waits-pad: 0 0 0 4px;
+  --f-talk-waits-break: nowrap;
+
+  /* A question that waits. */
+  --f-talk-ask-ground: var(--wait-tint);
+  --f-talk-ask-line: 1px solid var(--wait-line);
+  --f-talk-ask-part: var(--wait-line);
+  --f-talk-sign: grid;
+  --f-talk-sign-room: 28px;
+  --f-talk-sign-at: 1px 0 0 -28px;
+  --f-talk-sign-ink: var(--wait);
+  --f-talk-sign-size: 16px;
+
+  /* The box for writing: one field with everything in it. */
+  --f-talk-write-space: 6px 14px 14px;
+  --f-talk-write-line: 0 none;
+  --f-talk-box: flex;
+  --f-talk-box-pad: 7px 8px 6px 11px;
+  --f-talk-box-brief: 2px;
+  --f-talk-box-line: 1px solid var(--field-line);
+  --f-talk-box-corner: 12px;
+  --f-talk-box-ground: var(--field);
+  --f-talk-box-ring: 0 0 0 1px var(--focus);
+  --f-talk-text-low: 38px;
+  --f-talk-text-pad: 0;
+  --f-talk-text-edge: transparent;
+  --f-talk-text-ground: none;
+  --f-talk-text-ring: transparent;
+}

@@ -1,0 +1,6 @@
+# All parts keep what the compiler makes on the way in one place, project-desk/target/, so that the
+# same libraries are compiled once. The finished programs stay in the target folder of each part.
+# cargo finds this file from the folder it is started in: start it inside project-desk/.
+# Never a plain `cargo clean`: it empties this place for all parts. See "The room of the builds" in README.md.
+[build]
+build-dir = "target"

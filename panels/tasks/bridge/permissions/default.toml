@@ -1,0 +1,31 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "What the user does with the tasks in the panel. What a client says is told in Rust only."
+permissions = [
+    "allow-watch",
+    "allow-read",
+    "allow-check",
+    "allow-approve",
+    "allow-task",
+    "allow-take",
+    "allow-give-back",
+    "allow-result",
+    "allow-prove",
+    "allow-prove-by",
+    "allow-prove-again",
+    "allow-unfollow",
+    "allow-look",
+    "allow-saved",
+    "allow-written",
+    "allow-accept",
+    "allow-stop",
+    "allow-again",
+    "allow-set-limits",
+    "allow-unapproved",
+    "allow-keep-unapproved",
+    "allow-drop-unapproved",
+    "allow-keep-unsaved",
+    "allow-drop-unsaved",
+    "allow-tell-lead",
+]

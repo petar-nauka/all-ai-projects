@@ -1,0 +1,26 @@
+[package]
+name = "desk-shortcut"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "The shortcut of Project Desk in the Start menu, by which Windows knows its name"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Storage_EnhancedStorage",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+    "Win32_UI_Shell_PropertiesSystem",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+# For the signs that Windows shows, and a second reader of a shortcut.
+windows = { version = "0.62", features = ["Win32_UI_WindowsAndMessaging"] }

@@ -1,0 +1,15 @@
+//! A conversation with OpenCode, for one project and one paid model. OpenCode never has the key: it
+//! asks a relay of ours. It asks a person before a command and before a change. See README.md.
+#![cfg(windows)]
+
+mod error;
+mod message;
+mod session;
+mod settings;
+mod win;
+
+pub use desk_relay::{Count, Held, Patience, Price, Server};
+pub use error::Error;
+pub use message::{Event, HelperState, Permission, Tool, TurnEnd, Works};
+pub use session::{Begun, CHECKED_VERSION, Load, Moment, Open, OpenCode, Start};
+pub use settings::{Model, own_variables};

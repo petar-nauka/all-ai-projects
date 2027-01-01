@@ -1,0 +1,138 @@
+/*
+  Project Desk: the forms of the look „Стъкло“ (E). Two levels: a still base, and on it one solid layer with the whole project. The base is a still picture of a few soft patches under a tint, and not the material of Windows.
+  Only what is different from forms.css, by the same names; what each is for: FORMS.md.
+  The controls (--control-…) are the names of ../controls.css: here with their first two forms, „с тънка линия“
+  and „само думи“; the third, „като във VS Code“, stays as it is there. The line around a quiet button is
+  the choice of the user.
+*/
+
+:root {
+  /* The window: the base is seen to the right of the layer. */
+  --f-letters: 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-small-letters: 12px/1.5 "Segoe UI Variable Small", "Segoe UI", sans-serif;
+  --f-control-on-mark: none;
+  --f-front-space: 0 8px 0 0;
+  /* The five --wall-… under --glass and nothing else: theme/looks/check.mjs counts with that. The colour
+     at the end is what the trials take for the ground, for they see no pictures. */
+  --f-ground:
+    linear-gradient(var(--glass) 0 0),
+    radial-gradient(52% 78% at 4% 0%, var(--wall-1), transparent 72%),
+    radial-gradient(40% 70% at 0% 100%, var(--wall-2), transparent 72%),
+    radial-gradient(46% 90% at 62% 0%, var(--wall-3), transparent 70%),
+    radial-gradient(44% 80% at 100% 100%, var(--wall-4), transparent 72%),
+    linear-gradient(var(--wall-0) 0 0) var(--page);
+
+  /* The row of the projects: capsules on the base. */
+  --f-bar-ground: none;
+  --f-bar-line: 0 none;
+  --f-bar-space: 8px;
+  --f-system-edges: 1px;
+  --f-system-first: 1px;
+  --f-system-corner: 10px;
+  --f-bar-line-of-parts: 0 none;
+  --f-tab-gap: 4px;
+  --f-tab-height: 32px;
+  --f-tab-corner: 8px;
+  --f-tab-pad: 12px;
+  --f-tab-state: 0px;
+  --f-tab-under: 0px;
+  --f-tab-over: var(--tab-hover);
+  --f-tab-front-letters: 600 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tab-front-mark: inset 0 0 0 1px var(--tab-line), 0 1px 3px var(--raise);
+
+  /* The row of the sessions, on the layer: one line in a tab, and a short bar under those that are on the screen. */
+  --f-row-height: 46px;
+  --f-row-ground: var(--card);
+  --f-row-line: 1px solid var(--line);
+  --f-row-corner: 8px 8px 0 0;
+  --f-row-pad: 6px 8px 5px;
+  --f-session-gap: 4px;
+  --f-session-corner: 4px;
+  --f-session-pad: 0 6px 0 12px;
+  --f-session-flow: flex;
+  --f-session-account: none;
+  --f-session-first-space: 0;
+  --f-session-second-space: 24px;
+  --f-session-more: 5px;
+  /* 1: here the words fade under the cross of a tab. */
+  --f-session-first-fade: 0;
+  --f-session-second-fade: 1;
+  --f-session-line: 0 none;
+  --f-session-shown: linear-gradient(var(--field-line) 0 0) bottom / 24px 3px no-repeat;
+  --f-session-shown-line: 0 none;
+  --f-session-front: linear-gradient(var(--accent) 0 0) bottom / 24px 3px no-repeat;
+  --f-session-front-line: 0 none;
+  --f-session-drop: 0;
+
+  /* How a session stands: a capsule in the colour of the state. */
+  --f-state-letters: 12px/18px "Segoe UI Variable Small", "Segoe UI", sans-serif;
+  --f-state-pad: 1px 8px 1px 7px;
+  --f-state-corner: 10px;
+  --f-works-ground: var(--work-tint);
+  --f-waits-ground: var(--wait-tint);
+  --f-good-ground: var(--good-tint);
+  --f-bad-ground: var(--bad-tint);
+  --f-works-ink: var(--work);
+  --f-works-words: var(--work);
+  --f-waits-words: var(--wait);
+  --f-good-words: var(--good);
+  --f-bad-words: var(--bad);
+
+  /* The places: one solid layer, with lines of one pixel in it. */
+  --f-places-corner: 0 0 8px 8px;
+  --f-places-clip: hidden;
+  --f-layer: block;
+  --f-layer-ground: var(--card);
+  --f-layer-corner: 8px;
+  --f-layer-shadow: 0 0 0 1px var(--layer-stroke), 0 1px 2px var(--raise), 0 6px 18px var(--raise);
+  --f-part-side: var(--card);
+  --f-part-head: 36px;
+  --f-part-head-pad: 0 8px 0 16px;
+  --f-part-head-line: 0 none;
+  --f-part-name: 600 13px/20px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-tabs-head-back: -36px;
+  --f-tabs-head-over: 1;
+  --f-tabs-head-press: none;
+  --f-half-line: 0px;
+  --f-half-letters: 14px/22px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* The line above a session. */
+  --f-head: 36px;
+  --f-head-pad: 0 6px 0 16px;
+  --f-head-line: 0 none;
+  --f-head-letters: 12px/1.5 "Segoe UI Variable Small", "Segoe UI", sans-serif;
+  --f-head-narrow-pad: 7px;
+  --f-head-waits-ground: var(--wait-tint);
+  --f-head-waits-state: var(--wait);
+  --f-head-waits-height: 36px;
+  --f-head-check: 4em;
+
+  /* The left panel and the row at the bottom, on the base. */
+  --f-edge-ground: none;
+  --f-edge-line: 0 none;
+  --f-edge-foot-line: 0 none;
+  --f-edge-foot-pad: 2px 8px;
+  --f-foot-ground: none;
+  --f-foot-line: 0 none;
+  --f-foot-pad: 2px 16px;
+  --f-foot-letters: 12px/1.5 "Segoe UI Variable Small", "Segoe UI", sans-serif;
+
+  /* What floats, and the small corners. */
+  --f-float-corner: 8px;
+  --f-float-shadow: 0 0 0 1px var(--layer-stroke), 0 8px 16px var(--shadow), 0 16px 40px var(--shadow);
+  --f-box-corner: 8px;
+  --f-box-shadow: 0 0 0 1px var(--layer-stroke), 0 8px 16px var(--shadow), 0 16px 40px var(--shadow);
+  --f-note-corner: 8px;
+  --f-small-corner: 4px;
+  --f-item-corner: 4px;
+}
+
+:root:not([data-forms="compact"]) {
+  --control-height: 28px;
+  --control-pad: 11px;
+  --control-radius: 4px;
+  --control-letters: 13px;
+  --control-gap: 6px;
+  --control-space: 4px;
+  --control-sign: 16px;
+}

@@ -1,0 +1,12 @@
+/*
+  Project Desk: the question for a secret and the page of the uses in the look „Цвят на проекта“ (D). The values of the
+  boxes and notes are those that the window has for its own in forms-project.css. What each name is:
+  README.md beside this file.
+*/
+
+:root {
+  --f-secret-use-note: 10px;
+  --f-secret-use-word: 5px;
+  --f-secret-use-box: 12px;
+  --f-secret-use-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+}

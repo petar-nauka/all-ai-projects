@@ -1,0 +1,22 @@
+/* The names as `app/src/app.css` had them on 2026-12-27, for the checks: a trial window with
+   these and with no colours file must look as it did before the panels took the new names. Goes
+   away with the values behind the names in the panels, once the real window has the colours. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f5f7, #17191d);
+  --card: light-dark(#ffffff, #20242a);
+  --line: light-dark(#d9dde3, #343a43);
+  --text: light-dark(#1b1f24, #e7eaee);
+  --soft: light-dark(#59626e, #a3acb8);
+  --accent: light-dark(#0b6b55, #83dcbd);
+  --on-accent: light-dark(#ffffff, #10151c);
+  --bar: #172735;
+  --on-bar: #ffffff;
+  --on-bar-soft: #b9c5d0;
+  --bar-mark: #83dcbd;
+  --chosen: light-dark(#dff2ea, #21392f);
+  --good: light-dark(#18703a, #6fd394);
+  --bad: light-dark(#b3261e, #ff9a90);
+  --wait: #ffc14d;
+  --on-wait: #1b1f24;
+}

@@ -1,0 +1,17 @@
+/*
+  Project Desk: the pages of the project file in the look „Стъкло“ (E): the edge of a layer is drawn by its shadow.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-glass.css.
+*/
+
+:root {
+  --f-parcel-corner: 8px;
+  --f-parcel-shadow: 0 0 0 1px var(--layer-stroke), 0 8px 16px var(--shadow), 0 16px 40px var(--shadow);
+  --f-parcel-field-corner: 4px;
+  --f-parcel-letters: 13px;
+  --f-parcel-side: 24px;
+  --f-parcel-top: 20px;
+  --f-parcel-title-weight: 600;
+  --f-parcel-bar: 4px;
+  --f-parcel-bar-corner: 2px;
+}

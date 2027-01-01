@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The trial window uses the pages. What plays the disk, the dialogs, the clipboard and the other computer is commands of its own.",
+  "windows": ["main"],
+  "permissions": ["desk-parcel:default"]
+}

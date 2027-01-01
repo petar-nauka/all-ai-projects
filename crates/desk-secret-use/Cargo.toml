@@ -1,0 +1,68 @@
+[package]
+name = "desk-secret-use"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "A session of Project Desk runs one command with a secret in it and does not see the secret"
+
+[workspace]
+
+[lib]
+doctest = false
+
+# The small program that a session runs. It stays beside Project Desk, in a folder of its own.
+[[bin]]
+name = "desk-secret"
+path = "src/bin/desk_secret.rs"
+test = false
+
+# The second one: it gives a small task to a cheaper model. It speaks the same way with the window.
+[[bin]]
+name = "desk-helper"
+path = "src/bin/desk_helper.rs"
+test = false
+
+# The third one: an MCP server of the list, for the client of a session.
+[[bin]]
+name = "desk-mcp"
+path = "src/bin/desk_mcp.rs"
+test = false
+
+# For the tests only: a session, a window that answers in the place of the user, a command.
+[[bin]]
+name = "desk-secret-stand-in"
+path = "src/bin/stand_in.rs"
+test = false
+
+[dependencies]
+desk-helper = { path = "../desk-helper" }
+desk-secrets = { path = "../desk-secrets" }
+desk-web = { path = "../desk-web" }
+desk-words = { path = "../desk-words" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_Pipes",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Services",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

@@ -1,0 +1,475 @@
+/*
+  Project Desk: the named colours, light and dark. The look „Цвят на проекта“, variant D of the look for 2027.
+
+  Cool grey, and one colour for each project: in full in small places, faintly in the
+  ground of the row of its sessions.
+
+  This file is the one place where the values are written: README.md beside this file. The first
+  block holds the 106 names of colours-modern.css; what is more than them stands after it.
+  Light and dark are chosen as there, with the attribute "data-theme" on the <html> element.
+
+  as in "2026": the drawn look has no value of its own and keeps the one of colours-2026.css.
+
+  The ten colours of the projects are at the end. The attribute "data-project-colour" with a
+  number from 1 to 10 gives an element the names --p…; on the <html> element, for the project in
+  front, it also changes the names marked "follows the project". Without it there, as in „Общ
+  преглед“, a cool grey stands in their place: #444D5E and #C3CBD8 for words, the main button and
+  the ring, and in the grounds #5A6475 and #AAB1BE, as light as the ten, in the same shares.
+
+  The look as it was drawn: work/2026-12-29-look-2027/agent/d/values.md and page.html.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, the words, the lines, the marks. */
+  --page: light-dark(#F5F6F8, #17191C);
+  --card: light-dark(#FFFFFF, #111315);
+  --line: light-dark(#E2E5EA, #2A2E33);
+  --text: light-dark(#1A1D21, #D7DBE0);
+  --soft: light-dark(#59616C, #9AA2AC); /* dark: corrected from #959DA7, which gave 4.31 to 1 on a chosen row */
+  --accent: light-dark(#444D5E, #C3CBD8); /* follows the project · of the ten, light: corrected, 5% deeper than the colour itself, which gave 4.29 to 1 on a chosen row for colour 8 */
+  --on-accent: light-dark(#FFFFFF, #0E1012);
+  --bar: light-dark(#F5F6F8, #17191C);
+  --on-bar: light-dark(#1A1D21, #D7DBE0);
+  --on-bar-soft: light-dark(#59616C, #959DA7);
+  --bar-mark: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --chosen: light-dark(#DFE2E6, #34373C); /* follows the project */
+  --good: light-dark(#0A6E3C, #62CF9B);
+  --bad: light-dark(#B3261E, #F58B82);
+
+  /* Marks. */
+  --wait: light-dark(#855400, #E5B454);
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#F5F6F8, #17191C);
+  --tab-front: light-dark(#F0F1F3, #2A2D31); /* follows the project */
+  --tab-hover: light-dark(#E9EBEF, #202328);
+  --tab-line: light-dark(#E2E5EA, #2A2E33);
+  --bar-line: light-dark(#E2E5EA, #2A2E33);
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F5F6F8, #17191C);
+  --on-side: light-dark(#1A1D21, #D7DBE0);
+  --side-line: light-dark(#E2E5EA, #2A2E33);
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#1A1D2112, #FFFFFF12);
+  --on-chosen: light-dark(#14171A, #F0F2F4);
+  --chosen-focus: light-dark(#D0D3D9, #43474D); /* follows the project */
+  --on-chosen-focus: light-dark(#14171A, #F0F2F4);
+
+  /* The bar at the bottom. */
+  --status: light-dark(#F5F6F8, #17191C);
+  --on-status: light-dark(#59616C, #959DA7);
+  --status-line: light-dark(#E2E5EA, #2A2E33);
+  --status-hover: light-dark(#E6E8EC, #24282D);
+  --on-status-hover: light-dark(#14171A, #FFFFFF);
+
+  /* Focus and shadow. */
+  --focus: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --shadow: light-dark(#1A1D2126, #00000080);
+
+  /* Buttons. */
+  --button: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --on-button: light-dark(#FFFFFF, #0E1012);
+  --button-hover: light-dark(#3C4453, #CDD3DE); /* follows the project */
+  --button-line: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --button-quiet: light-dark(#ECEEF1, #22262B);
+  --on-button-quiet: light-dark(#1A1D21, #D7DBE0);
+  --button-quiet-line: light-dark(#D6DAE0, #363B42);
+  --button-quiet-hover: light-dark(#E3E6EA, #2A2E34);
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #0E1012);
+  --on-field: light-dark(#1A1D21, #D7DBE0);
+  --field-line: light-dark(#C4C9D1, #3B4149);
+  --field-hint: light-dark(#666E79, #8D959F);
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#FFFFFF, #1D2024);
+  --float-line: light-dark(#D9DDE3, #343940);
+
+  /* A count beside a name. */
+  --badge: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --on-badge: light-dark(#FFFFFF, #0E1012);
+
+  /* The editor. */
+  --editor: light-dark(#FFFFFF, #111315);
+  --on-editor: light-dark(#1A1D21, #D2D6DB);
+  --editor-number: light-dark(#6B7380, #7F8791);
+  --editor-number-here: light-dark(#1A1D21, #D2D6DB);
+  --editor-caret: light-dark(#1A1D21, #D2D6DB);
+  --editor-marked: light-dark(#444D5E40, #C3CBD84C); /* follows the project */
+  --editor-marked-idle: light-dark(#444D5E1F, #C3CBD829); /* follows the project */
+  --editor-marked-same: light-dark(#444D5E1A, #C3CBD829); /* follows the project */
+  --editor-line-here: light-dark(#1A1D210A, #FFFFFF0D);
+  --editor-found: light-dark(#444D5E47, #C3CBD857); /* follows the project */
+  --editor-found-other: light-dark(#444D5E1F, #C3CBD833); /* follows the project */
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#667080, #8B949E);
+  --code-keyword: light-dark(#CF222E, #FF7B72); /* as in "2026" */
+  --code-control: light-dark(#AF00DB, #C586C0); /* as in "2026" */
+  --code-string: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-number: light-dark(#06714A, #B5CEA8);
+  --code-constant: light-dark(#0000FF, #569CD6); /* as in "2026" */
+  --code-function: light-dark(#8250DF, #D2A8FF); /* as in "2026" */
+  --code-type: light-dark(#1C6C84, #4EC9B0);
+  --code-variable: light-dark(#953800, #FFA657); /* as in "2026" */
+  --code-property: light-dark(#001080, #9CDCFE); /* as in "2026" */
+  --code-tag: light-dark(#116329, #7EE787); /* as in "2026" */
+  --code-attribute: light-dark(#E50000, #9CDCFE); /* as in "2026" */
+  --code-regexp: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-escape: light-dark(#EE0000, #D7BA7D); /* as in "2026" */
+  --code-operator: light-dark(#000000, #D4D4D4); /* as in "2026" */
+  --code-invalid: light-dark(#CD3131, #F44747); /* as in "2026" */
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-strong: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-emphasis: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-code: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-link: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --md-mark: light-dark(#953800, #FFA657); /* as in "2026" */
+  --md-quote: light-dark(#116329, #7EE787); /* as in "2026" */
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#F8F9FB, #0E1012);
+  --term-text: light-dark(#2B2F35, #CDD1D6);
+  --term-cursor: light-dark(#1A1D21, #D7DBE0);
+  --term-on-cursor: light-dark(#FFFFFF, #0E1012);
+  --term-marked: light-dark(#0069CC26, #3994BC33); /* as in "2026" */
+  --term-marked-idle: light-dark(#E5EBF1, #3A3D41); /* as in "2026" */
+  --term-black: light-dark(#000000, #000000); /* as in "2026" */
+  --term-red: light-dark(#CD3131, #CD3131); /* as in "2026" */
+  --term-green: light-dark(#0B6E3A, #3FCB8E);
+  --term-yellow: light-dark(#7A5A00, #E3C24F);
+  --term-blue: light-dark(#0451A5, #2472C8); /* as in "2026" */
+  --term-magenta: light-dark(#BC05BC, #BC3FBC); /* as in "2026" */
+  --term-cyan: light-dark(#00687F, #4CC3DE);
+  --term-white: light-dark(#555555, #E5E5E5); /* as in "2026" */
+  --term-bright-black: light-dark(#5F6773, #8A929C);
+  --term-bright-red: light-dark(#F14C4C, #F14C4C); /* as in "2026" */
+  --term-bright-green: light-dark(#14CE14, #23D18B); /* as in "2026" */
+  --term-bright-yellow: light-dark(#B5BA00, #F5F543); /* as in "2026" */
+  --term-bright-blue: light-dark(#3B8EEA, #3B8EEA); /* as in "2026" */
+  --term-bright-magenta: light-dark(#D670D6, #D670D6); /* as in "2026" */
+  --term-bright-cyan: light-dark(#29B8DB, #29B8DB); /* as in "2026" */
+  --term-bright-white: light-dark(#3B3B3B, #E5E5E5); /* as in "2026" */
+}
+
+/* More than the 106 names. */
+:root {
+  --work: light-dark(#0B5CB8, #6CB6FF); /* the sign and the word „работи“: it does not follow the project. Drawn as #0B62C4, which gives down to 4.36 to 1 on the row in front; this is the blue of „Цветни острови“ */
+  --wait-tint: light-dark(#F6F3ED, #26231B); /* the ground of a question that waits for you */
+  --wait-line: light-dark(#C1B298, #756440); /* the line around it */
+  --code-ground: light-dark(#F5F6F8, #17191C); /* the ground of a block of code in a conversation */
+}
+
+/* The ten colours of the projects.
+     --p       the colour itself: the chip, the short line on the tab in front, its name
+     --p-on    the letter on it
+     --p-tint  the ground of the row of sessions and of the tab in front
+     --p-soft  the ground of a chosen row
+     --p-line  the line under that row and around that tab
+*/
+
+/* No project in front, and an element of no project. */
+:root {
+  --p: light-dark(#444D5E, #C3CBD8);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F0F1F3, #2A2D31);
+  --p-soft: light-dark(#DFE2E6, #34373C);
+  --p-line: light-dark(#C0C5CD, #50555D);
+}
+
+/* 1: индиго */
+[data-project-colour="1"] {
+  --p: light-dark(#4455C2, #96ACFE);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#EEF0FA, #282C39);
+  --p-soft: light-dark(#DCDFF0, #303649);
+  --p-line: light-dark(#BAC1E0, #4A5470);
+}
+
+/* 2: тюркоаз */
+[data-project-colour="2"] {
+  --p: light-dark(#007176, #30C8CF);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E8F2F3, #1A3033);
+  --p-soft: light-dark(#D3E3E6, #1C3C40);
+  --p-line: light-dark(#AAC8CD, #2C5C62);
+}
+
+/* 3: розово */
+[data-project-colour="3"] {
+  --p: light-dark(#A12E7B, #E791C4);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F7ECF3, #322932);
+  --p-soft: light-dark(#E9DAE6, #41313E);
+  --p-line: light-dark(#D2B7CE, #634C5E);
+}
+
+/* 4: маслина */
+[data-project-colour="4"] {
+  --p: light-dark(#4D7000, #9BC06A);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#EFF2E8, #282F26);
+  --p-soft: light-dark(#DDE3D5, #313A2C);
+  --p-line: light-dark(#BDC8B0, #4C5A44);
+}
+
+/* 5: оранжево */
+[data-project-colour="5"] {
+  --p: light-dark(#964D00, #EB9C62);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F6EFE8, #332A25);
+  --p-soft: light-dark(#E8DED5, #41332A);
+  --p-line: light-dark(#CFBFB0, #644F41);
+}
+
+/* 6: лазур */
+[data-project-colour="6"] {
+  --p: light-dark(#006B98, #5CBCF3);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E8F2F6, #202E38);
+  --p-soft: light-dark(#D3E3EB, #253A47);
+  --p-line: light-dark(#AAC6D6, #39596D);
+}
+
+/* 7: червено */
+[data-project-colour="7"] {
+  --p: light-dark(#AF2938, #F49191);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F8ECED, #34292B);
+  --p-soft: light-dark(#EBD9DD, #433133);
+  --p-line: light-dark(#D5B6BE, #674C4F);
+}
+
+/* 8: зелено */
+[data-project-colour="8"] {
+  --p: light-dark(#017653, #5DC99D);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E8F3F0, #20302D);
+  --p-soft: light-dark(#D3E4E1, #253C36);
+  --p-line: light-dark(#AAC9C4, #395C53);
+}
+
+/* 9: лилаво */
+[data-project-colour="9"] {
+  --p: light-dark(#7E40AC, #C69CEC);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F3EEF8, #2E2A37);
+  --p-soft: light-dark(#E4DDED, #3A3346);
+  --p-line: light-dark(#C9BCDB, #594F6A);
+}
+
+/* 10: охра */
+[data-project-colour="10"] {
+  --p: light-dark(#786000, #CCAE4E);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F3F1E8, #2F2C22);
+  --p-soft: light-dark(#E4E1D5, #3B3726);
+  --p-line: light-dark(#C8C4B0, #5B543B);
+}
+
+/* What follows the project in front. With none in front the first block holds. */
+
+/* 1: индиго */
+:root[data-project-colour="1"] {
+  --accent: light-dark(#4151B8, #96ACFE);
+  --bar-mark: light-dark(#4455C2, #96ACFE);
+  --chosen: light-dark(#DCDFF0, #303649);
+  --tab-front: light-dark(#EEF0FA, #282C39);
+  --chosen-focus: light-dark(#CBCFEB, #3D4560);
+  --focus: light-dark(#4455C2, #96ACFE);
+  --button: light-dark(#4455C2, #96ACFE);
+  --button-hover: light-dark(#3C4BAB, #A7B9FE);
+  --button-line: light-dark(#4455C2, #96ACFE);
+  --badge: light-dark(#4455C2, #96ACFE);
+  --editor-marked: light-dark(#4455C240, #96ACFE4C);
+  --editor-marked-idle: light-dark(#4455C21F, #96ACFE29);
+  --editor-marked-same: light-dark(#4455C21A, #96ACFE29);
+  --editor-found: light-dark(#4455C247, #96ACFE57);
+  --editor-found-other: light-dark(#4455C21F, #96ACFE33);
+}
+
+/* 2: тюркоаз */
+:root[data-project-colour="2"] {
+  --accent: light-dark(#006B70, #30C8CF);
+  --bar-mark: light-dark(#007176, #30C8CF);
+  --chosen: light-dark(#D3E3E6, #1C3C40);
+  --tab-front: light-dark(#E8F2F3, #1A3033);
+  --chosen-focus: light-dark(#BAD6D9, #1E4E52);
+  --focus: light-dark(#007176, #30C8CF);
+  --button: light-dark(#007176, #30C8CF);
+  --button-hover: light-dark(#006368, #51D1D7);
+  --button-line: light-dark(#007176, #30C8CF);
+  --badge: light-dark(#007176, #30C8CF);
+  --editor-marked: light-dark(#00717640, #30C8CF4C);
+  --editor-marked-idle: light-dark(#0071761F, #30C8CF29);
+  --editor-marked-same: light-dark(#0071761A, #30C8CF29);
+  --editor-found: light-dark(#00717647, #30C8CF57);
+  --editor-found-other: light-dark(#0071761F, #30C8CF33);
+}
+
+/* 3: розово */
+:root[data-project-colour="3"] {
+  --accent: light-dark(#992C75, #E791C4);
+  --bar-mark: light-dark(#A12E7B, #E791C4);
+  --chosen: light-dark(#E9DAE6, #41313E);
+  --tab-front: light-dark(#F7ECF3, #322932);
+  --chosen-focus: light-dark(#E1C6DA, #553D4E);
+  --focus: light-dark(#A12E7B, #E791C4);
+  --button: light-dark(#A12E7B, #E791C4);
+  --button-hover: light-dark(#8E286C, #EBA3CD);
+  --button-line: light-dark(#A12E7B, #E791C4);
+  --badge: light-dark(#A12E7B, #E791C4);
+  --editor-marked: light-dark(#A12E7B40, #E791C44C);
+  --editor-marked-idle: light-dark(#A12E7B1F, #E791C429);
+  --editor-marked-same: light-dark(#A12E7B1A, #E791C429);
+  --editor-found: light-dark(#A12E7B47, #E791C457);
+  --editor-found-other: light-dark(#A12E7B1F, #E791C433);
+}
+
+/* 4: маслина */
+:root[data-project-colour="4"] {
+  --accent: light-dark(#496A00, #9BC06A);
+  --bar-mark: light-dark(#4D7000, #9BC06A);
+  --chosen: light-dark(#DDE3D5, #313A2C);
+  --tab-front: light-dark(#EFF2E8, #282F26);
+  --chosen-focus: light-dark(#CDD6BC, #3F4B33);
+  --focus: light-dark(#4D7000, #9BC06A);
+  --button: light-dark(#4D7000, #9BC06A);
+  --button-hover: light-dark(#446300, #ABCA82);
+  --button-line: light-dark(#4D7000, #9BC06A);
+  --badge: light-dark(#4D7000, #9BC06A);
+  --editor-marked: light-dark(#4D700040, #9BC06A4C);
+  --editor-marked-idle: light-dark(#4D70001F, #9BC06A29);
+  --editor-marked-same: light-dark(#4D70001A, #9BC06A29);
+  --editor-found: light-dark(#4D700047, #9BC06A57);
+  --editor-found-other: light-dark(#4D70001F, #9BC06A33);
+}
+
+/* 5: оранжево */
+:root[data-project-colour="5"] {
+  --accent: light-dark(#8F4900, #EB9C62);
+  --bar-mark: light-dark(#964D00, #EB9C62);
+  --chosen: light-dark(#E8DED5, #41332A);
+  --tab-front: light-dark(#F6EFE8, #332A25);
+  --chosen-focus: light-dark(#DECDBC, #574031);
+  --focus: light-dark(#964D00, #EB9C62);
+  --button: light-dark(#964D00, #EB9C62);
+  --button-hover: light-dark(#844400, #EEAC7B);
+  --button-line: light-dark(#964D00, #EB9C62);
+  --badge: light-dark(#964D00, #EB9C62);
+  --editor-marked: light-dark(#964D0040, #EB9C624C);
+  --editor-marked-idle: light-dark(#964D001F, #EB9C6229);
+  --editor-marked-same: light-dark(#964D001A, #EB9C6229);
+  --editor-found: light-dark(#964D0047, #EB9C6257);
+  --editor-found-other: light-dark(#964D001F, #EB9C6233);
+}
+
+/* 6: лазур */
+:root[data-project-colour="6"] {
+  --accent: light-dark(#006690, #5CBCF3);
+  --bar-mark: light-dark(#006B98, #5CBCF3);
+  --chosen: light-dark(#D3E3EB, #253A47);
+  --tab-front: light-dark(#E8F2F6, #202E38);
+  --chosen-focus: light-dark(#BAD5E1, #2C4A5C);
+  --focus: light-dark(#006B98, #5CBCF3);
+  --button: light-dark(#006B98, #5CBCF3);
+  --button-hover: light-dark(#005E86, #76C7F5);
+  --button-line: light-dark(#006B98, #5CBCF3);
+  --badge: light-dark(#006B98, #5CBCF3);
+  --editor-marked: light-dark(#006B9840, #5CBCF34C);
+  --editor-marked-idle: light-dark(#006B981F, #5CBCF329);
+  --editor-marked-same: light-dark(#006B981A, #5CBCF329);
+  --editor-found: light-dark(#006B9847, #5CBCF357);
+  --editor-found-other: light-dark(#006B981F, #5CBCF333);
+}
+
+/* 7: червено */
+:root[data-project-colour="7"] {
+  --accent: light-dark(#A62735, #F49191);
+  --bar-mark: light-dark(#AF2938, #F49191);
+  --chosen: light-dark(#EBD9DD, #433133);
+  --tab-front: light-dark(#F8ECED, #34292B);
+  --chosen-focus: light-dark(#E4C5CA, #593D3F);
+  --focus: light-dark(#AF2938, #F49191);
+  --button: light-dark(#AF2938, #F49191);
+  --button-hover: light-dark(#9A2431, #F6A3A3);
+  --button-line: light-dark(#AF2938, #F49191);
+  --badge: light-dark(#AF2938, #F49191);
+  --editor-marked: light-dark(#AF293840, #F491914C);
+  --editor-marked-idle: light-dark(#AF29381F, #F4919129);
+  --editor-marked-same: light-dark(#AF29381A, #F4919129);
+  --editor-found: light-dark(#AF293847, #F4919157);
+  --editor-found-other: light-dark(#AF29381F, #F4919133);
+}
+
+/* 8: зелено */
+:root[data-project-colour="8"] {
+  --accent: light-dark(#01704F, #5DC99D);
+  --bar-mark: light-dark(#017653, #5DC99D);
+  --chosen: light-dark(#D3E4E1, #253C36);
+  --tab-front: light-dark(#E8F3F0, #20302D);
+  --chosen-focus: light-dark(#BAD7D0, #2C4E43);
+  --focus: light-dark(#017653, #5DC99D);
+  --button: light-dark(#017653, #5DC99D);
+  --button-hover: light-dark(#016849, #77D2AD);
+  --button-line: light-dark(#017653, #5DC99D);
+  --badge: light-dark(#017653, #5DC99D);
+  --editor-marked: light-dark(#01765340, #5DC99D4C);
+  --editor-marked-idle: light-dark(#0176531F, #5DC99D29);
+  --editor-marked-same: light-dark(#0176531A, #5DC99D29);
+  --editor-found: light-dark(#01765347, #5DC99D57);
+  --editor-found-other: light-dark(#0176531F, #5DC99D33);
+}
+
+/* 9: лилаво */
+:root[data-project-colour="9"] {
+  --accent: light-dark(#783DA3, #C69CEC);
+  --bar-mark: light-dark(#7E40AC, #C69CEC);
+  --chosen: light-dark(#E4DDED, #3A3346);
+  --tab-front: light-dark(#F3EEF8, #2E2A37);
+  --chosen-focus: light-dark(#D8CAE6, #4C405A);
+  --focus: light-dark(#7E40AC, #C69CEC);
+  --button: light-dark(#7E40AC, #C69CEC);
+  --button-hover: light-dark(#6F3897, #CFACEF);
+  --button-line: light-dark(#7E40AC, #C69CEC);
+  --badge: light-dark(#7E40AC, #C69CEC);
+  --editor-marked: light-dark(#7E40AC40, #C69CEC4C);
+  --editor-marked-idle: light-dark(#7E40AC1F, #C69CEC29);
+  --editor-marked-same: light-dark(#7E40AC1A, #C69CEC29);
+  --editor-found: light-dark(#7E40AC47, #C69CEC57);
+  --editor-found-other: light-dark(#7E40AC1F, #C69CEC33);
+}
+
+/* 10: охра */
+:root[data-project-colour="10"] {
+  --accent: light-dark(#725B00, #CCAE4E);
+  --bar-mark: light-dark(#786000, #CCAE4E);
+  --chosen: light-dark(#E4E1D5, #3B3726);
+  --tab-front: light-dark(#F3F1E8, #2F2C22);
+  --chosen-focus: light-dark(#D7D2BC, #4D462B);
+  --focus: light-dark(#786000, #CCAE4E);
+  --button: light-dark(#786000, #CCAE4E);
+  --button-hover: light-dark(#6A5400, #D4BB6A);
+  --button-line: light-dark(#786000, #CCAE4E);
+  --badge: light-dark(#786000, #CCAE4E);
+  --editor-marked: light-dark(#78600040, #CCAE4E4C);
+  --editor-marked-idle: light-dark(#7860001F, #CCAE4E29);
+  --editor-marked-same: light-dark(#7860001A, #CCAE4E29);
+  --editor-found: light-dark(#78600047, #CCAE4E57);
+  --editor-found-other: light-dark(#7860001F, #CCAE4E33);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

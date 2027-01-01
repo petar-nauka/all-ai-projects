@@ -1,0 +1,31 @@
+[package]
+name = "desk-changes"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Which files of a project differ from its last commit, and the two texts of one, for Project Desk"
+
+[workspace]
+
+[lib]
+doctest = false
+
+# For the tests only. A program that uses the library does not build it.
+[[bin]]
+name = "desk-changes-stand-in"
+path = "src/bin/stand_in.rs"
+test = false
+
+[dependencies]
+desk-words = { path = "../desk-words" }
+serde = { version = "1", features = ["derive"] }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"

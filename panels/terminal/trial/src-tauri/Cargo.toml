@@ -1,0 +1,16 @@
+[package]
+name = "desk-terminal-trial"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+default-run = "desk-terminal-trial"
+description = "A small window for trying the terminal panel. It is no part of the product"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+desk-terminal = { path = "../../bridge" }
+tauri = { version = "2.13", features = [] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_IO"] }

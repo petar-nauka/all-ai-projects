@@ -1,0 +1,137 @@
+/*
+  Project Desk: the forms of the look „Топла хартия“ (C). Sheets of paper that lie on an open folder; what is read is in Sitka, the reading face of Windows.
+  Only what is different from forms.css, by the same names; what each is for: FORMS.md.
+  The controls (--control-…) are the names of ../controls.css: here with their first two forms, „с тънка линия“
+  and „само думи“; the third, „като във VS Code“, stays as it is there. The line around a quiet button is
+  the choice of the user.
+*/
+
+:root {
+  /* The window: the folder is under everything but the row of the projects. */
+  --f-letters: 14px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-control-on: var(--status-hover);
+  --f-control-on-ink: var(--on-bar);
+  --f-control-on-mark: none;
+  --f-small-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-between: 10px;
+  --f-between-line: transparent;
+
+  /* The row of the projects: the dividers of a folder. The one in front runs into the folder. */
+  --f-bar-line: 0 none;
+  --f-bar-space: 10px 12px 0;
+  --f-system-edges: 1px;
+  --f-system-first: 1px;
+  --f-system-corner: 10px;
+  --f-bar-lead: 12px;
+  --f-bar-line-of-parts: 0 none;
+  --f-tab-height: 38px;
+  --f-tab-corner: 10px 10px 0 0;
+  --f-tab-pad: 16px;
+  --f-tab-state: 0px;
+  --f-tab-under: 0px;
+  --f-tab-ground: linear-gradient(var(--bar-line) 0 0) left / 1px 14px no-repeat;
+  --f-tab-over: var(--tab-hover);
+  --f-tab-front-letters: 600 16px/1.5 "Sitka Text", Georgia, serif;
+  --f-tab-feet: block;
+
+  /* The row of the sessions: words on the folder, and a line under those that are on the screen. */
+  --f-row-height: 50px;
+  --f-row-ground: var(--folder);
+  --f-row-line: 0 none;
+  --f-row-pad: 0 10px 0 14px;
+  --f-session-gap: 6px;
+  --f-session-corner: 6px;
+  --f-session-pad: 0 6px 0 12px;
+  --f-session-flow: flex;
+  --f-session-account: none;
+  --f-session-first-space: 0;
+  --f-session-second-space: 24px;
+  --f-session-more: 12px;
+  /* 1: here the words fade under the cross of a tab. */
+  --f-session-first-fade: 0;
+  --f-session-second-fade: 1;
+  --f-session-line: 0 none;
+  --f-session-over: linear-gradient(var(--hover) 0 0) center / 100% calc(100% - 14px) no-repeat;
+  --f-session-shown: linear-gradient(var(--chosen-focus) 0 0) 50% calc(100% - 8px) / calc(100% - 24px) 2px no-repeat;
+  --f-session-shown-line: 0 none;
+  --f-session-front: linear-gradient(var(--accent) 0 0) 50% calc(100% - 8px) / calc(100% - 24px) 2px no-repeat;
+  --f-session-front-line: 0 none;
+  --f-session-drop: 0;
+
+  /* How a session stands: a sign in ink, with no ground, and words in italics. */
+  --f-state-letters: italic 13.5px/1.35 "Sitka Text", Georgia, serif;
+  --f-sign-width: 16px;
+  --f-sign-height: 16px;
+  --f-sign-line: 16px;
+  --f-sign-letters: 12px;
+  --f-sign-corner: 50%;
+  --f-waits-ink: var(--card);
+  --f-waits-sign: var(--wait);
+  --f-waits-words: var(--wait);
+  --f-bad-words: var(--bad);
+
+  /* The places: a session and the editor are sheets, the files lie on the folder. */
+  --f-places-ground: var(--folder);
+  --f-part-corner: 6px;
+  --f-part-side: var(--folder);
+  --f-part-shadow: 0 1px 0 light-dark(#CDBFA8, #0000), 0 1px 3px var(--shadow);
+  --f-part-head: 46px;
+  --f-part-head-pad: 0 8px 0 14px;
+  --f-part-head-line: 0 none;
+  --f-part-name: 600 16px/1.3 "Sitka Text", Georgia, serif;
+  --f-tabs-head-back: -46px;
+  --f-tabs-head-over: 1;
+  --f-tabs-head-side: flex-end;
+  --f-tabs-head-name: none;
+  --f-sessions-ground: none;
+  --f-sessions-clip: visible;
+  --f-half-corner: 6px;
+  --f-half-clip: hidden;
+  --f-half-ground: var(--card);
+  --f-half-front: var(--card);
+  --f-half-front-shadow: 0 1px 0 light-dark(#CDBFA8, #0000), 0 1px 3px var(--shadow);
+  --f-half-line: 0px;
+  --f-half-letters: 16px/1.6 "Sitka Text", Georgia, serif;
+
+  /* The line above a session. */
+  --f-head: 46px;
+  --f-head-pad: 0 10px 0 18px;
+  --f-head-line: 0 none;
+  --f-head-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-head-narrow-pad: 6px;
+  --f-head-narrow-letters: 12.5px;
+  --f-head-waits-height: 46px;
+  --f-head-waits-sign: var(--wait);
+  --f-head-waits-sign-ink: var(--card);
+  --f-head-waits-state: var(--wait);
+  --f-head-check: 4em;
+
+  /* The left panel and the row at the bottom. */
+  --f-edge-ground: none;
+  --f-edge-list-ground: var(--folder);
+  --f-edge-line: 0 none;
+  --f-edge-foot-line: 0 none;
+  --f-foot-line: 0 none;
+  --f-foot-pad: 4px 14px;
+  --f-foot-letters: 12.5px/1.5 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  /* What floats, and the small corners. */
+  --f-float-corner: 10px;
+  --f-float-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+  --f-box-corner: 10px;
+  --f-box-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+  --f-note-corner: 8px;
+  --f-small-corner: 6px;
+  --f-item-corner: 6px;
+}
+
+:root:not([data-forms="compact"]) {
+  --control-height: 30px;
+  --control-pad: 12px;
+  --control-radius: 7px;
+  --control-letters: 13.5px;
+  --control-gap: 6px;
+  --control-space: 5px;
+  --control-sign: 16px;
+}

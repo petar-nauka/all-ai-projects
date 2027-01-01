@@ -1,0 +1,23 @@
+/*
+  Project Desk: the page „Маса“ in the look „Топла хартия“ (C): a page to be read: the headings in the letters of a book, your lines as a quotation.
+  What each name is: README.md beside this file. The corners and the shadows are those that the window
+  has for its own notes and boxes in forms-warm-paper.css.
+*/
+
+:root {
+  --f-table-note: 8px;
+  --f-table-field: 6px;
+  --f-table-box: 10px;
+  --f-table-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+  --f-table-scroll: var(--field-line) transparent;
+  --f-table-title-family: "Sitka Heading", "Sitka Text", Georgia, serif;
+  --f-table-title-weight: 600;
+  --f-table-part-family: "Sitka Text", Georgia, serif;
+  --f-table-part-weight: 600;
+  --f-table-yours-pad: 0 0 0 18px;
+  --f-table-yours-line: 2px solid var(--accent);
+  --f-table-code-ground: var(--code-ground);
+  --f-table-word-ground: var(--code-ground);
+  --f-table-word-pad: 2px 5px;
+  --f-table-word-corner: 4px;
+}

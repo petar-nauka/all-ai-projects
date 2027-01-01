@@ -1,0 +1,102 @@
+/*
+  Project Desk: the conversation in the look „Тънка линия“ (B). What each name is: README.md.
+  A record: who speaks stands at the left, and a line lies under each who has spoken.
+*/
+
+:root {
+  /* The conversation: rows from edge to edge. */
+  --f-talk-space: 0;
+  --f-talk-side: 14px;
+  --f-talk-gap: 0px;
+  --f-talk-scroll: var(--field-line) transparent;
+  --f-talk-lines: 1.5;
+
+  /* The record. In a narrow place the names take less. */
+  --f-talk-column: clamp(76px, 20%, 104px);
+  --f-talk-row-pad: 14px 16px 14px clamp(76px, 20%, 104px);
+  --f-talk-row-line: 1px solid var(--line);
+  --f-talk-name: block;
+  --f-talk-name-at: 14px auto auto 14px;
+  --f-talk-name-letters: 400 12px/21px "Cascadia Mono", Consolas, monospace;
+
+  /* Your words. */
+  --f-talk-yours-place: stretch;
+  --f-talk-yours-wide: none;
+  --f-talk-yours-pad: 14px 16px 14px clamp(76px, 20%, 104px);
+  --f-talk-yours-corner: 0;
+  --f-talk-yours-ground: var(--said);
+  --f-talk-yours-ink: var(--text);
+
+  /* An answer. */
+  --f-talk-heading-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-talk-heading-weight: 600;
+  --f-talk-heading-1: 20px;
+  --f-talk-heading-2: 18px;
+  --f-talk-heading-3: 16px;
+  --f-talk-heading-3-above: 1em;
+  --f-talk-heading-under: 0.5em;
+  --f-talk-bullet: "–  ";
+  --f-talk-bullet-ink: var(--text);
+  --f-talk-list-pad: 16px;
+  --f-talk-list-gap: 4px;
+  --f-talk-word-ground: var(--badge);
+  --f-talk-word-corner: 2px;
+  --f-talk-code-ground: none;
+  --f-talk-code-corner: 0;
+  --f-talk-code-pad: 10px 12px;
+  --f-talk-bar-pad: 1px 4px 1px 12px;
+  --f-talk-bar-family: "Cascadia Mono", Consolas, monospace;
+
+  /* The line under an answer, where it has no room: README.md. */
+  --f-talk-under-give: 1;
+  --f-talk-under-aside: 28px;
+
+  /* What it did. */
+  --f-talk-did-line: 0 none;
+  --f-talk-did-pad: 0;
+  --f-talk-did-above: 10px;
+  --f-talk-did-next: 2px;
+
+  /* A change that waits: one more row of the record. */
+  --f-talk-card-space: 0;
+  --f-talk-card-pad: 14px 16px 14px clamp(76px, 20%, 104px);
+  --f-talk-card-low: 14px;
+  --f-talk-card-tight: 4px 16px 4px clamp(76px, 20%, 104px);
+  --f-talk-card-line: 0 none;
+  --f-talk-card-under: 1px solid var(--line);
+  --f-talk-card-over: 1px solid var(--line);
+  --f-talk-card-lift: -1px;
+  --f-talk-card-corner: 0;
+  --f-talk-card-ground: var(--card);
+  --f-talk-card-code-shadow: inset 0 0 0 1px var(--line);
+  --f-talk-waits-place: absolute;
+  --f-talk-waits-at: 14px auto auto 14px;
+  --f-talk-waits-tight: 4px auto auto 14px;
+  --f-talk-waits-letters: 400 12px/21px "Cascadia Mono", Consolas, monospace;
+  --f-talk-waits-ground: none;
+  --f-talk-waits-ink: var(--wait);
+  --f-talk-waits-pad: 0;
+
+  /* A question that waits: the one signal colour, at its edge. */
+  --f-talk-ask-shadow: inset 3px 0 var(--signal);
+  --f-talk-ask-part: var(--field-line);
+
+  /* The line for writing: a line above, and no box. */
+  --f-talk-write-space: 0;
+  --f-talk-write-over: -1px;
+  --f-talk-write-above: 6px 14px 0;
+  --f-talk-write-below: 0 14px;
+  --f-talk-box: flex;
+  --f-talk-box-pad: 9px 10px 8px 13px;
+  --f-talk-box-brief: 4px;
+  --f-talk-box-ring: inset 0 2px var(--focus);
+  --f-talk-text-low: 38px;
+  --f-talk-text-pad: 0;
+  --f-talk-text-edge: transparent;
+  --f-talk-text-ground: none;
+  --f-talk-text-ring: transparent;
+
+  /* What floats, and the small corners. */
+  --f-talk-menu-corner: 2px;
+  --f-talk-small-corner: 2px;
+}

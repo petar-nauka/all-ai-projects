@@ -1,0 +1,12 @@
+/*
+  Project Desk: the page „Денят“ in the look „Цветни острови“ (G). The values are those that the window has
+  for its own notes and boxes in forms-colour-islands.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-day-note: 13px;
+  --f-day-field: 11px;
+  --f-day-box: 20px;
+  --f-day-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#14171A40, #000000B0);
+  --f-day-curve: squircle;
+}

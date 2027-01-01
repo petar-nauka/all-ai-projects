@@ -1,0 +1,26 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Everything that the OpenCode panel asks for. What can be started, with which model, and that the person approves, is decided in Rust."
+permissions = [
+    "allow-open",
+    "allow-leave",
+    "allow-start",
+    "allow-say",
+    "allow-outcome",
+    "allow-decide",
+    "allow-stop",
+    "allow-end",
+    "allow-close",
+    "allow-standing",
+    "allow-watch",
+    "allow-open-link",
+    "allow-find-files",
+    "allow-name-file",
+    "allow-project-picture",
+    "allow-typed",
+    "allow-keep",
+    "allow-forget",
+    "allow-watch-drops",
+    "allow-take-dropped",
+]

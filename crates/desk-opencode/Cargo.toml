@@ -1,0 +1,35 @@
+[package]
+name = "desk-opencode"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "A conversation with OpenCode through a relay of ours: its settings, its start, its questions for permission, its stop"
+
+[workspace]
+
+[lib]
+doctest = false
+
+# For the tests only. A program that uses the library does not build it.
+[[bin]]
+name = "desk-opencode-stand-in"
+path = "src/bin/stand_in.rs"
+test = false
+
+[dependencies]
+desk-relay = { path = "../desk-relay" }
+serde_json = "1"
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_JobObjects",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"

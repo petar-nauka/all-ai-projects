@@ -1,0 +1,236 @@
+/*
+  Project Desk: the forms of the controls. How a button looks, said once.
+
+  Three kinds, chosen by one attribute on the button:
+    data-control="main"   the one main button of a place, filled
+    data-control="quiet"  words with no fill until the mouse is over it
+    data-control="sign"   a sign alone; it must carry aria-label and title
+  and one tone, for a main or a quiet button whose action cannot be taken back:
+    data-tone="danger"
+
+  Three variants of the sizes, chosen by one attribute on the <html> element (or on any
+  element, for what is inside it):
+    data-forms="lined"    a little lighter than the program was on 2026-12-28: a quiet
+                          button keeps a thin line
+    data-forms="plain"    the recommended one, and what this file gives with no attribute:
+                          a quiet button is words alone
+    data-forms="compact"  as "plain", with the letters and the spaces of VS Code 1.151.1
+  In all three a button is 24 high, the height of the smallest buttons of the program on
+  2026-12-28 (the line above a terminal), and a sign alone is 24 by 24: nothing that is
+  pressed is smaller, and only what was under 24 gets higher.
+  The user chooses one; the other two then leave this file.
+
+  For a trial page and a picture, where there is no mouse: data-show="mouse", "pressed" or
+  "keyboard" on a button draws that state by the same rules.
+
+  This file writes no colour of its own. Every colour is a name from colours-modern.css or
+  colours-2026.css beside it, so the forms follow the look and the theme by themselves.
+  The sizes of VS Code that "compact" follows, with their addresses, and the contrast of every
+  kind and state: work/2026-12-28-lighter-controls/report.md. How a panel takes the forms:
+  README.md beside this file, "The controls".
+*/
+
+/* ------------------------------------------------------------------ the named sizes */
+
+:root,
+[data-forms="plain"] {
+  --control-height: 24px; /* of a button with words, and the side of a sign alone */
+  --control-pad: 10px; /* left and right of the words */
+  --control-radius: 6px;
+  --control-letters: 13px;
+  --control-gap: 6px; /* between a sign and its words inside one button */
+  --control-space: 4px; /* between two controls side by side: the `gap` of their row */
+  --control-sign: 16px; /* the side of a sign */
+  --control-edge: transparent; /* the line around a quiet button at rest */
+}
+
+[data-forms="lined"] {
+  --control-height: 24px;
+  --control-pad: 10px;
+  --control-radius: 6px;
+  --control-letters: 13px;
+  --control-gap: 6px;
+  --control-space: 6px;
+  --control-sign: 16px;
+  --control-edge: var(--button-quiet-line);
+}
+
+[data-forms="compact"] {
+  --control-height: 24px;
+  --control-pad: 8px;
+  --control-radius: 4px;
+  --control-letters: 12px;
+  --control-gap: 4px;
+  --control-space: 2px;
+  --control-sign: 16px;
+  --control-edge: transparent;
+}
+
+/* ------------------------------------------------------------------ what the kinds share */
+
+/* A place may give its own text colours to the quiet buttons and the signs in it:
+     --control-ink       at rest          (else --text for words, --soft for a sign alone)
+     --control-ink-over  under the mouse  (else --text)
+   The bar of the tabs, for one, gives --on-bar-soft and --on-bar.
+   And a ground to the quiet buttons at rest: --control-ground (else none). */
+
+[data-control] {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--control-gap);
+  /* Never smaller than 24 by 24, whatever the named sizes say. */
+  min-width: 24px;
+  min-height: max(24px, var(--control-height));
+  margin: 0;
+  padding: 3px var(--control-pad);
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+  background: none;
+  color: var(--control-ink, var(--text));
+  font: inherit;
+  font-size: var(--control-letters);
+  font-weight: 400;
+  line-height: 16px; /* with the 3px above and under and the line: 24 */
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* The keyboard is on it. Seen by more than a colour: a ring that was not there, and inside it
+   a line in the colour of the words. One of the two is always clear of its ground. */
+[data-control]:is(:focus-visible, [data-show~="keyboard"]) {
+  border-color: currentColor;
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* Pressed: one step down, in every kind. */
+[data-control]:is(:active, [data-show~="pressed"]):not(:disabled, [aria-disabled="true"]) {
+  translate: 0 1px;
+}
+
+/* ------------------------------------------------------------------ main: filled */
+
+[data-control="main"] {
+  border-color: var(--button-line);
+  background: var(--button);
+  color: var(--on-button);
+}
+
+[data-control="main"]:is(:hover, :active, [data-show~="mouse"], [data-show~="pressed"]) {
+  background: var(--button-hover);
+}
+
+/* Chosen: a main button that stays on. A line under its words. */
+[data-control="main"]:is([aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
+  box-shadow: inset 0 -2px var(--on-button);
+}
+
+/* ------------------------------------------------------------------ quiet: words, and sign: a sign alone */
+
+[data-control="quiet"] {
+  border-color: var(--control-edge);
+  background: var(--control-ground, none);
+}
+
+[data-control="sign"] {
+  width: max(24px, var(--control-height));
+  height: max(24px, var(--control-height));
+  padding: 0;
+  color: var(--control-ink, var(--soft));
+}
+
+/* A sign of signs/ is drawn at the size it is asked for; one from elsewhere takes this. */
+[data-control] > svg {
+  flex: none;
+  width: var(--control-sign);
+  height: var(--control-sign);
+}
+
+/* A sign alone says nothing by itself: without a name for a screen reader and a hint under
+   the mouse it is marked, so that the fault is seen where it is made. */
+[data-control="sign"]:not([aria-label], [aria-labelledby]),
+[data-control="sign"]:not([title]) {
+  outline: 2px dashed var(--bad);
+  outline-offset: 1px;
+}
+
+:is([data-control="quiet"], [data-control="sign"]):is(:hover, [data-show~="mouse"]) {
+  background: var(--hover);
+  color: var(--control-ink-over, var(--text));
+}
+
+/* Chosen: it stays on (aria-pressed), or the menu that it opened is open (aria-haspopup with
+   aria-expanded). A ground and a line under it. */
+:is([data-control="quiet"], [data-control="sign"]):is([aria-pressed="true"], [aria-haspopup][aria-expanded="true"]) {
+  background: var(--chosen);
+  color: var(--on-chosen);
+  box-shadow: inset 0 -2px var(--accent);
+}
+
+:is([data-control="quiet"], [data-control="sign"]):is(:active, [data-show~="pressed"]) {
+  background: var(--chosen-focus);
+  color: var(--on-chosen-focus);
+}
+
+/* ------------------------------------------------------------------ the tone of danger */
+
+/* For a button that deletes or stops for good. It always keeps its words.
+   Quiet, in a row of a list or a menu: the words in the colour of danger.
+   Main, the one answer of a question that cannot be taken back: a line and words in that
+   colour and no fill, because the looks have no name for words on a ground of danger. */
+[data-control="quiet"][data-tone="danger"] {
+  --control-ink: var(--bad);
+  --control-ink-over: var(--bad);
+}
+
+[data-control="main"][data-tone="danger"] {
+  border-color: var(--bad);
+  background: none;
+  color: var(--bad);
+}
+
+/* Under the mouse it gets a line, not a ground: on the ground of the mouse over a chosen row
+   the colour of danger was measured at 4.38 to 1 in the dark theme of 2026, under the 4.5 that
+   words need. So its words always stand on the ground of the place itself. The quiet one
+   gets a line; the main one, which has a line already, gets it twice as thick. */
+[data-control][data-tone="danger"]:is(:hover, [data-show~="mouse"]):not(:disabled, [aria-disabled="true"]) {
+  border-color: currentColor;
+  background: none;
+}
+
+[data-control="main"][data-tone="danger"]:is(:hover, [data-show~="mouse"]):not(:disabled, [aria-disabled="true"]) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* After the rule of the mouse: a button that is pressed is under the mouse too. */
+[data-control][data-tone="danger"]:is(:active, [data-show~="pressed"]):not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--bad);
+  background: var(--chosen-focus);
+  box-shadow: none;
+  color: var(--on-chosen-focus);
+}
+
+/* ------------------------------------------------------------------ switched off */
+
+/* After everything above, so that no state shows on what cannot be pressed. */
+[data-control]:is(:disabled, [aria-disabled="true"]) {
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* The main one loses its colour, not its form: grey, with words that are still read. */
+[data-control="main"]:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--button-quiet-line);
+  background: var(--button-quiet);
+  color: var(--soft);
+  opacity: 1;
+}

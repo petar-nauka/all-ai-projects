@@ -1,0 +1,11 @@
+{
+  "name": "desk-words",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./both.ts",
+    "./language": "./language.svelte.ts",
+    "./faults": "./faults.mjs"
+  }
+}

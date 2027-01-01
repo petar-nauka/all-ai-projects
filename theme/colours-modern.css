@@ -1,0 +1,164 @@
+/*
+  Project Desk: the named colours, light and dark. The look "Modern": close to
+  the themes "Light Modern" and "Dark Modern" of VS Code 1.151.1.
+
+  This file is the one place where the values are written. The window, the editor and the
+  terminal take them from here by name: see README.md beside this file.
+
+  Three ways to choose, with no second copy of the colours. The attribute "data-theme" on
+  the <html> element: none, as Windows is set; "light", always light; "dark", always dark.
+  light-dark(a, b) gives a in a light place and b in a dark one. It follows the
+  "color-scheme" of the element that uses the name, so one box can stay dark by itself.
+
+  After each name stands the colour key of the VS Code theme that the value was read from.
+  "chosen here" and "corrected" mark what is not VS Code's own value. Sources, dates and
+  reasons: work/2026-12-27-themes/report.md. Licence of the values: LICENCE-VSCODE.txt.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The names that app.css has today. Their values change; their names do not. */
+  --page: light-dark(#F8F8F8, #181818); /* sideBar.background */
+  --card: light-dark(#FFFFFF, #1F1F1F); /* editor.background */
+  --line: light-dark(#E5E5E5, #2B2B2B); /* sideBar.border */
+  --text: light-dark(#3B3B3B, #CCCCCC); /* foreground */
+  --soft: light-dark(#616161, #A6A6A6); /* corrected (tab.inactiveForeground) */
+  --accent: light-dark(#005FB8, #4DAAFC); /* textLink.foreground */
+  --on-accent: light-dark(#FFFFFF, #1F1F1F); /* light: button.foreground · dark: chosen here (editor.background) */
+  --bar: light-dark(#F8F8F8, #181818); /* editorGroupHeader.tabsBackground */
+  --on-bar: light-dark(#3B3B3B, #FFFFFF); /* tab.activeForeground */
+  --on-bar-soft: light-dark(#616161, #9D9D9D); /* tab.inactiveForeground */
+  --bar-mark: light-dark(#005FB8, #0078D4); /* tab.activeBorderTop */
+  --chosen: light-dark(#E4E6F1, #37373D); /* list.inactiveSelectionBackground */
+  --good: light-dark(#007100, #73C991); /* light: corrected (testing.iconPassed, its default for hcLight) · dark: testing.iconPassed */
+  --bad: light-dark(#B01011, #F88070); /* testing.iconFailed */
+
+  /* Marks. */
+  --wait: light-dark(#855F00, #CCA700); /* testing.iconQueued */
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#F8F8F8, #181818); /* tab.inactiveBackground */
+  --tab-front: light-dark(#FFFFFF, #1F1F1F); /* tab.activeBackground */
+  --tab-hover: light-dark(#FFFFFF, #1F1F1F); /* tab.hoverBackground */
+  --tab-line: light-dark(#E5E5E5, #2B2B2B); /* tab.border */
+  --bar-line: light-dark(#E5E5E5, #2B2B2B); /* editorGroupHeader.tabsBorder */
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F8F8F8, #181818); /* sideBar.background */
+  --on-side: light-dark(#3B3B3B, #CCCCCC); /* sideBar.foreground */
+  --side-line: light-dark(#E5E5E5, #2B2B2B); /* sideBar.border */
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#F2F2F2, #2A2D2E); /* list.hoverBackground */
+  --on-chosen: light-dark(#3B3B3B, #CCCCCC); /* foreground, as list.inactiveSelectionForeground is not set */
+  --chosen-focus: light-dark(#E8E8E8, #04395E); /* list.activeSelectionBackground */
+  --on-chosen-focus: light-dark(#000000, #FFFFFF); /* list.activeSelectionForeground */
+
+  /* The bar at the bottom. */
+  --status: light-dark(#F8F8F8, #181818); /* statusBar.background */
+  --on-status: light-dark(#3B3B3B, #CCCCCC); /* statusBar.foreground */
+  --status-line: light-dark(#E5E5E5, #2B2B2B); /* statusBar.border */
+  --status-hover: light-dark(#1F1F1F11, #F1F1F133); /* statusBarItem.hoverBackground */
+  --on-status-hover: light-dark(#000000, #FFFFFF); /* statusBarItem.hoverForeground */
+
+  /* Focus and shadow. */
+  --focus: light-dark(#005FB8, #0078D4); /* focusBorder */
+  --shadow: light-dark(#00000029, #0000005C); /* widget.shadow */
+
+  /* Buttons. */
+  --button: light-dark(#005FB8, #0078D4); /* button.background */
+  --on-button: light-dark(#FFFFFF, #FFFFFF); /* button.foreground */
+  --button-hover: light-dark(#0258A8, #026EC1); /* button.hoverBackground */
+  --button-line: light-dark(#0000001A, #FFFFFF1A); /* button.border */
+  --button-quiet: light-dark(#E5E5E5, #00000000); /* button.secondaryBackground */
+  --on-button-quiet: light-dark(#3B3B3B, #CCCCCC); /* button.secondaryForeground */
+  --button-quiet-line: light-dark(#3B3B3B26, #CCCCCC26); /* button.secondaryBorder */
+  --button-quiet-hover: light-dark(#CCCCCC, #2B2B2B); /* button.secondaryHoverBackground */
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #313131); /* input.background */
+  --on-field: light-dark(#3B3B3B, #CCCCCC); /* input.foreground */
+  --field-line: light-dark(#CECECE, #3C3C3C); /* input.border */
+  --field-hint: light-dark(#767676, #989898); /* input.placeholderForeground */
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#F8F8F8, #202020); /* editorWidget.background */
+  --float-line: light-dark(#E5E5E5, #313131); /* widget.border */
+
+  /* A count beside a name. */
+  --badge: light-dark(#CCCCCC, #616161); /* badge.background */
+  --on-badge: light-dark(#3B3B3B, #F8F8F8); /* badge.foreground */
+
+  /* The editor. */
+  --editor: light-dark(#FFFFFF, #1F1F1F); /* editor.background */
+  --on-editor: light-dark(#3B3B3B, #CCCCCC); /* editor.foreground */
+  --editor-number: light-dark(#6E7681, #6E7681); /* editorLineNumber.foreground */
+  --editor-number-here: light-dark(#171184, #CCCCCC); /* editorLineNumber.activeForeground */
+  --editor-caret: light-dark(#000000, #AEAFAD); /* editorCursor.foreground */
+  --editor-marked: light-dark(#ADD6FF, #264F78); /* editor.selectionBackground */
+  --editor-marked-idle: light-dark(#E5EBF1, #3A3D41); /* editor.inactiveSelectionBackground */
+  --editor-marked-same: light-dark(#ADD6FF80, #ADD6FF26); /* editor.selectionHighlightBackground */
+  --editor-line-here: light-dark(#00000011, #FFFFFF0A); /* editor.lineHighlightBorder, as editor.lineHighlightBackground is not set, as a see-through layer */
+  --editor-found: light-dark(#A8AC94, #9E6A0399); /* light: editor.findMatchBackground · dark: corrected (editor.findMatchBackground at 60%) */
+  --editor-found-other: light-dark(#EA5C0055, #EA5C0055); /* editor.findMatchHighlightBackground */
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#008000, #6A9955); /* token comment */
+  --code-keyword: light-dark(#0000FF, #569CD6); /* token keyword */
+  --code-control: light-dark(#AF00DB, #C586C0); /* token keyword.control */
+  --code-string: light-dark(#A31515, #CE9178); /* token string */
+  --code-number: light-dark(#098658, #B5CEA8); /* token constant.numeric */
+  --code-constant: light-dark(#0000FF, #569CD6); /* token constant.language */
+  --code-function: light-dark(#795E26, #DCDCAA); /* token entity.name.function */
+  --code-type: light-dark(#267F99, #4EC9B0); /* token entity.name.type */
+  --code-variable: light-dark(#001080, #9CDCFE); /* token variable */
+  --code-property: light-dark(#001080, #9CDCFE); /* token meta.object-literal.key */
+  --code-tag: light-dark(#800000, #569CD6); /* token entity.name.tag */
+  --code-attribute: light-dark(#E50000, #9CDCFE); /* token entity.other.attribute-name */
+  --code-regexp: light-dark(#811F3F, #D16969); /* token string.regexp */
+  --code-escape: light-dark(#EE0000, #D7BA7D); /* token constant.character.escape */
+  --code-operator: light-dark(#000000, #D4D4D4); /* token keyword.operator */
+  --code-invalid: light-dark(#CD3131, #F44747); /* token invalid */
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#800000, #569CD6); /* token markup.heading */
+  --md-strong: light-dark(#000080, #569CD6); /* token markup.bold */
+  --md-emphasis: light-dark(#800080, #C586C0); /* token markup.italic */
+  --md-code: light-dark(#800000, #CE9178); /* token markup.inline.raw */
+  --md-link: light-dark(#A31515, #CE9178); /* token string */
+  --md-mark: light-dark(#0451A5, #6796E6); /* token punctuation.definition.list.begin.markdown */
+  --md-quote: light-dark(#3B3B3B, #CCCCCC); /* editor.foreground, as no rule colours markup.quote.markdown */
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#F8F8F8, #181818); /* panel.background, as terminal.background is not set */
+  --term-text: light-dark(#3B3B3B, #CCCCCC); /* terminal.foreground */
+  --term-cursor: light-dark(#005FB8, #CCCCCC); /* light: terminalCursor.foreground · dark: terminal.foreground, as terminalCursor.foreground is not set */
+  --term-on-cursor: light-dark(#F8F8F8, #181818); /* panel.background, as terminal.background is not set, as terminalCursor.background is not set */
+  --term-marked: light-dark(#ADD6FF, #264F78); /* terminal.selectionBackground */
+  --term-marked-idle: light-dark(#E5EBF1, #3A3D41); /* terminal.inactiveSelectionBackground */
+  --term-black: light-dark(#000000, #000000); /* terminal.ansiBlack */
+  --term-red: light-dark(#CD3131, #CD3131); /* terminal.ansiRed */
+  --term-green: light-dark(#107C10, #0DBC79); /* terminal.ansiGreen */
+  --term-yellow: light-dark(#949800, #E5E510); /* terminal.ansiYellow */
+  --term-blue: light-dark(#0451A5, #2472C8); /* terminal.ansiBlue */
+  --term-magenta: light-dark(#BC05BC, #BC3FBC); /* terminal.ansiMagenta */
+  --term-cyan: light-dark(#0598BC, #11A8CD); /* terminal.ansiCyan */
+  --term-white: light-dark(#555555, #E5E5E5); /* terminal.ansiWhite */
+  --term-bright-black: light-dark(#666666, #666666); /* terminal.ansiBrightBlack */
+  --term-bright-red: light-dark(#F14C4C, #F14C4C); /* terminal.ansiBrightRed */
+  --term-bright-green: light-dark(#14CE14, #23D18B); /* terminal.ansiBrightGreen */
+  --term-bright-yellow: light-dark(#B5BA00, #F5F543); /* terminal.ansiBrightYellow */
+  --term-bright-blue: light-dark(#3B8EEA, #3B8EEA); /* terminal.ansiBrightBlue */
+  --term-bright-magenta: light-dark(#D670D6, #D670D6); /* terminal.ansiBrightMagenta */
+  --term-bright-cyan: light-dark(#29B8DB, #29B8DB); /* terminal.ansiBrightCyan */
+  --term-bright-white: light-dark(#3B3B3B, #E5E5E5); /* dark: terminal.ansiBrightWhite · light: ours, as strong as the letters; #A5A5A5 of VS Code is not read */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

@@ -1,0 +1,72 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Острови“ (A):
+  white cards with a round mark at the left. What each name is: README.md beside this file. The
+  drawing: work/2026-12-29-look-2027/a/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-letters: 12.5px;
+  --f-overview-letters-line: 18px;
+  --f-overview-line: 0 none;
+  --f-overview-end: 6px;
+  --f-overview-curve: squircle;
+  --f-overview-nobody: 0 18px 4px;
+
+  /* „Чакат те“ */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 4px 18px;
+  --f-overview-head-gap: 8px;
+  --f-overview-head-ink: var(--soft);
+
+  /* A card. */
+  --f-overview-list: 2px 10px 0;
+  --f-overview-top: 368px;
+  --f-overview-card-areas: "mark project project" "mark names names" "mark account state" / auto minmax(0, auto) 1fr;
+  --f-overview-card-gap: 0;
+  --f-overview-card-pad: 9px 10px;
+  --f-overview-card-space: 6px;
+  --f-overview-card-corner: 15px;
+  --f-overview-card: var(--card);
+  --f-overview-card-over: var(--chosen);
+  --f-overview-project: 14px;
+  --f-overview-project-line: 21px;
+  --f-overview-project-weight: 600;
+  --f-overview-name: 12.5px;
+  --f-overview-name-weight: 400;
+  --f-overview-word-sign: none;
+  --f-overview-word-before: "\2009·\2009";
+  --f-overview-word-ink: var(--soft);
+  --f-overview-word-weight: 400;
+
+  /* The mark. */
+  --f-overview-sign: grid;
+  --f-overview-sign-size: 28px;
+  --f-overview-sign-letters: 15px;
+  --f-overview-sign-space: 0 10px 0 0;
+  --f-overview-waits-sign: var(--wait-tint);
+  --f-overview-good-sign: var(--good-tint);
+  --f-overview-bad-sign: var(--bad-tint);
+  --f-overview-works-sign: var(--work-tint);
+  --f-overview-works-ink: var(--work);
+
+  /* „Работят“ */
+  --f-overview-works: 28px;
+  --f-overview-works-space: 4px 10px 0;
+  --f-overview-works-pad: 0 8px 0 4px;
+  --f-overview-works-corner: 11px;
+
+  /* The two numbers. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-gap: 4px;
+  --f-overview-lamp-letters: 12.5px;
+  --f-overview-lamp-line: 18px;
+  --f-overview-lamp-corner: 9px;
+  --f-overview-lamp-works: var(--work-tint);
+  --f-overview-lamp-works-ink: var(--work);
+  --f-overview-lamp-works-pad: 0 6px 0 5px;
+  --f-overview-lamp-waits: var(--wait-tint);
+  --f-overview-lamp-waits-ink: var(--wait);
+  --f-overview-lamp-waits-edge: 0 none;
+  --f-overview-lamp-waits-pad: 0 6px;
+}

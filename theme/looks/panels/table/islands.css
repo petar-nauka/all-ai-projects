@@ -1,0 +1,27 @@
+/*
+  Project Desk: the page „Маса“ in the look „Острови“ (A): round islands on a ground: your lines and the code are each one.
+  What each name is: README.md beside this file. The corners and the shadows are those that the window
+  has for its own notes and boxes in forms-islands.css.
+*/
+
+:root {
+  --f-table-note: 13px;
+  --f-table-field: 11px;
+  --f-table-box: 20px;
+  --f-table-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#0B3A3F40, #000000B0);
+  --f-table-curve: squircle;
+  --f-table-scroll: var(--field-line) transparent;
+  --f-table-title-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-table-title-weight: 600;
+  --f-table-part-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-table-part-weight: 600;
+  --f-table-yours-pad: 9px 16px;
+  --f-table-yours-line: 0 none;
+  --f-table-yours-corner: 18px;
+  --f-table-yours-ground: var(--code-ground);
+  --f-table-code-ground: var(--code-ground);
+  --f-table-code-corner: 13px;
+  --f-table-word-ground: var(--code-ground);
+  --f-table-word-pad: 2px 6px;
+  --f-table-word-corner: 6px;
+}

@@ -1,0 +1,33 @@
+[package]
+name = "desk-overview-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Holds the picture of desk-overview for a window and gives the notices of Windows, as a Tauri plugin"
+links = "tauri-plugin-desk-overview"
+
+[lib]
+doctest = false
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }
+
+[dependencies]
+desk-accounts = { path = "../../../crates/desk-accounts" }
+desk-claude-state = { path = "../../../crates/desk-claude-state" }
+desk-overview = { path = "../../../crates/desk-overview" }
+desk-tasks = { path = "../../../crates/desk-tasks" }
+desk-words = { path = "../../../crates/desk-words" }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2.13", default-features = false }
+# The same version that Tauri itself uses.
+windows = { version = "0.62", features = [
+    "Data_Xml_Dom",
+    "Foundation",
+    "Foundation_Collections",
+    "UI_Notifications",
+] }
+
+[dev-dependencies]
+serde_json = "1"

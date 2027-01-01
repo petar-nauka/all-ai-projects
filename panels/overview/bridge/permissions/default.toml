@@ -1,0 +1,5 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "To hear the picture and to turn the notices on and off. What a session does is told in Rust only."
+permissions = ["allow-watch", "allow-set-notices"]

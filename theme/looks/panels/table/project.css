@@ -1,0 +1,24 @@
+/*
+  Project Desk: the page „Маса“ in the look „Цветът на проекта“ (D): small corners, and your lines in the colour of the project in front.
+  What each name is: README.md beside this file. The corners and the shadows are those that the window
+  has for its own notes and boxes in forms-project.css.
+*/
+
+:root {
+  --f-table-note: 10px;
+  --f-table-field: 6px;
+  --f-table-box: 12px;
+  --f-table-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+  --f-table-scroll: var(--field-line) transparent;
+  --f-table-title-weight: 600;
+  --f-table-part-weight: 600;
+  --f-table-yours-pad: 7px 12px;
+  --f-table-yours-line: 3px solid var(--p);
+  --f-table-yours-corner: 4px;
+  --f-table-yours-ground: var(--p-tint);
+  --f-table-code-ground: var(--code-ground);
+  --f-table-code-corner: 8px;
+  --f-table-word-ground: var(--code-ground);
+  --f-table-word-pad: 0 3px;
+  --f-table-word-corner: 3px;
+}

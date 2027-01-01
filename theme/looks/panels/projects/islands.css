@@ -1,0 +1,45 @@
+/*
+  Project Desk: the list of projects in the look „Острови“ (A): rows as pills on a quiet island.
+  What each name is: README.md beside this file. The drawing: work/2026-12-29-look-2027/a/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-projects-letters: 14px;
+  --f-projects-line: 20px;
+  --f-projects-side: 10px;
+  --f-projects-curve: squircle;
+
+  /* The field, with the sign in it. */
+  --f-projects-head: 10px 10px 14px;
+  --f-projects-field: 36px;
+  --f-projects-field-pad: 0 10px 0 34px;
+  --f-projects-field-corner: 13px;
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 11px;
+
+  /* The name of a part, with how many stand in it. */
+  --f-projects-title: 10px 8px 4px;
+  --f-projects-title-letters: 12.5px;
+  --f-projects-title-many: block;
+  --f-projects-title-gap: 8px;
+
+  /* A project. */
+  --f-projects-row: 32px;
+  --f-projects-row-pad: 0 8px 0 10px;
+  --f-projects-row-inner: 24px;
+  --f-projects-row-gap: 8px;
+  --f-projects-row-corner: 11px;
+  --f-projects-row-space: 1px;
+  --f-projects-bar: none;
+  --f-projects-sessions: block;
+  --f-projects-count-letters: 12.5px;
+  --f-projects-count-width: 16px;
+  --f-projects-count-side: center;
+  --f-projects-count-digits: tabular-nums;
+
+  /* A group. */
+  --f-projects-group-pad: 0 8px 0 4px;
+  --f-projects-group-ink: var(--soft);
+  --f-projects-group-numbers: 0;
+}

@@ -1,0 +1,14 @@
+/*
+  Project Desk: the pages of the project file in the look „Проектът е цветът“ (D): the colour of the project carries, the forms stay calm.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-project.css.
+*/
+
+:root {
+  --f-parcel-corner: 12px;
+  --f-parcel-shadow: 0 10px 28px var(--shadow), 0 1px 3px var(--shadow);
+  --f-parcel-field-corner: 6px;
+  --f-parcel-letters: 13px;
+  --f-parcel-title-weight: 600;
+  --f-parcel-bar: 6px;
+}

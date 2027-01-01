@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "All AI Projects",
+    "resources": { "desk-claude-event.exe": "desk-claude-event.exe", "desk-secret.exe": "tools/desk-secret.exe", "desk-helper.exe": "tools/desk-helper.exe", "desk-mcp.exe": "tools/desk-mcp.exe", "desk-claude-limits.exe": "tools/desk-claude-limits.exe", "README-BG.txt": "Прочети ме.txt", "README-EN.txt": "Read me.txt", "LICENSE.txt": "LICENSE.txt", "THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt" },
+    "windows": {
+      "allowDowngrades": false,
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "Bulgarian"],
+        "displayLanguageSelector": false,
+        "customLanguageFiles": { "English": "installer-en.nsh", "Bulgarian": "installer-bg.nsh" },
+        "template": "installer.nsi"
+      }
+    }
+  }
+}

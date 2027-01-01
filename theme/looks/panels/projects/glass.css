@@ -1,0 +1,44 @@
+/*
+  Project Desk: the list of projects in the look „Стъкло“ (E): no ground of its own, so that the
+  still one of the window is seen; a bar at the project in front. What each name is: README.md
+  beside this file. The drawing: work/2026-12-29-look-2027/agent/e/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-projects-ground: none;
+  --f-projects-side: 8px;
+
+  /* The field, with the sign in it: thin at the sides, a strong line at the bottom. */
+  --f-projects-head: 8px 8px 6px;
+  --f-projects-field: 32px;
+  --f-projects-field-pad: 0 8px 0 32px;
+  --f-projects-field-corner: 4px;
+  --f-projects-field-line: 1px solid var(--field-edge);
+  --f-projects-field-under: var(--field-line);
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 10px;
+
+  /* The name of a part, with how many stand in it. */
+  --f-projects-title: 12px 10px 6px;
+  --f-projects-title-many: block;
+  --f-projects-title-gap: 8px;
+
+  /* A project. */
+  --f-projects-row: 34px;
+  --f-projects-row-pad: 0 10px 0 12px;
+  --f-projects-row-inner: 26px;
+  --f-projects-row-gap: 8px;
+  --f-projects-row-corner: 4px;
+  --f-projects-bar-place: 9px auto 9px 0;
+  --f-projects-sessions: block;
+  --f-projects-count-letters: 12px;
+  --f-projects-count-width: 12px;
+  --f-projects-count-side: end;
+  --f-projects-count-digits: tabular-nums;
+
+  /* A group. */
+  --f-projects-group-pad: 0 10px 0 8px;
+  --f-projects-group-ink: var(--soft);
+  --f-projects-group-numbers: 0;
+}

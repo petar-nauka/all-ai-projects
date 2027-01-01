@@ -1,0 +1,42 @@
+/*
+  Project Desk: the list of projects in the look „Цвят на проекта“ (D): low rows with the chip of
+  the project before its name. What each name is: README.md beside this file. The drawing:
+  work/2026-12-29-look-2027/agent/d/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-projects-side: 8px;
+
+  /* The field, with the sign in it. */
+  --f-projects-head: 10px 8px 6px;
+  --f-projects-field: 28px;
+  --f-projects-field-pad: 0 8px 0 28px;
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 7px;
+
+  /* The name of a part, with how many stand in it. */
+  --f-projects-title: 12px 8px 4px;
+  --f-projects-title-many: block;
+  --f-projects-title-gap: 8px;
+
+  /* A project. */
+  --f-projects-row: 30px;
+  --f-projects-row-pad: 0 8px;
+  --f-projects-row-inner: 22px;
+  --f-projects-row-gap: 9px;
+  --f-projects-row-corner: 6px;
+  --f-projects-bar: none;
+  --f-projects-chip: grid;
+  --f-projects-sessions: block;
+  --f-projects-count-letters: 12px;
+  --f-projects-count-width: 12px;
+  --f-projects-count-side: end;
+  --f-projects-count-digits: tabular-nums;
+
+  /* A group. */
+  --f-projects-group-space: 6px;
+  --f-projects-group-pad: 0 8px 0 4px;
+  --f-projects-group-ink: var(--soft);
+  --f-projects-group-numbers: 0;
+}

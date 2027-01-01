@@ -1,0 +1,18 @@
+/* The forms of the Cyrillic letters, for the whole page.
+   The page is marked as Bulgarian, and then Cascadia Mono, the font of the editor, the terminal
+   and the code, draws "думи" like "gyмu". The feature of a font that does this is "locl". Here it
+   is off, so a command and a path have the same letters as the buttons. The language of the page
+   stays Bulgarian for a screen reader.
+   To have the Bulgarian forms everywhere: `normal` in place of `"locl" 0`. This is the one place. */
+:root {
+  --letters: "locl" 0;
+}
+
+/* `font:` in the rule of a component sets this back without saying so. Therefore every element
+   and not only the page, and therefore `!important`. */
+*,
+::before,
+::after,
+::placeholder {
+  font-feature-settings: var(--letters) !important;
+}

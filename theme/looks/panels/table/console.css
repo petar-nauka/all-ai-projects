@@ -1,0 +1,24 @@
+/*
+  Project Desk: the page „Маса“ in the look „Пулт“ (F): straight and dense, with the headings in the fixed font.
+  What each name is: README.md beside this file. The corners and the shadows are those that the window
+  has for its own notes and boxes in forms-console.css.
+*/
+
+:root {
+  --f-table-note: 2px;
+  --f-table-field: 2px;
+  --f-table-box: 2px;
+  --f-table-shadow: 0 12px 32px var(--shadow);
+  --f-table-scroll: var(--field-line) transparent;
+  --f-table-title-family: "Cascadia Mono", Consolas, monospace;
+  --f-table-title-weight: 600;
+  --f-table-part-family: "Cascadia Mono", Consolas, monospace;
+  --f-table-part-weight: 600;
+  --f-table-yours-pad: 0 0 0 12px;
+  --f-table-yours-line: 3px solid var(--line-strong);
+  --f-table-code-ground: var(--code-ground);
+  --f-table-code-corner: 0;
+  --f-table-word-ground: var(--code-ground);
+  --f-table-word-pad: 0 3px;
+  --f-table-word-corner: 2px;
+}

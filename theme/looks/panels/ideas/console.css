@@ -1,0 +1,11 @@
+/*
+  Project Desk: the page „Идеи“ in the look „Пулт“ (F). The values are those that the window has
+  for its own notes and boxes in forms-console.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-ideas-note: 2px;
+  --f-ideas-field: 2px;
+  --f-ideas-box: 2px;
+  --f-ideas-shadow: 0 12px 32px var(--shadow);
+}

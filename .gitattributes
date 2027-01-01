@@ -1,0 +1,4 @@
+# The same ends of line on every computer: tests and scripts read these files by their lines.
+* text=auto eol=lf
+# cmd.exe runs pieces of lines when a script has LF alone.
+*.cmd text eol=crlf

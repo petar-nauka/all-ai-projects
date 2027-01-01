@@ -1,0 +1,28 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "The question for a secret and what is told of its use. `answer` is the user's own yes or no: only the page of the main window may have it. No command gives a value. `keep_helpers` and `keep_helper_day` are his choice of what may be sent and spent, and `ask_helper` sends a task that he gave himself: the same page alone. `keep_server` is his yes to a program that starts with each session: the same page alone."
+permissions = [
+    "allow-watch",
+    "allow-answer",
+    "allow-stop",
+    "allow-take-back",
+    "allow-let-ask-again",
+    "allow-dismiss",
+    "allow-uses",
+    "allow-helpers",
+    "allow-keep-helpers",
+    "allow-keep-helper-day",
+    "allow-helpers-go-on",
+    "allow-take-helper-back",
+    "allow-helped",
+    "allow-look-at-task",
+    "allow-ask-helper",
+    "allow-stop-own-task",
+    "allow-servers",
+    "allow-server-short",
+    "allow-look-at-server",
+    "allow-keep-server",
+    "allow-remove-server",
+    "allow-running-servers",
+]

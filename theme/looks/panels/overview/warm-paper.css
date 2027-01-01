@@ -1,0 +1,67 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Топла хартия“
+  (C): rows divided by thin lines, under a heading in the font for reading. What each name is:
+  README.md beside this file. The drawing: work/2026-12-29-look-2027/c/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-letters: 12.5px;
+  --f-overview-letters-line: 18px;
+  --f-overview-line: 0 none;
+  --f-overview-end: 8px;
+  --f-overview-nobody: 0 21px 4px;
+
+  /* „Чакат те“ */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 2px 21px 8px;
+  --f-overview-head-gap: 8px;
+  --f-overview-head-family: "Sitka Text", Georgia, serif;
+  --f-overview-head-letters: 16px;
+  --f-overview-many-letters: 400 16px/18px "Sitka Text", Georgia, serif;
+
+  /* A row between two lines. */
+  --f-overview-list: 0 13px;
+  --f-overview-between: 1px solid var(--side-line);
+  --f-overview-top: 380px;
+  --f-overview-card-areas: "mark project project" "mark names names" "mark account state" / auto minmax(0, auto) 1fr;
+  --f-overview-card-gap: 0;
+  --f-overview-card-pad: 9px 8px;
+  --f-overview-card-corner: 6px;
+  --f-overview-project: 14px;
+  --f-overview-project-line: 20px;
+  --f-overview-project-weight: 600;
+  --f-overview-name: 13px;
+  --f-overview-name-weight: 400;
+  --f-overview-word-sign: none;
+  --f-overview-word-before: "\2009·\2009";
+  --f-overview-word-ink: var(--soft);
+  --f-overview-word-weight: 400;
+
+  /* The mark: on a ground only when it waits for you. */
+  --f-overview-sign: grid;
+  --f-overview-sign-size: 16px;
+  --f-overview-sign-letters: 12px;
+  --f-overview-sign-place: start;
+  --f-overview-sign-space: 2px 10px 0 0;
+  --f-overview-waits-sign: var(--wait);
+  --f-overview-waits-sign-ink: var(--card);
+  --f-overview-works-ink: var(--work);
+
+  /* „Работят“ */
+  --f-overview-works: 30px;
+  --f-overview-works-space: 6px 13px 0;
+  --f-overview-works-pad: 0 8px 0 4px;
+  --f-overview-works-corner: 6px;
+
+  /* The two numbers. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-letters: 12.5px;
+  --f-overview-lamp-line: 18px;
+  --f-overview-lamp-corner: 9px;
+  --f-overview-lamp-works-ink: var(--work);
+  --f-overview-lamp-waits: var(--wait);
+  --f-overview-lamp-waits-ink: var(--card);
+  --f-overview-lamp-waits-edge: 0 none;
+  --f-overview-lamp-waits-pad: 0 6px;
+}

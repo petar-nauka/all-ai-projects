@@ -1,0 +1,53 @@
+[package]
+name = "desk-claude-state"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Hears from Claude Code what its sessions are doing, for Project Desk"
+
+[workspace]
+
+[lib]
+doctest = false
+
+# The small program that Claude Code runs at its events. It stays beside Project Desk.
+[[bin]]
+name = "desk-claude-event"
+path = "src/bin/event.rs"
+test = false
+
+# And the one that it runs as its status line, when the person has let it. Its folder is on the
+# PATH of the session.
+[[bin]]
+name = "desk-claude-limits"
+path = "src/bin/limits.rs"
+test = false
+
+# For the tests only.
+[[bin]]
+name = "desk-claude-stand-in"
+path = "src/bin/stand_in.rs"
+test = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

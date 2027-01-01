@@ -1,0 +1,17 @@
+/*
+  Project Desk: the pages of the project file in the look „Пулт“ (F): straight and dense, with the headings in the fixed font.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-console.css.
+*/
+
+:root {
+  --f-parcel-corner: 2px;
+  --f-parcel-shadow: 0 12px 32px var(--shadow);
+  --f-parcel-field-corner: 2px;
+  --f-parcel-letters: 13px;
+  --f-parcel-side: 14px;
+  --f-parcel-top: 12px;
+  --f-parcel-bar: 4px;
+  --f-parcel-bar-corner: 0;
+  --f-parcel-title-family: "Cascadia Mono", Consolas, monospace;
+}

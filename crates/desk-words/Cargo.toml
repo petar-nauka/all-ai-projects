@@ -1,0 +1,13 @@
+[package]
+name = "desk-words"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "The language of now, and the two texts of whatever the Rust side of Project Desk says"
+
+# Its own workspace: it does not depend on the program in project-desk/app.
+[workspace]
+
+[lib]
+doctest = false

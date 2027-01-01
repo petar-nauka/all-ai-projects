@@ -1,0 +1,92 @@
+/*
+  Project Desk: the conversation in the look „Острови“ (A). What each name is: README.md.
+  Round islands on a ground: your words, the code, a change and a question are each one.
+*/
+
+:root {
+  /* The conversation. */
+  --f-talk-space: 4px 22px 14px;
+  --f-talk-side: 22px;
+  --f-talk-gap: 18px;
+  --f-talk-scroll: var(--field-line) transparent;
+  --f-talk-curve: squircle;
+
+  /* Your words. */
+  --f-talk-yours-wide: 84%;
+  --f-talk-yours-pad: 11px 16px;
+  --f-talk-yours-corner: 20px;
+
+  /* An answer. */
+  --f-talk-heading-family: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --f-talk-heading-weight: 600;
+  --f-talk-heading-1: 24px;
+  --f-talk-heading-2: 22px;
+  --f-talk-heading-3: 20px;
+  --f-talk-heading-3-above: 1em;
+  --f-talk-heading-under: 0.5em;
+  --f-talk-bullet-ink: var(--accent);
+  --f-talk-list-pad: 20px;
+  --f-talk-list-gap: 6px;
+  --f-talk-word-ground: var(--code-ground);
+  --f-talk-word-pad: 2px 6px;
+  --f-talk-word-corner: 6px;
+  --f-talk-code-ground: var(--code-ground);
+  --f-talk-code-clip: hidden;
+  --f-talk-code-line: 0 none;
+  --f-talk-code-corner: 18px;
+  --f-talk-code-pad: 2px 16px 14px;
+  --f-talk-bar-pad: 6px 8px 0 16px;
+  --f-talk-bar-line: 0 none;
+
+  /* The line under an answer, where it has no room: README.md. */
+  --f-talk-under-give: 1;
+
+  /* What it did. */
+  --f-talk-did-line: 2px solid var(--line);
+  --f-talk-did-next: -10px;
+
+  /* A change that waits. */
+  --f-talk-card-space: 0 22px 10px;
+  --f-talk-card-pad: 14px 16px;
+  --f-talk-card-low: 14px;
+  --f-talk-card-tight: 4px 16px;
+  --f-talk-card-line: 0 none;
+  --f-talk-card-corner: 18px;
+  --f-talk-card-ground: var(--code-ground);
+  --f-talk-card-button: var(--card);
+  --f-talk-card-code-shadow: none;
+  --f-talk-waits-ground: var(--wait);
+  --f-talk-waits-ink: var(--wait-tint);
+  --f-talk-waits-corner: 11px;
+  --f-talk-waits-break: nowrap;
+
+  /* A question that waits: amber. */
+  --f-talk-ask-ground: var(--wait-tint);
+  --f-talk-ask-part: color-mix(in srgb, var(--wait) 32%, transparent);
+  --f-talk-sign: grid;
+  --f-talk-sign-room: 28px;
+  --f-talk-sign-at: 1px 0 0 -28px;
+  --f-talk-sign-ground: var(--wait);
+  --f-talk-sign-ink: var(--wait-tint);
+
+  /* The box for writing: one field with everything in it. */
+  --f-talk-write-space: 0 14px 14px;
+  --f-talk-write-line: 0 none;
+  --f-talk-box: flex;
+  --f-talk-box-pad: 11px 10px 8px 15px;
+  --f-talk-box-brief: 3px;
+  --f-talk-box-line: 1px solid var(--field-line);
+  --f-talk-box-corner: 20px;
+  --f-talk-box-ground: var(--field);
+  --f-talk-box-ring: 0 0 0 1px var(--focus);
+  --f-talk-text-low: 28px;
+  --f-talk-text-pad: 0;
+  --f-talk-text-edge: transparent;
+  --f-talk-text-ground: none;
+  --f-talk-text-ring: transparent;
+
+  /* What floats, and the small corners. */
+  --f-talk-menu-corner: 20px;
+  --f-talk-menu-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#0B3A3F40, #000000B0);
+  --f-talk-small-corner: 11px;
+}

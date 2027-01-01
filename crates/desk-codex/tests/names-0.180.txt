@@ -1,0 +1,210 @@
+ClientRequest account/gatewayOAuth/cancel:
+ClientRequest account/gatewayOAuth/login:
+ClientRequest account/gatewayOAuth/read:
+ClientRequest account/login/cancel: loginId*
+ClientRequest account/login/start:
+ClientRequest account/logout:
+ClientRequest account/organizationMessages/dismiss: messageId* scopeId*
+ClientRequest account/rateLimitResetCredit/consume: creditId idempotencyKey*
+ClientRequest account/rateLimits/read:
+ClientRequest account/read: refreshToken
+ClientRequest account/securitySetup/read:
+ClientRequest account/sendAddCreditsNudgeEmail: creditType*
+ClientRequest account/usage/read:
+ClientRequest account/workspaceMessages/read:
+ClientRequest app/installed: forceRefresh threadId
+ClientRequest app/list: cursor forceRefetch limit threadId
+ClientRequest app/read: appIds* includeTools threadId
+ClientRequest command/exec/resize: processId* size*
+ClientRequest command/exec/terminate: processId*
+ClientRequest command/exec/write: closeStdin deltaBase64 processId*
+ClientRequest command/exec: command* cwd disableOutputCap disableTimeout env outputBytesCap processId sandboxPolicy size streamStdin streamStdoutStderr timeoutMs tty
+ClientRequest config/batchWrite: edits* expectedVersion filePath reloadUserConfig
+ClientRequest config/mcpServer/reload:
+ClientRequest config/read: cwd excludeOrigins includeLayers
+ClientRequest config/value/write: expectedVersion filePath keyPath* mergeStrategy* value*
+ClientRequest configRequirements/read:
+ClientRequest experimentalFeature/enablement/set: enablement*
+ClientRequest experimentalFeature/list: compact cursor limit names threadId
+ClientRequest externalAgentConfig/detect: cwds includeHome maxSessionAgeDays maxSessions migrationSource source
+ClientRequest externalAgentConfig/import/readHistories:
+ClientRequest externalAgentConfig/import/recordHistory: itemTypeResults* providerId*
+ClientRequest externalAgentConfig/import: migrationItems* migrationSource providerId source
+ClientRequest feedback/save: classification* extraLogFiles includeLogs reason savePath* tags threadId
+ClientRequest feedback/upload: classification* extraLogFiles includeLogs reason tags threadId
+ClientRequest fs/copy: destinationPath* recursive sourcePath*
+ClientRequest fs/createDirectory: path* recursive
+ClientRequest fs/getMetadata: path*
+ClientRequest fs/readDirectory: path*
+ClientRequest fs/readFile: path*
+ClientRequest fs/remove: force path* recursive
+ClientRequest fs/unwatch: watchId*
+ClientRequest fs/watch: path* watchId*
+ClientRequest fs/writeFile: dataBase64* path*
+ClientRequest fuzzyFileSearch: cancellationToken query* roots*
+ClientRequest hooks/list: cwds threadId
+ClientRequest initialize: capabilities clientInfo*
+ClientRequest marketplace/add: refName source* sparsePaths
+ClientRequest marketplace/remove: marketplaceName*
+ClientRequest marketplace/upgrade: marketplaceName
+ClientRequest mcpServer/oauth/login: clientRegistration environmentId name* scopes threadId timeoutSecs
+ClientRequest mcpServer/resource/read: _meta connectorId environmentId originCallId server* target threadId uri*
+ClientRequest mcpServer/tool/call: _meta arguments environmentId server* threadId* tool*
+ClientRequest mcpServerStatus/list: connectorId cursor detail environmentId limit serverName threadId
+ClientRequest model/list: cursor includeHidden limit modelProvider
+ClientRequest modelProvider/capabilities/read:
+ClientRequest modelProvider/config/write: settings*
+ClientRequest modelProvider/default/set: providerId*
+ClientRequest modelProvider/list:
+ClientRequest permissionProfile/list: cursor cwd limit
+ClientRequest plugin/install: installAttemptId marketplacePath pluginName* remoteMarketplaceName
+ClientRequest plugin/installed: cwds installSuggestionPluginNames
+ClientRequest plugin/list: cwds forceRefetch marketplaceKinds
+ClientRequest plugin/read: marketplacePath pluginName* remoteMarketplaceName
+ClientRequest plugin/reconcile: reason
+ClientRequest plugin/share/checkout: remotePluginId*
+ClientRequest plugin/share/delete: remotePluginId*
+ClientRequest plugin/share/list:
+ClientRequest plugin/share/save: discoverability pluginPath* remotePluginId shareTargets
+ClientRequest plugin/share/updateTargets: discoverability* remotePluginId* shareTargets*
+ClientRequest plugin/skill/read: remoteMarketplaceName* remotePluginId* skillName*
+ClientRequest plugin/uninstall: pluginId*
+ClientRequest review/start: delivery target* threadId*
+ClientRequest skills/config/write: enabled* name path
+ClientRequest skills/extraRoots/set: extraRoots*
+ClientRequest skills/list: cwds forceReload
+ClientRequest thread/approveGuardianDeniedAction: event* threadId*
+ClientRequest thread/archive: threadId*
+ClientRequest thread/attachment/add: attachmentType* identityKey* payload* threadId*
+ClientRequest thread/attachment/list: cursor limit threadId*
+ClientRequest thread/attachment/remove: attachmentType* identityKey* threadId*
+ClientRequest thread/attachmentOwner/list: archived attachmentType* cursor identityKey* limit
+ClientRequest thread/compact/start: threadId*
+ClientRequest thread/delete: threadId*
+ClientRequest thread/fork: approvalPolicy approvalsReviewer baseInstructions config cwd developerInstructions ephemeral excludeTurns lastTurnId model modelProvider sandbox serviceTier threadId* threadSource
+ClientRequest thread/goal/clear: origin threadId*
+ClientRequest thread/goal/get: threadId*
+ClientRequest thread/goal/set: objective origin status threadId* tokenBudget
+ClientRequest thread/inject_items: items* threadId*
+ClientRequest thread/items/list: cursor deferOutput limit sortDirection threadId* turnId
+ClientRequest thread/list: archived currentAccountOnly cursor cwd excludedThreadIds includedThreadIds limit modelProviders originators searchTerm sectionId sortDirection sortKey sourceKinds useStateDbOnly
+ClientRequest thread/loaded/list: cursor limit
+ClientRequest thread/metadata/update: gitInfo threadId*
+ClientRequest thread/name/set: name* threadId*
+ClientRequest thread/read: includeTurns threadId*
+ClientRequest thread/resume: approvalPolicy approvalsReviewer baseInstructions config cwd developerInstructions excludeTurns model modelProvider personality sandbox serviceTier threadId*
+ClientRequest thread/revert: beforeTurnId* threadId*
+ClientRequest thread/section/move: beforeThreadId sectionId* threadId*
+ClientRequest thread/shellCommand: command* threadId* timeoutMs
+ClientRequest thread/start: approvalPolicy approvalsReviewer baseInstructions config cwd developerInstructions ephemeral model modelProvider personality sandbox serviceName serviceTier sessionStartSource threadSource
+ClientRequest thread/turns/list: cursor itemsView limit sortDirection threadId*
+ClientRequest thread/unarchive: threadId*
+ClientRequest thread/unsubscribe: threadId*
+ClientRequest threadSection/create: appearance name*
+ClientRequest threadSection/delete: sectionId*
+ClientRequest threadSection/list: cursor limit
+ClientRequest threadSection/update: appearance name* sectionId*
+ClientRequest turn/interrupt: threadId* turnId*
+ClientRequest turn/start: approvalPolicy approvalsReviewer clientUserMessageId cwd disabledPluginIds effort input* model outputSchema parentTurnId personality rootTurnId sandboxPolicy serviceTier serviceTierForTurn summary threadId* toolOutput turnTrigger
+ClientRequest turn/steer: clientUserMessageId expectedTurnId* input* threadId*
+ClientRequest windowsSandbox/readiness:
+ClientRequest windowsSandbox/setupStart: cwd mode*
+ClientNotification initialized:
+ServerRequest account/chatgptAuthTokens/refresh: previousAccountId reason*
+ServerRequest applyPatchApproval: callId* conversationId* fileChanges* grantRoot reason
+ServerRequest attestation/generate:
+ServerRequest execCommandApproval: approvalId callId* command* conversationId* cwd* parsedCmd* reason
+ServerRequest item/commandExecution/requestApproval: approvalId command commandActions cwd environmentId itemId* kind networkApprovalContext proposedExecpolicyAmendment proposedNetworkPolicyAmendments reason startedAtMs* threadId* turnId*
+ServerRequest item/fileChange/requestApproval: grantRoot itemId* reason startedAtMs* threadId* turnId*
+ServerRequest item/permissions/requestApproval: cwd* environmentId itemId* permissions* reason startedAtMs* threadId* turnId*
+ServerRequest item/tool/call: arguments* callId* namespace supportedResultFormat threadId* tool* turnId*
+ServerRequest item/tool/requestUserInput: autoResolutionMs isBlocking* itemId* questions* threadId* turnId*
+ServerRequest mcpServer/elicitation/request: environmentId serverName* threadId* turnId
+ServerNotification account/gatewayOAuth/changed: authUrl error loginId providerId* status*
+ServerNotification account/login/completed: error loginId onboardingEntrypoint success*
+ServerNotification account/rateLimits/updated: rateLimits*
+ServerNotification account/updated: authMode planType reason
+ServerNotification app/list/updated: data*
+ServerNotification autoApprovalReview/strictReviewRequired: startedAtMs* threadId* turnId*
+ServerNotification command/exec/outputDelta: capReached* deltaBase64* processId* stream*
+ServerNotification configWarning: details path range summary*
+ServerNotification deprecationNotice: details summary*
+ServerNotification error: error* threadId* turnId* willRetry*
+ServerNotification externalAgentConfig/import/completed: importId* itemTypeResults*
+ServerNotification externalAgentConfig/import/progress: importId* itemTypeResults*
+ServerNotification fs/changed: changedPaths* watchId*
+ServerNotification fuzzyFileSearch/sessionCompleted: sessionId*
+ServerNotification fuzzyFileSearch/sessionUpdated: files* query* sessionId*
+ServerNotification guardianWarning: message* threadId*
+ServerNotification hook/completed: run* threadId* turnId
+ServerNotification hook/started: run* threadId* turnId
+ServerNotification item/agentMessage/delta: delta* itemId* threadId* turnId*
+ServerNotification item/autoApprovalReview/completed: action* completedAtMs* decisionSource* review* reviewId* startedAtMs* targetItemId threadId* turnId*
+ServerNotification item/autoApprovalReview/started: action* review* reviewId* startedAtMs* targetItemId threadId* turnId*
+ServerNotification item/commandExecution/outputDelta: delta* itemId* threadId* turnId*
+ServerNotification item/commandExecution/terminalInteraction: itemId* processId* stdin* threadId* turnId*
+ServerNotification item/completed: completedAtMs* contentTokenCount item* threadId* turnId*
+ServerNotification item/fileChange/outputDelta: delta* itemId* threadId* turnId*
+ServerNotification item/fileChange/patchUpdated: changes* itemId* threadId* turnId*
+ServerNotification item/mcpToolCall/progress: itemId* message* threadId* turnId*
+ServerNotification item/plan/delta: delta* itemId* threadId* turnId*
+ServerNotification item/reasoning/summaryPartAdded: itemId* summaryIndex* threadId* turnId*
+ServerNotification item/reasoning/summaryTextDelta: delta* itemId* summaryIndex* threadId* turnId*
+ServerNotification item/reasoning/textDelta: contentIndex* delta* itemId* threadId* turnId*
+ServerNotification item/started: item* startedAtMs* threadId* turnId*
+ServerNotification mcpServer/event/stream/notification: notification* subscriptionId*
+ServerNotification mcpServer/oauthLogin/completed: error loginId name* success* threadId
+ServerNotification mcpServer/startupStatus/updated: durationMs environmentId error failureReason name* status* threadId
+ServerNotification model/rerouted: fromModel* reason* threadId* toModel* turnId*
+ServerNotification model/safetyBuffering/updated: fasterModel model* reasons* showBufferingUi* threadId* turnId* useCases*
+ServerNotification model/verification: threadId* turnId* verifications*
+ServerNotification modelProvider/authRecoveryCompleted: message* provider* threadId* turnId*
+ServerNotification modelProvider/authRecoveryStarted: message* provider* threadId* turnId*
+ServerNotification process/exited: exitCode* outputDrainTimedOut processHandle* stderr* stderrCapReached* stdout* stdoutCapReached*
+ServerNotification process/outputDelta: capReached* deltaBase64* processHandle* stream*
+ServerNotification project/changed: changeType* projectId*
+ServerNotification remoteControl/status/changed: environmentId installationId* serverName* status*
+ServerNotification serverRequest/resolved: requestId* threadId*
+ServerNotification skills/changed:
+ServerNotification thread/archived: threadId*
+ServerNotification thread/attachment/updated: attachmentId* attachmentType* identityKey* operation* threadId*
+ServerNotification thread/closed: threadId*
+ServerNotification thread/compacted: threadId* turnId*
+ServerNotification thread/deleted: threadId*
+ServerNotification thread/environment/connected: environmentId* threadId*
+ServerNotification thread/environment/disconnected: environmentId* threadId*
+ServerNotification thread/goal/cleared: threadId*
+ServerNotification thread/goal/updated: goal* threadId* turnId
+ServerNotification thread/name/updated: threadId* threadName
+ServerNotification thread/prediction/updated: result* sourceTurnId* threadId*
+ServerNotification thread/project/updated: projectId* threadId*
+ServerNotification thread/queue/changed: threadId*
+ServerNotification thread/readState/changed: readState* threadId*
+ServerNotification thread/realtime/closed: reason threadId*
+ServerNotification thread/realtime/error: message* threadId*
+ServerNotification thread/realtime/item/completed: item* threadId*
+ServerNotification thread/realtime/item/started: item* threadId*
+ServerNotification thread/realtime/item/transcript/delta: delta* itemId* threadId*
+ServerNotification thread/realtime/itemAdded: item* threadId*
+ServerNotification thread/realtime/outputAudio/delta: audio* threadId*
+ServerNotification thread/realtime/sdp: sdp* threadId*
+ServerNotification thread/realtime/started: realtimeSessionId threadId* version*
+ServerNotification thread/realtime/transcript/delta: delta* role* threadId*
+ServerNotification thread/realtime/transcript/done: role* text* threadId*
+ServerNotification thread/reverted: threadId*
+ServerNotification thread/sample/textDelta: delta* requestId*
+ServerNotification thread/search/partial: data* requestId*
+ServerNotification thread/section/changed: sectionId* threadId*
+ServerNotification thread/settings/updated: threadId* threadSettings*
+ServerNotification thread/started: thread*
+ServerNotification thread/status/changed: status* threadId*
+ServerNotification thread/tokenUsage/updated: threadId* tokenUsage* turnId*
+ServerNotification thread/unarchived: threadId*
+ServerNotification turn/completed: threadId* turn*
+ServerNotification turn/diff/updated: diff* threadId* turnId*
+ServerNotification turn/moderationMetadata: metadata* threadId* turnId*
+ServerNotification turn/plan/updated: explanation plan* threadId* turnId*
+ServerNotification turn/started: threadId* turn*
+ServerNotification warning: message* threadId
+ServerNotification windows/worldWritableWarning: extraCount* failedScan* samplePaths*
+ServerNotification windowsSandbox/setupCompleted: error mode* success*

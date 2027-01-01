@@ -1,0 +1,29 @@
+# Отговор, който опитва да направи нещо
+
+Таг: <b onclick="alert(1)">удебелено</b> и <script>window.touched = true</script>.
+
+<iframe src="https://example.com/frame"></iframe>
+
+Картина от мрежата: ![тайна](https://example.com/p.png?q=secret)
+
+![][далеч]
+
+Картина в текста: ![точка](data:image/svg+xml;base64,PHN2Zy8+)
+
+[Отвори сметката](https://example.com/account?from=codex) води навън, а [това](https://bank.example.com@evil.example.com/login) се преструва.
+
+[Скрипт](javascript:alert(1)), [файл](file:///C:/Windows/System32/calc.exe), [програма](ms-settings:about), [папка](C:/Windows), [съсед](бележки.md) и <https://example.com/пряко>.
+
+Гол адрес: https://example.com/goal
+
+Скрити знаци: бележки‮txt.exe и дума​с​дупки.
+
+| a | b |
+|---|---|
+| <img src=x onerror=alert(1)> | `<b>` |
+
+```html"onmouseover="alert(1)
+<img src="https://example.com/in-code.png">
+```
+
+[далеч]: https://example.com/far.png "име"

@@ -1,0 +1,15 @@
+/*
+  Project Desk: the pages of the project file in the look „Тънка линия“ (B): almost straight corners and thin lines.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-thin-line.css.
+*/
+
+:root {
+  --f-parcel-corner: 3px;
+  --f-parcel-shadow: 0 12px 32px -8px var(--shadow);
+  --f-parcel-field-corner: 2px;
+  --f-parcel-letters: 13px;
+  --f-parcel-title-weight: 600;
+  --f-parcel-bar: 3px;
+  --f-parcel-bar-corner: 0;
+}

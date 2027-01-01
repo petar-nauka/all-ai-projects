@@ -1,0 +1,20 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "Everything that the terminal panel asks for. What can be started is decided in Rust."
+permissions = [
+    "allow-open",
+    "allow-processed",
+    "allow-write",
+    "allow-resize",
+    "allow-interrupt",
+    "allow-end",
+    "allow-state",
+    "allow-close",
+    "allow-keep",
+    "allow-kept",
+    "allow-forget",
+    "allow-keep-picture",
+    "allow-forget-pictures",
+    "allow-find-in-folder",
+]

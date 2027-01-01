@@ -1,0 +1,58 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Цвят на
+  проекта“ (D): rows with the chip of the project, and the word in its colour. What each name is:
+  README.md beside this file. The drawing: work/2026-12-29-look-2027/agent/d/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-letters: 12px;
+  --f-overview-letters-line: 17px;
+  --f-overview-line: 0 none;
+  --f-overview-nobody: 0 16px 4px;
+
+  /* „Чакат те“, with the number on a pill. */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 8px 16px 4px;
+  --f-overview-head-gap: 8px;
+  --f-overview-head-ink: var(--soft);
+  --f-overview-many: var(--badge);
+  --f-overview-many-ink: var(--on-badge);
+  --f-overview-many-letters: 700 11px/16px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-overview-many-width: 18px;
+  --f-overview-many-corner: 8px;
+
+  /* A row. */
+  --f-overview-list: 0 8px;
+  --f-overview-top: 300px;
+  --f-overview-card-areas: "mark project account" "mark names names" "mark state state" / auto auto minmax(3em, 1fr);
+  --f-overview-card-gap: 0 7px;
+  --f-overview-card-pad: 6px 8px;
+  --f-overview-card-corner: 6px;
+  --f-overview-project: 13px;
+  --f-overview-project-line: 18px;
+  --f-overview-project-weight: 600;
+  --f-overview-name-weight: 400;
+  --f-overview-name: 12.5px;
+  --f-overview-word-weight: 400;
+
+  /* The chip. */
+  --f-overview-chip: grid;
+  --f-overview-chip-space: 1px 2px 0 0;
+
+  /* „Работят“ */
+  --f-overview-works-space: 4px 8px 0;
+  --f-overview-works-pad: 0 8px 0 4px;
+  --f-overview-works-corner: 6px;
+  --f-overview-works-ink: var(--work);
+
+  /* The two numbers. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-letters: 12px;
+  --f-overview-lamp-gap: 8px;
+  --f-overview-lamp-works-ink: var(--work);
+  --f-overview-lamp-works-weight: 600;
+  --f-overview-lamp-waits-ink: var(--wait);
+  --f-overview-lamp-waits-edge: 0 none;
+  --f-overview-lamp-waits-pad: 0;
+}

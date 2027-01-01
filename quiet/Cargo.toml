@@ -1,0 +1,31 @@
+[package]
+name = "desk-quiet"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+description = "Starts a trial program on a desktop of Windows of its own that is never shown"
+
+[workspace]
+
+[[bin]]
+name = "desk-quiet"
+path = "src/main.rs"
+test = false
+
+# The same package at the same version as `crates/desk-pty`, `crates/desk-codex`,
+# `crates/desk-claude-state` and the app hold. Nothing else.
+[dependencies]
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Console",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_Environment",
+    "Win32_System_JobObjects",
+    "Win32_System_LibraryLoader",
+    "Win32_System_StationsAndDesktops",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }

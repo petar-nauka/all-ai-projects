@@ -1,0 +1,28 @@
+[package]
+name = "desk-conversation"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Joins the Codex client of Project Desk to a window, as a Tauri plugin"
+links = "desk-conversation"
+
+[lib]
+doctest = false
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }
+
+[dependencies]
+desk-codex = { path = "../../../crates/desk-codex" }
+desk-talk = { path = "../../talk/core" }
+desk-words = { path = "../../../crates/desk-words" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+tauri = { version = "2.13", default-features = false }
+toml = "1.2"
+
+[dev-dependencies]
+tempfile = "3"
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Threading"] }

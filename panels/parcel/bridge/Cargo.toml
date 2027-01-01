@@ -1,0 +1,27 @@
+[package]
+name = "desk-parcel-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Gives the pages of the project file what they may do with desk-parcel, as a Tauri plugin"
+links = "tauri-plugin-desk-parcel"
+
+[lib]
+doctest = false
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }
+
+[dependencies]
+desk-files = { path = "../../../crates/desk-files" }
+desk-parcel = { path = "../../../crates/desk-parcel" }
+desk-secrets = { path = "../../../crates/desk-secrets" }
+desk-words = { path = "../../../crates/desk-words" }
+rfd = { version = "0.18", default-features = false }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2.13", default-features = false }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

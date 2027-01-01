@@ -1,0 +1,14 @@
+/*
+  Project Desk: the pages of the project file in the look „Топла хартия“ (C): the headings in the letters of a book.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-warm-paper.css.
+*/
+
+:root {
+  --f-parcel-corner: 10px;
+  --f-parcel-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+  --f-parcel-field-corner: 6px;
+  --f-parcel-letters: 14px;
+  --f-parcel-bar-corner: 3px;
+  --f-parcel-title-family: "Sitka Text", Georgia, serif;
+}

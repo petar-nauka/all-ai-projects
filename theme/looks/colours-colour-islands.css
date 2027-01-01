@@ -1,0 +1,571 @@
+/*
+  Project Desk: the named colours, light and dark. The look „Цветни острови“, variant G of the look for 2027.
+
+  The islands of `colours-islands.css` in neutral tones, the ten project colours of
+  `colours-project.css`, and the solid amber band of `colours-console.css`.
+
+  This file is the one place where the values are written: README.md beside this file. The first
+  block holds the 106 names of colours-modern.css; what is more than them stands after it.
+  Light and dark are chosen as there, with the attribute "data-theme" on the <html> element.
+
+  The ten colours of the projects are at the end. The attribute "data-project-colour" with a
+  number from 1 to 10 gives an element the names --p…; on the <html> element, for the project in
+  front, it also changes the names marked "follows the project". Without it there, as in „Общ
+  преглед“, a cool grey stands in their place: #444D5E and #C3CBD8 for words, the main button and
+  the ring, and in the grounds #5A6475 and #AAB1BE, as light as the ten, in the same shares.
+
+  The look as it was drawn: work/2026-12-29-look-2027/g/values.md and page.html.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, the words, the lines, the marks. */
+  --page: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --card: light-dark(#FFFFFF, #2A2D32);
+  --line: light-dark(#E2E5EA, #363A41);
+  --text: light-dark(#1A1D21, #DFE3E7);
+  --soft: light-dark(#565E69, #ACB4BE);
+  --accent: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --on-accent: light-dark(#FFFFFF, #0E1012);
+  --bar: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --on-bar: light-dark(#1A1D21, #E8EBEE);
+  --on-bar-soft: light-dark(#4A525D, #ACB4BE);
+  --bar-mark: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --chosen: light-dark(#DEE1E6, #3E4248); /* follows the project */
+  --good: light-dark(#0A6A39, #6BD5A2);
+  --bad: light-dark(#B3261E, #FF9C92);
+
+  /* Marks. */
+  --wait: light-dark(#7A4D00, #F5C469);
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --tab-front: light-dark(#FFFFFF, #3E4248); /* follows the project */
+  --tab-hover: light-dark(#CBCFD5, #2E3137); /* follows the project */
+  --tab-line: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --bar-line: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F4F5F8, #202328);
+  --on-side: light-dark(#1A1D21, #DFE3E7);
+  --side-line: light-dark(#E2E5EA, #30343A);
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#1A1D2112, #FFFFFF12);
+  --on-chosen: light-dark(#14171A, #F3F5F7);
+  --chosen-focus: light-dark(#CFD2D9, #50555C); /* follows the project */
+  --on-chosen-focus: light-dark(#14171A, #F7F8FA);
+
+  /* The bar at the bottom. */
+  --status: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --on-status: light-dark(#4A525D, #ACB4BE);
+  --status-line: light-dark(#D8DBE0, #0E0F11); /* follows the project */
+  --status-hover: light-dark(#CBCFD5, #2E3137); /* follows the project */
+  --on-status-hover: light-dark(#14171A, #F3F5F7);
+
+  /* Focus and shadow. */
+  --focus: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --shadow: light-dark(#14171A1F, #00000080);
+
+  /* Buttons. */
+  --button: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --on-button: light-dark(#FFFFFF, #0E1012);
+  --button-hover: light-dark(#3A4251, #CFD5E0); /* follows the project */
+  --button-line: light-dark(#444D5E, #C3CBD8); /* follows the project */
+  --button-quiet: light-dark(#ECEEF1, #363A41);
+  --on-button-quiet: light-dark(#1A1D21, #DFE3E7);
+  --button-quiet-line: light-dark(#D6DAE0, #474C54);
+  --button-quiet-hover: light-dark(#E3E6EA, #41464E);
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #141619);
+  --on-field: light-dark(#1A1D21, #DFE3E7);
+  --field-line: light-dark(#CDD2D9, #474C54);
+  --field-hint: light-dark(#646C77, #98A0AA);
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#FFFFFF, #2D3036);
+  --float-line: light-dark(#D9DDE3, #474C54);
+
+  /* A count beside a name. */
+  --badge: light-dark(#DEE1E6, #3E4248); /* follows the project */
+  --on-badge: light-dark(#14171A, #F3F5F7);
+
+  /* The editor. */
+  --editor: light-dark(#FCFCFD, #24272C);
+  --on-editor: light-dark(#1F2328, #D8DCE1);
+  --editor-number: light-dark(#68707B, #8F97A1);
+  --editor-number-here: light-dark(#1A1D21, #DFE3E7);
+  --editor-caret: light-dark(#1A1D21, #F3F5F7);
+  --editor-marked: light-dark(#444D5E40, #C3CBD84C); /* follows the project */
+  --editor-marked-idle: light-dark(#444D5E1F, #C3CBD829); /* follows the project */
+  --editor-marked-same: light-dark(#444D5E1A, #C3CBD824); /* follows the project */
+  --editor-line-here: light-dark(#1A1D210A, #FFFFFF0D);
+  --editor-found: light-dark(#F3C04D8C, #C98A1C80);
+  --editor-found-other: light-dark(#F3C04D47, #C98A1C47);
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#5F6772, #98A0AA);
+  --code-keyword: light-dark(#8A2F73, #EBA6D8);
+  --code-control: light-dark(#8A2F73, #EBA6D8);
+  --code-string: light-dark(#1B6A38, #9ADFAF);
+  --code-number: light-dark(#93450A, #F5C08A);
+  --code-constant: light-dark(#93450A, #F5C08A);
+  --code-function: light-dark(#00646B, #67D9D2);
+  --code-type: light-dark(#2B55A0, #A5C6FA);
+  --code-variable: light-dark(#1F2328, #D8DCE1);
+  --code-property: light-dark(#1D4E63, #A9D7EA);
+  --code-tag: light-dark(#1B6A38, #9ADFAF);
+  --code-attribute: light-dark(#2B55A0, #A5C6FA);
+  --code-regexp: light-dark(#1B6A38, #9ADFAF);
+  --code-escape: light-dark(#93450A, #F5C08A);
+  --code-operator: light-dark(#454C56, #B8BFC8);
+  --code-invalid: light-dark(#B3261E, #FF9C92);
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#2B55A0, #A5C6FA);
+  --md-strong: light-dark(#14171A, #F3F5F7);
+  --md-emphasis: light-dark(#14171A, #F3F5F7);
+  --md-code: light-dark(#93450A, #F5C08A);
+  --md-link: light-dark(#2B55A0, #A5C6FA);
+  --md-mark: light-dark(#5F6772, #98A0AA);
+  --md-quote: light-dark(#1B6A38, #9ADFAF);
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#F9FAFB, #24272C);
+  --term-text: light-dark(#1F2328, #D8DCE1);
+  --term-cursor: light-dark(#1A1D21, #F3F5F7);
+  --term-on-cursor: light-dark(#FFFFFF, #14171A);
+  --term-marked: light-dark(#0B5CB833, #7FC0FF40);
+  --term-marked-idle: light-dark(#E2E5EA, #363A41);
+  --term-black: light-dark(#1A1D21, #0E1012);
+  --term-red: light-dark(#B3261E, #FF9C92);
+  --term-green: light-dark(#0A6A39, #6BD5A2);
+  --term-yellow: light-dark(#7A4D00, #F5C469);
+  --term-blue: light-dark(#2B55A0, #8FB8F7);
+  --term-magenta: light-dark(#8A2F73, #EBA6D8);
+  --term-cyan: light-dark(#00646B, #67D9D2);
+  --term-white: light-dark(#68707B, #C9CED5);
+  --term-bright-black: light-dark(#5F6772, #98A0AA);
+  --term-bright-red: light-dark(#C22A26, #FFB4AA);
+  --term-bright-green: light-dark(#17783D, #A3E8B8);
+  --term-bright-yellow: light-dark(#8F5600, #FFD88C);
+  --term-bright-blue: light-dark(#3363B8, #B0CEFB);
+  --term-bright-magenta: light-dark(#A03A87, #F3C0E5);
+  --term-bright-cyan: light-dark(#00747C, #93EAE4);
+  --term-bright-white: light-dark(#1F2328, #F7F8FA);
+}
+
+/* More than the 106 names. */
+:root {
+  --work: light-dark(#0B5CB8, #8CC5FF); /* the sign and the word „работи“: it does not follow the project */
+  --wait-fill: light-dark(#FFB224, #FFB224); /* the band over a session that waits for you, and its mark */
+  --on-wait-fill: light-dark(#1A1200, #0E1012); /* words and signs on it, and there the ring of the keyboard */
+  --work-tint: light-dark(#DDE9F8, #20364E); /* the pale ground of a mark: works */
+  --wait-tint: light-dark(#FCEBC8, #41341A); /* waits for you */
+  --good-tint: light-dark(#D3EDDD, #1D4431); /* ended well */
+  --bad-tint: light-dark(#FBDAD6, #502A28); /* failed */
+  --code-ground: light-dark(#F1F2F5, #17191D); /* the ground of code and of a proposal in a conversation */
+}
+
+/* The ten colours of the projects.
+     --p       the colour itself: the chip, the name on the tab in front
+     --p-on    the letter on it
+     --p-tint  the ground of the row of sessions and of the tab in front
+     --p-soft  the ground of a chosen row
+     --p-pair  the hollow in that row, under the sessions that are on the screen together
+     --p-front the session in use, the highest in the hollow
+     --p-sea   the ground of the window: neutral, with 7.5% of the colour in the light theme and 3.5% in the dark one
+*/
+
+/* No project in front, and an element of no project. */
+:root {
+  --p: light-dark(#444D5E, #C3CBD8);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#EDEEF0, #32353C);
+  --p-soft: light-dark(#DEE1E6, #3E4248);
+  --p-pair: light-dark(#DCDEE2, #1A1C1F);
+  --p-front: light-dark(#FFFFFF, #3E4248);
+  --p-sea: light-dark(#D8DBE0, #0E0F11);
+}
+
+/* 1: индиго */
+[data-project-colour="1"] {
+  --p: light-dark(#4455C2, #96ACFE);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#EAECF8, #2F3544);
+  --p-soft: light-dark(#DBDFF0, #3B4153);
+  --p-pair: light-dark(#D8DBF2, #191C23);
+  --p-front: light-dark(#FFFFFF, #3B4153);
+  --p-sea: light-dark(#D6DAE6, #0D0F14);
+}
+
+/* 2: тюркоаз */
+[data-project-colour="2"] {
+  --p: light-dark(#007176, #30C8CF);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E3EFF0, #22383E);
+  --p-soft: light-dark(#D2E3E6, #2B464B);
+  --p-pair: light-dark(#C9E1E2, #141D20);
+  --p-front: light-dark(#FFFFFF, #2B464B);
+  --p-sea: light-dark(#D1DCE0, #091012);
+}
+
+/* 3: розово */
+[data-project-colour="3"] {
+  --p: light-dark(#A12E7B, #E791C4);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F5E8F0, #3A313C);
+  --p-soft: light-dark(#E8D9E7, #483D49);
+  --p-pair: light-dark(#EBD3E3, #1D1A20);
+  --p-front: light-dark(#FFFFFF, #483D49);
+  --p-sea: light-dark(#DDD7E1, #100E11);
+}
+
+/* 4: маслина */
+[data-project-colour="4"] {
+  --p: light-dark(#4D7000, #9BC06A);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#EBEFE3, #303731);
+  --p-soft: light-dark(#DDE2D5, #3C453B);
+  --p-pair: light-dark(#DAE1C9, #191D1B);
+  --p-front: light-dark(#FFFFFF, #3C453B);
+  --p-sea: light-dark(#D7DCD8, #0D0F0E);
+}
+
+/* 5: оранжево */
+[data-project-colour="5"] {
+  --p: light-dark(#964D00, #EB9C62);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F3EBE3, #3A3330);
+  --p-soft: light-dark(#E7DDD5, #493F3A);
+  --p-pair: light-dark(#E9DAC9, #1D1B1B);
+  --p-front: light-dark(#FFFFFF, #493F3A);
+  --p-sea: light-dark(#DCDAD8, #100E0E);
+}
+
+/* 6: лазур */
+[data-project-colour="6"] {
+  --p: light-dark(#006B98, #5CBCF3);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E3EFF4, #283742);
+  --p-soft: light-dark(#D2E2EB, #324451);
+  --p-pair: light-dark(#C9E0E9, #161C22);
+  --p-front: light-dark(#FFFFFF, #324451);
+  --p-sea: light-dark(#D1DCE3, #0B0F13);
+}
+
+/* 7: червено */
+[data-project-colour="7"] {
+  --p: light-dark(#AF2938, #F49191);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F6E7E9, #3C3136);
+  --p-soft: light-dark(#EAD8DD, #4A3D41);
+  --p-pair: light-dark(#EED2D5, #1D1A1D);
+  --p-front: light-dark(#FFFFFF, #4A3D41);
+  --p-sea: light-dark(#DED7DC, #100E10);
+}
+
+/* 8: зелено */
+[data-project-colour="8"] {
+  --p: light-dark(#017653, #5DC99D);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#E3F0EC, #283937);
+  --p-soft: light-dark(#D2E3E1, #324643);
+  --p-pair: light-dark(#CAE2DB, #161D1E);
+  --p-front: light-dark(#FFFFFF, #324643);
+  --p-sea: light-dark(#D1DDDE, #0B1010);
+}
+
+/* 9: лилаво */
+[data-project-colour="9"] {
+  --p: light-dark(#7E40AC, #C69CEC);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F1EAF6, #363341);
+  --p-soft: light-dark(#E3DCED, #433F50);
+  --p-pair: light-dark(#E4D7EE, #1B1B22);
+  --p-front: light-dark(#FFFFFF, #433F50);
+  --p-sea: light-dark(#DBD9E4, #0F0E13);
+}
+
+/* 10: охра */
+[data-project-colour="10"] {
+  --p: light-dark(#786000, #CCAE4E);
+  --p-on: light-dark(#FFFFFF, #0E1012);
+  --p-tint: light-dark(#F0EEE3, #36352D);
+  --p-soft: light-dark(#E3E0D5, #444236);
+  --p-pair: light-dark(#E3DEC9, #1B1C1A);
+  --p-front: light-dark(#FFFFFF, #444236);
+  --p-sea: light-dark(#DADBD8, #0F0F0D);
+}
+
+/* What follows the project in front. With none in front the first block holds. */
+
+/* 1: индиго */
+:root[data-project-colour="1"] {
+  --page: light-dark(#D6DAE6, #0D0F14);
+  --accent: light-dark(#3847A1, #96ACFE);
+  --bar: light-dark(#D6DAE6, #0D0F14);
+  --bar-mark: light-dark(#4455C2, #96ACFE);
+  --chosen: light-dark(#DBDFF0, #3B4153);
+  --tab: light-dark(#D6DAE6, #0D0F14);
+  --tab-front: light-dark(#FFFFFF, #3B4153);
+  --tab-hover: light-dark(#C7CDE2, #2C313D);
+  --tab-line: light-dark(#D6DAE6, #0D0F14);
+  --bar-line: light-dark(#D6DAE6, #0D0F14);
+  --chosen-focus: light-dark(#CACFEB, #4A536F);
+  --status: light-dark(#D6DAE6, #0D0F14);
+  --status-line: light-dark(#D6DAE6, #0D0F14);
+  --status-hover: light-dark(#C7CDE2, #2C313D);
+  --focus: light-dark(#4455C2, #96ACFE);
+  --button: light-dark(#4455C2, #96ACFE);
+  --button-hover: light-dark(#3A49A7, #ABBDFE);
+  --button-line: light-dark(#4455C2, #96ACFE);
+  --badge: light-dark(#DBDFF0, #3B4153);
+  --editor-marked: light-dark(#4455C240, #96ACFE4C);
+  --editor-marked-idle: light-dark(#4455C21F, #96ACFE29);
+  --editor-marked-same: light-dark(#4455C21A, #96ACFE24);
+}
+
+/* 2: тюркоаз */
+:root[data-project-colour="2"] {
+  --page: light-dark(#D1DCE0, #091012);
+  --accent: light-dark(#005E62, #30C8CF);
+  --bar: light-dark(#D1DCE0, #091012);
+  --bar-mark: light-dark(#007176, #30C8CF);
+  --chosen: light-dark(#D2E3E6, #2B464B);
+  --tab: light-dark(#D1DCE0, #091012);
+  --tab-front: light-dark(#FFFFFF, #2B464B);
+  --tab-hover: light-dark(#BCD1D5, #223439);
+  --tab-line: light-dark(#D1DCE0, #091012);
+  --bar-line: light-dark(#D1DCE0, #091012);
+  --chosen-focus: light-dark(#B9D5D9, #2C5C61);
+  --status: light-dark(#D1DCE0, #091012);
+  --status-line: light-dark(#D1DCE0, #091012);
+  --status-hover: light-dark(#BCD1D5, #223439);
+  --focus: light-dark(#007176, #30C8CF);
+  --button: light-dark(#007176, #30C8CF);
+  --button-hover: light-dark(#006165, #59D3D9);
+  --button-line: light-dark(#007176, #30C8CF);
+  --badge: light-dark(#D2E3E6, #2B464B);
+  --editor-marked: light-dark(#00717640, #30C8CF4C);
+  --editor-marked-idle: light-dark(#0071761F, #30C8CF29);
+  --editor-marked-same: light-dark(#0071761A, #30C8CF24);
+}
+
+/* 3: розово */
+:root[data-project-colour="3"] {
+  --page: light-dark(#DDD7E1, #100E11);
+  --accent: light-dark(#862666, #E791C4);
+  --bar: light-dark(#DDD7E1, #100E11);
+  --bar-mark: light-dark(#A12E7B, #E791C4);
+  --chosen: light-dark(#E8D9E7, #483D49);
+  --tab: light-dark(#DDD7E1, #100E11);
+  --tab-front: light-dark(#FFFFFF, #483D49);
+  --tab-hover: light-dark(#D7C6D6, #342E38);
+  --tab-line: light-dark(#DDD7E1, #100E11);
+  --bar-line: light-dark(#DDD7E1, #100E11);
+  --chosen-focus: light-dark(#E0C5DA, #634B5E);
+  --status: light-dark(#DDD7E1, #100E11);
+  --status-line: light-dark(#DDD7E1, #100E11);
+  --status-hover: light-dark(#D7C6D6, #342E38);
+  --focus: light-dark(#A12E7B, #E791C4);
+  --button: light-dark(#A12E7B, #E791C4);
+  --button-hover: light-dark(#8A286A, #ECA7D0);
+  --button-line: light-dark(#A12E7B, #E791C4);
+  --badge: light-dark(#E8D9E7, #483D49);
+  --editor-marked: light-dark(#A12E7B40, #E791C44C);
+  --editor-marked-idle: light-dark(#A12E7B1F, #E791C429);
+  --editor-marked-same: light-dark(#A12E7B1A, #E791C424);
+}
+
+/* 4: маслина */
+:root[data-project-colour="4"] {
+  --page: light-dark(#D7DCD8, #0D0F0E);
+  --accent: light-dark(#405D00, #9BC06A);
+  --bar: light-dark(#D7DCD8, #0D0F0E);
+  --bar-mark: light-dark(#4D7000, #9BC06A);
+  --chosen: light-dark(#DDE2D5, #3C453B);
+  --tab: light-dark(#D7DCD8, #0D0F0E);
+  --tab-front: light-dark(#FFFFFF, #3C453B);
+  --tab-hover: light-dark(#C9D1C1, #2C332F);
+  --tab-line: light-dark(#D7DCD8, #0D0F0E);
+  --bar-line: light-dark(#D7DCD8, #0D0F0E);
+  --chosen-focus: light-dark(#CCD5BC, #4C5943);
+  --status: light-dark(#D7DCD8, #0D0F0E);
+  --status-line: light-dark(#D7DCD8, #0D0F0E);
+  --status-hover: light-dark(#C9D1C1, #2C332F);
+  --focus: light-dark(#4D7000, #9BC06A);
+  --button: light-dark(#4D7000, #9BC06A);
+  --button-hover: light-dark(#426000, #AFCD88);
+  --button-line: light-dark(#4D7000, #9BC06A);
+  --badge: light-dark(#DDE2D5, #3C453B);
+  --editor-marked: light-dark(#4D700040, #9BC06A4C);
+  --editor-marked-idle: light-dark(#4D70001F, #9BC06A29);
+  --editor-marked-same: light-dark(#4D70001A, #9BC06A24);
+}
+
+/* 5: оранжево */
+:root[data-project-colour="5"] {
+  --page: light-dark(#DCDAD8, #100E0E);
+  --accent: light-dark(#7D4000, #EB9C62);
+  --bar: light-dark(#DCDAD8, #100E0E);
+  --bar-mark: light-dark(#964D00, #EB9C62);
+  --chosen: light-dark(#E7DDD5, #493F3A);
+  --tab: light-dark(#DCDAD8, #100E0E);
+  --tab-front: light-dark(#FFFFFF, #493F3A);
+  --tab-hover: light-dark(#D5CBC1, #342F2E);
+  --tab-line: light-dark(#DCDAD8, #100E0E);
+  --bar-line: light-dark(#DCDAD8, #100E0E);
+  --chosen-focus: light-dark(#DDCDBC, #644E40);
+  --status: light-dark(#DCDAD8, #100E0E);
+  --status-line: light-dark(#DCDAD8, #100E0E);
+  --status-hover: light-dark(#D5CBC1, #342F2E);
+  --focus: light-dark(#964D00, #EB9C62);
+  --button: light-dark(#964D00, #EB9C62);
+  --button-hover: light-dark(#814200, #EFB081);
+  --button-line: light-dark(#964D00, #EB9C62);
+  --badge: light-dark(#E7DDD5, #493F3A);
+  --editor-marked: light-dark(#964D0040, #EB9C624C);
+  --editor-marked-idle: light-dark(#964D001F, #EB9C6229);
+  --editor-marked-same: light-dark(#964D001A, #EB9C6224);
+}
+
+/* 6: лазур */
+:root[data-project-colour="6"] {
+  --page: light-dark(#D1DCE3, #0B0F13);
+  --accent: light-dark(#00597E, #5CBCF3);
+  --bar: light-dark(#D1DCE3, #0B0F13);
+  --bar-mark: light-dark(#006B98, #5CBCF3);
+  --chosen: light-dark(#D2E2EB, #324451);
+  --tab: light-dark(#D1DCE3, #0B0F13);
+  --tab-front: light-dark(#FFFFFF, #324451);
+  --tab-hover: light-dark(#BCD0DB, #26323C);
+  --tab-line: light-dark(#D1DCE3, #0B0F13);
+  --bar-line: light-dark(#D1DCE3, #0B0F13);
+  --chosen-focus: light-dark(#B9D4E1, #39586C);
+  --status: light-dark(#D1DCE3, #0B0F13);
+  --status-line: light-dark(#D1DCE3, #0B0F13);
+  --status-hover: light-dark(#BCD0DB, #26323C);
+  --focus: light-dark(#006B98, #5CBCF3);
+  --button: light-dark(#006B98, #5CBCF3);
+  --button-hover: light-dark(#005C83, #7DC9F5);
+  --button-line: light-dark(#006B98, #5CBCF3);
+  --badge: light-dark(#D2E2EB, #324451);
+  --editor-marked: light-dark(#006B9840, #5CBCF34C);
+  --editor-marked-idle: light-dark(#006B981F, #5CBCF329);
+  --editor-marked-same: light-dark(#006B981A, #5CBCF324);
+}
+
+/* 7: червено */
+:root[data-project-colour="7"] {
+  --page: light-dark(#DED7DC, #100E10);
+  --accent: light-dark(#91222E, #F49191);
+  --bar: light-dark(#DED7DC, #100E10);
+  --bar-mark: light-dark(#AF2938, #F49191);
+  --chosen: light-dark(#EAD8DD, #4A3D41);
+  --tab: light-dark(#DED7DC, #100E10);
+  --tab-front: light-dark(#FFFFFF, #4A3D41);
+  --tab-hover: light-dark(#D9C5CB, #352E33);
+  --tab-line: light-dark(#DED7DC, #100E10);
+  --bar-line: light-dark(#DED7DC, #100E10);
+  --chosen-focus: light-dark(#E3C4CA, #674B4F);
+  --status: light-dark(#DED7DC, #100E10);
+  --status-line: light-dark(#DED7DC, #100E10);
+  --status-hover: light-dark(#D9C5CB, #352E33);
+  --focus: light-dark(#AF2938, #F49191);
+  --button: light-dark(#AF2938, #F49191);
+  --button-hover: light-dark(#972330, #F6A7A7);
+  --button-line: light-dark(#AF2938, #F49191);
+  --badge: light-dark(#EAD8DD, #4A3D41);
+  --editor-marked: light-dark(#AF293840, #F491914C);
+  --editor-marked-idle: light-dark(#AF29381F, #F4919129);
+  --editor-marked-same: light-dark(#AF29381A, #F4919124);
+}
+
+/* 8: зелено */
+:root[data-project-colour="8"] {
+  --page: light-dark(#D1DDDE, #0B1010);
+  --accent: light-dark(#016245, #5DC99D);
+  --bar: light-dark(#D1DDDE, #0B1010);
+  --bar-mark: light-dark(#017653, #5DC99D);
+  --chosen: light-dark(#D2E3E1, #324643);
+  --tab: light-dark(#D1DDDE, #0B1010);
+  --tab-front: light-dark(#FFFFFF, #324643);
+  --tab-hover: light-dark(#BCD2D0, #263434);
+  --tab-line: light-dark(#D1DDDE, #0B1010);
+  --bar-line: light-dark(#D1DDDE, #0B1010);
+  --chosen-focus: light-dark(#BAD7D0, #395C52);
+  --status: light-dark(#D1DDDE, #0B1010);
+  --status-line: light-dark(#D1DDDE, #0B1010);
+  --status-hover: light-dark(#BCD2D0, #263434);
+  --focus: light-dark(#017653, #5DC99D);
+  --button: light-dark(#017653, #5DC99D);
+  --button-hover: light-dark(#016547, #7DD4B1);
+  --button-line: light-dark(#017653, #5DC99D);
+  --badge: light-dark(#D2E3E1, #324643);
+  --editor-marked: light-dark(#01765340, #5DC99D4C);
+  --editor-marked-idle: light-dark(#0176531F, #5DC99D29);
+  --editor-marked-same: light-dark(#0176531A, #5DC99D24);
+}
+
+/* 9: лилаво */
+:root[data-project-colour="9"] {
+  --page: light-dark(#DBD9E4, #0F0E13);
+  --accent: light-dark(#69358F, #C69CEC);
+  --bar: light-dark(#DBD9E4, #0F0E13);
+  --bar-mark: light-dark(#7E40AC, #C69CEC);
+  --chosen: light-dark(#E3DCED, #433F50);
+  --tab: light-dark(#DBD9E4, #0F0E13);
+  --tab-front: light-dark(#FFFFFF, #433F50);
+  --tab-hover: light-dark(#D1C9DF, #312F3C);
+  --tab-line: light-dark(#DBD9E4, #0F0E13);
+  --bar-line: light-dark(#DBD9E4, #0F0E13);
+  --chosen-focus: light-dark(#D8CAE6, #594E6A);
+  --status: light-dark(#DBD9E4, #0F0E13);
+  --status-line: light-dark(#DBD9E4, #0F0E13);
+  --status-hover: light-dark(#D1C9DF, #312F3C);
+  --focus: light-dark(#7E40AC, #C69CEC);
+  --button: light-dark(#7E40AC, #C69CEC);
+  --button-hover: light-dark(#6C3794, #D1B0F0);
+  --button-line: light-dark(#7E40AC, #C69CEC);
+  --badge: light-dark(#E3DCED, #433F50);
+  --editor-marked: light-dark(#7E40AC40, #C69CEC4C);
+  --editor-marked-idle: light-dark(#7E40AC1F, #C69CEC29);
+  --editor-marked-same: light-dark(#7E40AC1A, #C69CEC24);
+}
+
+/* 10: охра */
+:root[data-project-colour="10"] {
+  --page: light-dark(#DADBD8, #0F0F0D);
+  --accent: light-dark(#645000, #CCAE4E);
+  --bar: light-dark(#DADBD8, #0F0F0D);
+  --bar-mark: light-dark(#786000, #CCAE4E);
+  --chosen: light-dark(#E3E0D5, #444236);
+  --tab: light-dark(#DADBD8, #0F0F0D);
+  --tab-front: light-dark(#FFFFFF, #444236);
+  --tab-hover: light-dark(#D0CEC1, #31312C);
+  --tab-line: light-dark(#DADBD8, #0F0F0D);
+  --bar-line: light-dark(#DADBD8, #0F0F0D);
+  --chosen-focus: light-dark(#D6D1BC, #5B543A);
+  --status: light-dark(#DADBD8, #0F0F0D);
+  --status-line: light-dark(#DADBD8, #0F0F0D);
+  --status-hover: light-dark(#D0CEC1, #31312C);
+  --focus: light-dark(#786000, #CCAE4E);
+  --button: light-dark(#786000, #CCAE4E);
+  --button-hover: light-dark(#675300, #D6BE71);
+  --button-line: light-dark(#786000, #CCAE4E);
+  --badge: light-dark(#E3E0D5, #444236);
+  --editor-marked: light-dark(#78600040, #CCAE4E4C);
+  --editor-marked-idle: light-dark(#7860001F, #CCAE4E29);
+  --editor-marked-same: light-dark(#7860001A, #CCAE4E24);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

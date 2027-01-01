@@ -1,0 +1,16 @@
+[package]
+name = "desk-codex-trial"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "A small window for trying the Codex panel. It is no part of the product"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+desk-conversation = { path = "../../bridge" }
+desk-talk = { path = "../../../talk/core" }
+serde_json = "1.0"
+tauri = { version = "2.13", features = [] }

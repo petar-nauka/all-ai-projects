@@ -1,0 +1,15 @@
+[package]
+name = "desk-web"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "One request of Project Desk to one server on the web, through WinHTTP, with an answer that is read in pieces and can be broken off"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Networking_WinHttp"] }

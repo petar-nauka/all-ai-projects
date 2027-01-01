@@ -1,0 +1,93 @@
+/*
+  Project Desk: the conversation in the look „Топла хартия“ (C). What each name is: README.md.
+  A page to be read: one column of 620, the letters of a book, and your words as a quotation.
+*/
+
+:root {
+  /* The conversation: a column in the middle, and in a narrow place the whole of it. */
+  --f-talk-space: 6px max(20px, (100% - 620px) / 2) 20px;
+  --f-talk-side: max(20px, (100% - 620px) / 2);
+  --f-talk-gap: 24px;
+  --f-talk-scroll: var(--field-line) transparent;
+  --f-talk-lines: 1.6;
+
+  /* Your words: a quotation with a line at the left. */
+  --f-talk-yours-place: flex-start;
+  --f-talk-yours-wide: 100%;
+  --f-talk-yours-pad: 0 0 0 18px;
+  --f-talk-yours-line: 2px solid var(--accent);
+  --f-talk-yours-corner: 0;
+  --f-talk-yours-ground: none;
+  --f-talk-yours-ink: var(--soft);
+  --f-talk-yours-letters: italic 400 17px/1.6 "Sitka Text", Georgia, serif;
+
+  /* An answer. */
+  --f-talk-heading-family: "Sitka Heading", "Sitka Text", Georgia, serif;
+  --f-talk-heading-weight: 600;
+  --f-talk-heading-1: 28px;
+  --f-talk-heading-2: 26px;
+  --f-talk-heading-3: 24px;
+  --f-talk-heading-3-above: 1em;
+  --f-talk-heading-under: 0.5em;
+  --f-talk-bullet: "–  ";
+  --f-talk-bullet-ink: var(--accent);
+  --f-talk-list-pad: 22px;
+  --f-talk-list-gap: 9px;
+  --f-talk-word-ground: var(--code-ground);
+  --f-talk-word-pad: 2px 5px;
+  --f-talk-code-ground: none;
+  --f-talk-code-sides: 0 none;
+  --f-talk-code-corner: 0;
+  --f-talk-code-pad: 0 0 14px;
+  --f-talk-bar-pad: 4px 0;
+  --f-talk-bar-line: 0 none;
+  --f-talk-bar-family: "Sitka Text", Georgia, serif;
+  --f-talk-bar-style: italic;
+  /* In the letters of the answer it does not fit in one line. */
+  --f-talk-under-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-talk-under-size: 12.5px;
+
+  /* The line under an answer, where it has no room: README.md. */
+  --f-talk-under-give: 1;
+
+  /* What it did. */
+  --f-talk-did-line: 1px solid var(--line);
+  --f-talk-did-next: -16px;
+
+  /* A change that waits: a slip of paper. */
+  --f-talk-card-space: 0 max(20px, (100% - 620px) / 2) 14px;
+  --f-talk-card-pad: 14px 18px 16px;
+  --f-talk-card-low: 16px;
+  --f-talk-card-line: 0 none;
+  --f-talk-card-ground: var(--code-ground);
+  --f-talk-card-code-shadow: none;
+  --f-talk-waits-ground: none;
+  --f-talk-waits-ink: var(--wait);
+  --f-talk-waits-pad: 0 0 0 4px;
+  --f-talk-waits-break: nowrap;
+
+  /* A question that waits. */
+  --f-talk-ask-ground: var(--wait-tint);
+  --f-talk-ask-part: color-mix(in srgb, var(--wait) 32%, transparent);
+  --f-talk-sign: grid;
+  --f-talk-sign-room: 28px;
+  --f-talk-sign-at: 1px 0 0 -28px;
+  --f-talk-sign-ground: var(--wait);
+  --f-talk-sign-ink: var(--card);
+
+  /* The box for writing: one field with everything in it, as wide as the page. */
+  --f-talk-write-space: 0 max(20px, (100% - 620px) / 2) 14px;
+  --f-talk-write-line: 0 none;
+  --f-talk-box: flex;
+  --f-talk-box-pad: 12px 10px 9px 17px;
+  --f-talk-box-brief: 3px;
+  --f-talk-box-line: 1px solid var(--field-line);
+  --f-talk-box-corner: 10px;
+  --f-talk-box-ground: var(--field);
+  --f-talk-box-ring: 0 0 0 1px var(--focus);
+  --f-talk-text-low: 32px;
+  --f-talk-text-pad: 0;
+  --f-talk-text-edge: transparent;
+  --f-talk-text-ground: none;
+  --f-talk-text-ring: transparent;
+}

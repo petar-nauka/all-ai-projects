@@ -1,0 +1,29 @@
+{
+  "name": "desk-talk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./keys": "./src/keys.svelte.ts",
+    "./talk": "./src/talk.svelte.ts",
+    "./*.svelte": "./src/*.svelte",
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "test": "cargo test --manifest-path core/Cargo.toml && node --test scripts/*.test.mjs"
+  },
+  "dependencies": {
+    "desk-words": "file:../../words",
+    "markdown-it": "15.2.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/markdown-it": "14.2.0",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}

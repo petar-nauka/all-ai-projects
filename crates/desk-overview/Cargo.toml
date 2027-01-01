@@ -1,0 +1,24 @@
+[package]
+name = "desk-overview"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "The marks of the sessions, the counts of the projects, the overview and the notices of Project Desk"
+
+# Its own workspace: it does not depend on the program in project-desk/app.
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+desk-accounts = { path = "../desk-accounts" }
+desk-claude-state = { path = "../desk-claude-state" }
+desk-tasks = { path = "../desk-tasks" }
+desk-words = { path = "../desk-words" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"

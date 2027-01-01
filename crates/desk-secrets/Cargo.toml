@@ -1,0 +1,39 @@
+[package]
+name = "desk-secrets"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "The place of Project Desk for keys and passwords: one file that Windows encrypts for its user, and a copy that clears itself"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+# From a password to a key. Without its own features: no other crate for the text form of a hash.
+argon2 = { version = "=0.6.0", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security_Cryptography",
+    "Win32_System_DataExchange",
+    "Win32_System_Memory",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+# The test of the real clipboard makes a window station of its own, with a clipboard of its own.
+windows-sys = { version = "0.101", features = [
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_StationsAndDesktops",
+] }
+
+[[test]]
+name = "windows_clipboard"
+harness = false

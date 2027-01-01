@@ -1,0 +1,25 @@
+[package]
+name = "desk-terminal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Joins the terminal core of Project Desk to a window, as a Tauri plugin"
+links = "desk-terminal"
+
+[lib]
+doctest = false
+
+[build-dependencies]
+tauri-plugin = { version = "2.8", features = ["build"] }
+
+[dependencies]
+desk-pty = { path = "../../../crates/desk-pty" }
+desk-words = { path = "../../../crates/desk-words" }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2.13", default-features = false }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }

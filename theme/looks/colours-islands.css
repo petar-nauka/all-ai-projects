@@ -1,0 +1,171 @@
+/*
+  Project Desk: the named colours, light and dark. The look „Острови“, variant A of the look for 2027.
+
+  The ground is the sea and the parts are land. The part in use stands highest and is the
+  lightest.
+
+  This file is the one place where the values are written: README.md beside this file. The first
+  block holds the 106 names of colours-modern.css; what is more than them stands after it.
+  Light and dark are chosen as there, with the attribute "data-theme" on the <html> element.
+
+  The look as it was drawn: work/2026-12-29-look-2027/a/values.md and page.html.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, the words, the lines, the marks. */
+  --page: light-dark(#D6E4E4, #070F11);
+  --card: light-dark(#FFFFFF, #1C3137);
+  --line: light-dark(#DCE7E7, #2A4147);
+  --text: light-dark(#10282B, #DDE9E9);
+  --soft: light-dark(#48605F, #A2B7B9);
+  --accent: light-dark(#00646B, #67D9D2);
+  --on-accent: light-dark(#FFFFFF, #04252A);
+  --bar: light-dark(#D6E4E4, #070F11);
+  --on-bar: light-dark(#10282B, #E6F1F1);
+  --on-bar-soft: light-dark(#405856, #A2B7B9);
+  --bar-mark: light-dark(#00646B, #67D9D2);
+  --chosen: light-dark(#D3E8E8, #29434A);
+  --good: light-dark(#146A35, #83DB9E);
+  --bad: light-dark(#AE1F1C, #FF9D90);
+
+  /* Marks. */
+  --wait: light-dark(#7F4B00, #F5C469);
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#D6E4E4, #070F11);
+  --tab-front: light-dark(#FFFFFF, #22393F);
+  --tab-hover: light-dark(#E6F0F0, #142428);
+  --tab-line: light-dark(#D6E4E4, #070F11);
+  --bar-line: light-dark(#D6E4E4, #070F11);
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F1F7F7, #142428);
+  --on-side: light-dark(#10282B, #DDE9E9);
+  --side-line: light-dark(#DCE7E7, #24393F);
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#0A4A4E14, #CFF5F312);
+  --on-chosen: light-dark(#0B2A2D, #EFF8F8);
+  --chosen-focus: light-dark(#BCDCDC, #33535B);
+  --on-chosen-focus: light-dark(#0B2A2D, #F4FBFB);
+
+  /* The bar at the bottom. */
+  --status: light-dark(#D6E4E4, #070F11);
+  --on-status: light-dark(#405856, #A2B7B9);
+  --status-line: light-dark(#D6E4E4, #070F11);
+  --status-hover: light-dark(#C5D8D8, #1C3137);
+  --on-status-hover: light-dark(#10282B, #EFF8F8);
+
+  /* Focus and shadow. */
+  --focus: light-dark(#007A83, #67D9D2);
+  --shadow: light-dark(#0B3A3F1F, #00000080);
+
+  /* Buttons. */
+  --button: light-dark(#00646B, #67D9D2);
+  --on-button: light-dark(#FFFFFF, #04252A);
+  --button-hover: light-dark(#00545A, #86E6E0);
+  --button-line: light-dark(#00646B, #67D9D2);
+  --button-quiet: light-dark(#E4EFEF, #29434A);
+  --on-button-quiet: light-dark(#10282B, #DDE9E9);
+  --button-quiet-line: light-dark(#D3E2E2, #38555C);
+  --button-quiet-hover: light-dark(#D7E7E7, #33535B);
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #0D181B);
+  --on-field: light-dark(#10282B, #DDE9E9);
+  --field-line: light-dark(#CBDCDC, #38555C);
+  --field-hint: light-dark(#566D6C, #94AAAC);
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#FFFFFF, #22393F);
+  --float-line: light-dark(#D3E2E2, #38555C);
+
+  /* A count beside a name. */
+  --badge: light-dark(#CFE3E3, #29434A);
+  --on-badge: light-dark(#0F3A3D, #CFE6E6);
+
+  /* The editor. */
+  --editor: light-dark(#FBFDFD, #172A2F);
+  --on-editor: light-dark(#17302F, #D3E1E1);
+  --editor-number: light-dark(#5E7675, #8AA1A3);
+  --editor-number-here: light-dark(#10282B, #DDE9E9);
+  --editor-caret: light-dark(#00646B, #67D9D2);
+  --editor-marked: light-dark(#00808840, #2F7F8480);
+  --editor-marked-idle: light-dark(#0080881F, #2F7F8445);
+  --editor-marked-same: light-dark(#0080881A, #2F7F843D);
+  --editor-line-here: light-dark(#0A5C6210, #CFF5F30D);
+  --editor-found: light-dark(#F3C04D8C, #C98A1C80);
+  --editor-found-other: light-dark(#F3C04D47, #C98A1C47);
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#557070, #94ACAD);
+  --code-keyword: light-dark(#8A2F73, #EBA6D8);
+  --code-control: light-dark(#8A2F73, #EBA6D8);
+  --code-string: light-dark(#1B6A38, #9ADFAF);
+  --code-number: light-dark(#93450A, #F5C08A);
+  --code-constant: light-dark(#93450A, #F5C08A);
+  --code-function: light-dark(#00646B, #67D9D2);
+  --code-type: light-dark(#2B55A0, #A5C6FA);
+  --code-variable: light-dark(#17302F, #D3E1E1);
+  --code-property: light-dark(#1D4E63, #A9D7EA);
+  --code-tag: light-dark(#1B6A38, #9ADFAF);
+  --code-attribute: light-dark(#2B55A0, #A5C6FA);
+  --code-regexp: light-dark(#1B6A38, #9ADFAF);
+  --code-escape: light-dark(#93450A, #F5C08A);
+  --code-operator: light-dark(#3C5554, #B4C7C8);
+  --code-invalid: light-dark(#AE1F1C, #FF9D90);
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#00646B, #67D9D2);
+  --md-strong: light-dark(#10282B, #F0F8F8);
+  --md-emphasis: light-dark(#10282B, #F0F8F8);
+  --md-code: light-dark(#93450A, #F5C08A);
+  --md-link: light-dark(#2B55A0, #A5C6FA);
+  --md-mark: light-dark(#557070, #94ACAD);
+  --md-quote: light-dark(#1B6A38, #9ADFAF);
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#F7FBFB, #172A2F);
+  --term-text: light-dark(#17302F, #D3E1E1);
+  --term-cursor: light-dark(#00646B, #67D9D2);
+  --term-on-cursor: light-dark(#FFFFFF, #04252A);
+  --term-marked: light-dark(#00808833, #2F7F8470);
+  --term-marked-idle: light-dark(#DCE7E7, #2A4147);
+  --term-black: light-dark(#10282B, #0B1618);
+  --term-red: light-dark(#AE1F1C, #FF9D90);
+  --term-green: light-dark(#146A35, #83DB9E);
+  --term-yellow: light-dark(#7F4B00, #F5C469);
+  --term-blue: light-dark(#2B55A0, #8FB8F7);
+  --term-magenta: light-dark(#8A2F73, #EBA6D8);
+  --term-cyan: light-dark(#00646B, #67D9D2);
+  --term-white: light-dark(#5E7675, #C6D6D6);
+  --term-bright-black: light-dark(#557070, #94ACAD);
+  --term-bright-red: light-dark(#C22A26, #FFB4AA);
+  --term-bright-green: light-dark(#17783D, #A3E8B8);
+  --term-bright-yellow: light-dark(#8F5600, #FFD88C);
+  --term-bright-blue: light-dark(#3363B8, #B0CEFB);
+  --term-bright-magenta: light-dark(#A03A87, #F3C0E5);
+  --term-bright-cyan: light-dark(#00747C, #93EAE4);
+  --term-bright-white: light-dark(#17302F, #F4FBFB);
+}
+
+/* More than the 106 names. */
+:root {
+  --work: light-dark(#00646B, #67D9D2); /* the sign and the word „работи“: the same as --accent */
+  --work-tint: light-dark(#CDE7E8, #15474B); /* the pale ground of a mark: works */
+  --wait-tint: light-dark(#FBE8C6, #43340F); /* waits for you */
+  --good-tint: light-dark(#D3EDDB, #1B4531); /* ended well */
+  --bad-tint: light-dark(#FBDAD6, #4F2620); /* failed */
+  --pair: light-dark(#C3D8D8, #142428); /* the ground under the sessions that are on the screen together */
+  --code-ground: light-dark(#EDF4F4, #0F1C1F); /* the ground of code and of a proposal in a conversation */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

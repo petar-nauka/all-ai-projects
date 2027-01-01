@@ -1,0 +1,25 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "What the user does on the pages of the project file. No command takes a path: a place is chosen in a dialog of Windows, and Rust keeps it. The password goes to Rust and never comes back; `made_up` is the one command that gives a new one."
+permissions = [
+    "allow-resumed",
+    "allow-resume-again",
+    "allow-heard",
+    "allow-forget",
+    "allow-count",
+    "allow-sized",
+    "allow-made-up",
+    "allow-good",
+    "allow-copy",
+    "allow-save",
+    "allow-choose",
+    "allow-check",
+    "allow-compare",
+    "allow-bring",
+    "allow-show",
+    "allow-replaced-before",
+    "allow-drafts-go",
+    "allow-stop",
+    "allow-close",
+]

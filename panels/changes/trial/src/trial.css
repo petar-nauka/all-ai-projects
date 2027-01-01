@@ -1,0 +1,36 @@
+/* The colours come from project-desk/theme and are put in by the page. Without them only this. */
+:root {
+  color-scheme: light dark;
+  font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--page, light-dark(#f8f8f8, #181818));
+  color: var(--text, light-dark(#3b3b3b, #cccccc));
+}
+
+button,
+input,
+select {
+  font: inherit;
+}

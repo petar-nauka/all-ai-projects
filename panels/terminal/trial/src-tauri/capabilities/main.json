@@ -1,0 +1,13 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The trial window asks for the terminal, and to keep its text before it closes. Only the trial by script sends an event itself: it plays a file dropped from Windows.",
+  "windows": ["main"],
+  "permissions": [
+    "desk-terminal:default",
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:event:allow-emit-to",
+    "core:window:allow-destroy"
+  ]
+}

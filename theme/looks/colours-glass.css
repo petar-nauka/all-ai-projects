@@ -1,0 +1,185 @@
+/*
+  Project Desk: the named colours, light and dark. The look „Стъкло“, variant E of the look for 2027.
+
+  A quiet base, and on it one solid layer with the work. The base is a still picture, five soft
+  patches of colour under a tint of 86%, `--glass` over `--wall-0` to `--wall-4`; where the picture
+  is not drawn it is `--page`. The window is not see-through and the material of Windows is not
+  asked for.
+
+  This file is the one place where the values are written: README.md beside this file. The first
+  block holds the 106 names of colours-modern.css; what is more than them stands after it.
+  Light and dark are chosen as there, with the attribute "data-theme" on the <html> element.
+
+  as in "2026": the drawn look has no value of its own and keeps the one of colours-2026.css.
+
+  The look as it was drawn: work/2026-12-29-look-2027/agent/e/values.md and page.html.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, the words, the lines, the marks. */
+  --page: light-dark(#F3F3F3, #202020);
+  --card: light-dark(#FFFFFF, #282828);
+  --line: light-dark(#E9E9E9, #3B3B3B);
+  --text: light-dark(#1A1A1A, #F4F4F4);
+  --soft: light-dark(#505050, #CFCFCF);
+  --accent: light-dark(#0057A8, #60CDFF);
+  --on-accent: light-dark(#FFFFFF, #0A0A0A);
+  --bar: light-dark(#F3F3F3, #202020);
+  --on-bar: light-dark(#1A1A1A, #F4F4F4);
+  --on-bar-soft: light-dark(#505050, #CFCFCF);
+  --bar-mark: light-dark(#0057A8, #60CDFF);
+  --chosen: light-dark(#0000000F, #FFFFFF17);
+  --good: light-dark(#0B660B, #7BD66E);
+  --bad: light-dark(#A8231A, #FFADB6);
+
+  /* Marks. */
+  --wait: light-dark(#754B00, #F5CB6A);
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#F3F3F3, #202020);
+  --tab-front: light-dark(#FFFFFFC2, #FFFFFF14);
+  --tab-hover: light-dark(#0000000A, #FFFFFF0F);
+  --tab-line: light-dark(#0000000F, #FFFFFF1A);
+  --bar-line: light-dark(#00000000, #00000000);
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F3F3F3, #202020);
+  --on-side: light-dark(#1A1A1A, #F4F4F4);
+  --side-line: light-dark(#00000000, #00000000);
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#0000000A, #FFFFFF0F);
+  --on-chosen: light-dark(#1A1A1A, #FFFFFF);
+  --chosen-focus: light-dark(#00000017, #FFFFFF24);
+  --on-chosen-focus: light-dark(#1A1A1A, #FFFFFF);
+
+  /* The bar at the bottom. */
+  --status: light-dark(#F3F3F3, #202020);
+  --on-status: light-dark(#505050, #CFCFCF);
+  --status-line: light-dark(#00000000, #00000000);
+  --status-hover: light-dark(#0000000F, #FFFFFF17);
+  --on-status-hover: light-dark(#000000, #FFFFFF); /* as in "2026" */
+
+  /* Focus and shadow. */
+  --focus: light-dark(#1A1A1A, #FFFFFF);
+  --shadow: light-dark(#00000024, #00000066);
+
+  /* Buttons. */
+  --button: light-dark(#0057A8, #60CDFF);
+  --on-button: light-dark(#FFFFFF, #0A0A0A);
+  --button-hover: light-dark(#0F63B3, #5AC0EE);
+  --button-line: light-dark(#0057A8, #60CDFF);
+  --button-quiet: light-dark(#F0F0F0, #333333);
+  --on-button-quiet: light-dark(#1A1A1A, #F4F4F4);
+  --button-quiet-line: light-dark(#DDDDDD, #444444);
+  --button-quiet-hover: light-dark(#E8E8E8, #3A3A3A);
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #1F1F1F);
+  --on-field: light-dark(#1A1A1A, #F4F4F4);
+  --field-line: light-dark(#868686, #9A9A9A);
+  --field-hint: light-dark(#5A5A5A, #C8C8C8);
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#FBFBFB, #2E2E2E);
+  --float-line: light-dark(#E0E0E0, #454545);
+
+  /* A count beside a name. */
+  --badge: light-dark(#0057A8, #60CDFF);
+  --on-badge: light-dark(#FFFFFF, #0A0A0A);
+
+  /* The editor. */
+  --editor: light-dark(#FFFFFF, #282828);
+  --on-editor: light-dark(#1A1A1A, #E8E8E8);
+  --editor-number: light-dark(#6B6B6B, #9C9C9C);
+  --editor-number-here: light-dark(#1A1A1A, #E8E8E8);
+  --editor-caret: light-dark(#1A1A1A, #E8E8E8);
+  --editor-marked: light-dark(#0069CC40, #276782BC); /* as in "2026" */
+  --editor-marked-idle: light-dark(#0069CC1A, #27678260); /* as in "2026" */
+  --editor-marked-same: light-dark(#0069CC15, #27678260); /* as in "2026" */
+  --editor-line-here: light-dark(#0000000A, #FFFFFF0D);
+  --editor-found: light-dark(#0069CC40, #27678290); /* as in "2026" */
+  --editor-found-other: light-dark(#0069CC1A, #27678280); /* as in "2026" */
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#636D78, #9AA3AD);
+  --code-keyword: light-dark(#C4202C, #FF8A82);
+  --code-control: light-dark(#AF00DB, #C586C0); /* as in "2026" */
+  --code-string: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-number: light-dark(#06714A, #B5CEA8);
+  --code-constant: light-dark(#0A3FD0, #7DB4E6);
+  --code-function: light-dark(#8250DF, #D2A8FF); /* as in "2026" */
+  --code-type: light-dark(#1C6C84, #4EC9B0);
+  --code-variable: light-dark(#953800, #FFA657); /* as in "2026" */
+  --code-property: light-dark(#001080, #9CDCFE); /* as in "2026" */
+  --code-tag: light-dark(#116329, #7EE787); /* as in "2026" */
+  --code-attribute: light-dark(#E50000, #9CDCFE); /* as in "2026" */
+  --code-regexp: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-escape: light-dark(#EE0000, #D7BA7D); /* as in "2026" */
+  --code-operator: light-dark(#000000, #D4D4D4); /* as in "2026" */
+  --code-invalid: light-dark(#CD3131, #FFADB6); /* light: as in "2026" · dark: corrected, the same as --bad; #F44747 of "2026" gave 4.10 to 1 on this ground */
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-strong: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-emphasis: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-code: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-link: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --md-mark: light-dark(#953800, #FFA657); /* as in "2026" */
+  --md-quote: light-dark(#116329, #7EE787); /* as in "2026" */
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#FAFAFA, #1F1F1F);
+  --term-text: light-dark(#2A2A2A, #D6D6D6);
+  --term-cursor: light-dark(#1A1A1A, #F4F4F4);
+  --term-on-cursor: light-dark(#FFFFFF, #1F1F1F);
+  --term-marked: light-dark(#0069CC26, #3994BC33); /* as in "2026" */
+  --term-marked-idle: light-dark(#E5EBF1, #3A3D41); /* as in "2026" */
+  --term-black: light-dark(#000000, #000000); /* as in "2026" */
+  --term-red: light-dark(#CD3131, #CD3131); /* as in "2026" */
+  --term-green: light-dark(#0B660B, #55CE7A);
+  --term-yellow: light-dark(#7A5A00, #E6C653);
+  --term-blue: light-dark(#0451A5, #2472C8); /* as in "2026" */
+  --term-magenta: light-dark(#BC05BC, #BC3FBC); /* as in "2026" */
+  --term-cyan: light-dark(#00687F, #55C6E0);
+  --term-white: light-dark(#555555, #E5E5E5); /* as in "2026" */
+  --term-bright-black: light-dark(#5E5E5E, #A0A0A0);
+  --term-bright-red: light-dark(#F14C4C, #F14C4C); /* as in "2026" */
+  --term-bright-green: light-dark(#14CE14, #23D18B); /* as in "2026" */
+  --term-bright-yellow: light-dark(#B5BA00, #F5F543); /* as in "2026" */
+  --term-bright-blue: light-dark(#3B8EEA, #3B8EEA); /* as in "2026" */
+  --term-bright-magenta: light-dark(#D670D6, #D670D6); /* as in "2026" */
+  --term-bright-cyan: light-dark(#29B8DB, #29B8DB); /* as in "2026" */
+  --term-bright-white: light-dark(#3B3B3B, #E5E5E5); /* as in "2026" */
+}
+
+/* More than the 106 names. */
+:root {
+  --work: light-dark(#0057A8, #60CDFF); /* the sign and the word „работи“: the same as --accent */
+  --work-tint: light-dark(#0057A81C, #60CDFF29); /* the see-through ground of a mark, on the solid layer: works */
+  --wait-tint: light-dark(#754B001C, #F5CB6A29); /* waits for you */
+  --good-tint: light-dark(#0B660B1C, #7BD66E29); /* ended well */
+  --bad-tint: light-dark(#A8231A1C, #FFADB629); /* failed */
+  --layer-stroke: light-dark(#00000014, #FFFFFF1A); /* the line of one pixel around the solid layer and around a card on the base */
+  --raise: light-dark(#0000001F, #00000073); /* the soft shadow under the solid layer and under a tab in front */
+  --glass: light-dark(#F3F3F3DB, #1C1C1CDB); /* the tint of the base, over the picture */
+  --wall-0: light-dark(#D3E0F2, #090D16); /* the picture under the tint: its ground */
+  --wall-1: light-dark(#6FA9F5, #1F56B0); /* a soft patch: blue */
+  --wall-2: light-dark(#B08CF7, #5A35B8); /* violet */
+  --wall-3: light-dark(#F7A584, #A0346C); /* warm */
+  --wall-4: light-dark(#74DCBC, #0E7A6F); /* green */
+  --glass-card: light-dark(#FFFFFF99, #FFFFFF12); /* a card that lies on the base: a waiting session in the left panel */
+  --field-edge: light-dark(#0000001A, #FFFFFF1F); /* the three quiet sides of a field; the lower one is --field-line */
+  --said: light-dark(#E6EEF6, #31424A); /* the ground of your message in a conversation */
+  --code-ground: light-dark(#F6F6F6, #202020); /* the ground of a block of code in a conversation */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

@@ -1,0 +1,36 @@
+fn main() {
+    // The names of the commands in src/lib.rs. A permission is written for each.
+    tauri_plugin::Builder::new(&[
+        "open",
+        "leave",
+        "start",
+        "trust",
+        "say",
+        "decide",
+        "reply",
+        "cannot",
+        "stop",
+        "end",
+        "close",
+        "standing",
+        "watch",
+        "open_link",
+        "typed",
+        "keep",
+        "forget",
+        "add",
+        "queue",
+        "unqueue",
+        "outcome",
+        "choose",
+        "approves",
+        "find_files",
+        "name_file",
+        "project_picture",
+        "watch_drops",
+        "take_dropped",
+        "hand_over",
+        "take_back",
+    ])
+    .build();
+}

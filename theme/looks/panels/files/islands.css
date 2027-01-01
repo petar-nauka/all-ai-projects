@@ -1,0 +1,68 @@
+/*
+  Project Desk: the head of the editor in the look „Острови“ (A): the tabs of the files as pills
+  in the head of the place. What each name is: README.md beside this file. The drawing:
+  work/2026-12-29-look-2027/a/.
+*/
+
+:root {
+  /* One row, as high as the head. At its end is the button of the window. */
+  --f-files-head: flex;
+  --f-files-head-pad: 0 44px 0 0;
+  --f-files-ground: none;
+  --f-files-line: 0 none;
+  --f-files-path: none;
+  --f-files-tools: 0;
+  --f-files-tools-pad: 0;
+  --f-files-tools-line: 0 none;
+
+  /* „Изпрати откъса“, while something is marked. */
+  --f-files-send: block;
+  --f-files-send-off: none;
+  --f-files-send-place: absolute;
+  --f-files-send-ground: var(--float);
+  --f-files-send-shadow: 0 0 0 1px var(--float-line), 0 4px 14px var(--shadow);
+
+  /* The tabs. */
+  --f-files-tabs: var(--f-part-head);
+  --f-files-tabs-pad: 0 8px;
+  --f-files-tabs-gap: 2px;
+  --f-files-tabs-place: center;
+  --f-files-tab: 32px;
+  --f-files-tab-corner: 12px;
+  --f-files-tab-curve: squircle;
+  --f-files-tab-line: 0 none;
+  --f-files-tab-pad: 0 4px 0 12px;
+  --f-files-tab-ink: var(--soft);
+  --f-files-tab-over: var(--hover);
+  --f-files-front: var(--chosen);
+  --f-files-front-ink: var(--on-chosen);
+  --f-files-front-weight: 600;
+  --f-files-front-mark: none;
+  --f-files-front-shrinks: 0;
+  --f-files-end: block;
+  --f-files-end-rest: 0;
+  --f-files-end-over: -20px;
+  --f-files-end-ground: linear-gradient(var(--hover), var(--hover)), var(--editor);
+
+  /* What is not saved. */
+  --f-files-dot: block;
+  --f-files-dot-letters: 0/0 sans-serif;
+  --f-files-dot-size: 8px;
+  --f-files-dot-corner: 50%;
+  --f-files-dot-place: 1;
+  --f-files-dot-space: 0 0 0 8px;
+
+  /* The line under the text. */
+  --f-files-foot: 34px;
+  --f-files-foot-place: center;
+  --f-files-foot-pad: 0 16px;
+  --f-files-foot-gap: 16px;
+  --f-files-foot-line: 0 none;
+  --f-files-foot-ground: none;
+  --f-files-foot-ink: var(--soft);
+  --f-files-foot-letters: 12.5px;
+
+  /* The buttons over the tree in a column under 270 points, on one row. */
+  --f-files-tree-gap: 0px;
+  --f-files-tree-pad: 4px 2px;
+}

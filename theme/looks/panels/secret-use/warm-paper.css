@@ -1,0 +1,12 @@
+/*
+  Project Desk: the question for a secret and the page of the uses in the look „Топла хартия“ (C). The values of the
+  boxes and notes are those that the window has for its own in forms-warm-paper.css. What each name is:
+  README.md beside this file.
+*/
+
+:root {
+  --f-secret-use-note: 8px;
+  --f-secret-use-word: 4px;
+  --f-secret-use-box: 10px;
+  --f-secret-use-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+}

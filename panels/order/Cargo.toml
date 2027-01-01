@@ -1,0 +1,9 @@
+# Only the trial window. The part is a piece of the page and has no Rust side.
+[workspace]
+members = ["trial/src-tauri"]
+resolver = "3"
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

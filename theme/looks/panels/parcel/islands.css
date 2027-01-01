@@ -1,0 +1,17 @@
+/*
+  Project Desk: the pages of the project file in the look „Острови“ (A): large soft corners, and a shadow in the place of a line.
+  What each name is: README.md beside this file. The corners and the shadow are those of the
+  questions of the window, forms-islands.css.
+*/
+
+:root {
+  --f-parcel-corner: 20px;
+  --f-parcel-shadow: 0 2px 6px var(--shadow), 0 18px 48px -12px light-dark(#0B3A3F40, #000000B0);
+  --f-parcel-field-corner: 11px;
+  --f-parcel-letters: 14px;
+  --f-parcel-curve: squircle;
+  --f-parcel-side: 24px;
+  --f-parcel-top: 20px;
+  --f-parcel-bar: 8px;
+  --f-parcel-bar-corner: 4px;
+}

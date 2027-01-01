@@ -1,0 +1,61 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Стъкло“ (E):
+  half see-through cards on the still ground of the window. What each name is: README.md beside
+  this file. The drawing: work/2026-12-29-look-2027/agent/e/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-ground: none;
+  --f-overview-letters: 12px;
+  --f-overview-letters-line: 18px;
+  --f-overview-line: 0 none;
+  --f-overview-end: 4px;
+  --f-overview-nobody: 0 18px 4px;
+
+  /* „Чакат те“, with the number on a pill. */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 8px 18px 6px;
+  --f-overview-head-gap: 8px;
+  --f-overview-head-ink: var(--soft);
+  --f-overview-many: var(--badge);
+  --f-overview-many-ink: var(--on-badge);
+  --f-overview-many-letters: 700 11px/16px "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --f-overview-many-width: 18px;
+  --f-overview-many-corner: 8px;
+
+  /* A card. */
+  --f-overview-list: 1px 8px 2px;
+  --f-overview-top: 346px;
+  --f-overview-card-areas: "project account" "names names" "state state" / auto minmax(3em, 1fr);
+  --f-overview-card-gap: 0 8px;
+  --f-overview-card-pad: 8px 10px 9px;
+  --f-overview-card-space: 6px;
+  --f-overview-card-corner: 8px;
+  --f-overview-card: var(--glass-card);
+  --f-overview-card-over: linear-gradient(var(--hover), var(--hover)), var(--glass-card);
+  --f-overview-card-line: 0 0 0 1px var(--layer-stroke);
+  --f-overview-project: 13px;
+  --f-overview-project-weight: 600;
+  --f-overview-name: 12.5px;
+  --f-overview-name-weight: 400;
+  --f-overview-word-ink: var(--soft);
+  --f-overview-word-weight: 400;
+  --f-overview-works-ink: var(--work);
+
+  /* „Работят“ */
+  --f-overview-works: 30px;
+  --f-overview-works-space: 4px 8px 0;
+  --f-overview-works-pad: 0 10px 0 8px;
+  --f-overview-works-corner: 4px;
+
+  /* The two numbers. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-letters: 12px;
+  --f-overview-lamp-gap: 8px;
+  --f-overview-lamp-works-ink: var(--work);
+  --f-overview-lamp-works-weight: 600;
+  --f-overview-lamp-waits-ink: var(--wait);
+  --f-overview-lamp-waits-edge: 0 none;
+  --f-overview-lamp-waits-pad: 0;
+}

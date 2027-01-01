@@ -1,0 +1,12 @@
+/*
+  Project Desk: the page „Клавиши“ in the look „Топла хартия“ (C). The values are those that the window has
+  for its own notes and boxes in forms-warm-paper.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-keys-note: 8px;
+  --f-keys-field: 6px;
+  --f-keys-key: 5px;
+  --f-keys-box: 10px;
+  --f-keys-shadow: 0 2px 4px var(--shadow), 0 20px 44px -14px light-dark(#5A402059, #000000C0);
+}

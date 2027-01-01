@@ -1,0 +1,12 @@
+/*
+  Project Desk: the question for a secret and the page of the uses in the look „Пулт“ (F). The values of the
+  boxes and notes are those that the window has for its own in forms-console.css. What each name is:
+  README.md beside this file.
+*/
+
+:root {
+  --f-secret-use-note: 2px;
+  --f-secret-use-word: 1px;
+  --f-secret-use-box: 2px;
+  --f-secret-use-shadow: 0 12px 32px var(--shadow);
+}

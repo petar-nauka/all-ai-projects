@@ -1,0 +1,17 @@
+[package]
+name = "desk-newer"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Asks GitHub for the number of the latest release of a program, and reads nothing more from it than a number and a short text"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+desk-web = { path = "../desk-web" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

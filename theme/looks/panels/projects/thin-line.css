@@ -1,0 +1,41 @@
+/*
+  Project Desk: the list of projects in the look „Тънка линия“ (B): straight rows, thin lines, the
+  numbers in the fixed font. What each name is: README.md beside this file. The drawing:
+  work/2026-12-29-look-2027/b/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  /* The field, with the sign in it and a line under it. */
+  --f-projects-head: 8px 8px 8px 12px;
+  --f-projects-head-line: 1px solid var(--line);
+  --f-projects-field: 28px;
+  --f-projects-field-pad: 0 8px 0 32px;
+  --f-projects-field-corner: 2px;
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 9px;
+
+  /* The name of a part, with how many stand in it at the right. */
+  --f-projects-title: 9px 12px 4px;
+  --f-projects-title-many: block;
+  --f-projects-title-many-place: auto;
+
+  /* A project. */
+  --f-projects-row: 25px;
+  --f-projects-row-pad: 0 12px;
+  --f-projects-row-inner: 26px;
+  --f-projects-row-gap: 9px;
+  --f-projects-bar-place: 0 auto 0 0;
+  --f-projects-bar-width: 2px;
+  --f-projects-bar-corner: 0;
+  --f-projects-bar-ink: var(--strong-line);
+  --f-projects-sessions: block;
+  --f-projects-count-family: "Cascadia Mono", Consolas, monospace;
+  --f-projects-count-letters: 12px;
+  --f-projects-count-width: 14px;
+  --f-projects-count-side: end;
+
+  /* A group. */
+  --f-projects-group-pad: 0 12px 0 8px;
+  --f-projects-group-numbers: 0;
+}

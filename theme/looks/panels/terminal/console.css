@@ -1,0 +1,19 @@
+/*
+  Project Desk: the terminal in the look „Пулт“ (F). What each name is: README.md.
+  Black to the edges of its place in both themes: that is in the colours.
+*/
+
+:root {
+  --f-terminal-letters: 12.5px;
+  --f-terminal-row: 18px;
+  --f-terminal-pad: 8px 0 8px 12px;
+
+  /* The bar for scrolling. */
+  --f-terminal-bar-space: 3px;
+
+  /* What stands over the rows and above them, as the window draws the like. */
+  --f-terminal-float-corner: var(--f-float-corner);
+  --f-terminal-float-shadow: var(--f-float-shadow);
+  --f-terminal-note-corner: var(--f-note-corner);
+  --f-terminal-small-corner: var(--f-small-corner);
+}

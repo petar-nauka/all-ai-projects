@@ -1,0 +1,43 @@
+{
+  "name": "desk-terminal-panel",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "helper:dev": "cargo build --locked --manifest-path ../../crates/desk-pty/Cargo.toml --bin desk-pty-helper --target-dir target",
+    "helper:release": "npm run helper:dev -- --release",
+    "test": "cargo test --workspace && node --test \"scripts/*.test.mjs\"",
+    "trial": "node scripts/trial.mjs",
+    "trial:paste": "node scripts/paste.mjs",
+    "trial:kept": "node scripts/kept.mjs",
+    "trial:pictures": "node scripts/pictures.mjs",
+    "trial:keys": "node scripts/keys.mjs",
+    "trial:forms": "node scripts/forms.mjs",
+    "trial:look": "node scripts/look.mjs",
+    "trial:looks": "node scripts/looks.mjs",
+    "trial:wider": "node scripts/wider.mjs",
+    "trial:links": "node scripts/links.mjs",
+    "app:dev": "tauri dev",
+    "app:build": "tauri build --no-bundle"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.13.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
+    "desk-words": "file:../../words"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@tauri-apps/cli": "2.13.1",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}

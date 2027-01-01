@@ -1,0 +1,714 @@
+//! The model of another maker inside Claude Code, paid by a key of the user: which services and
+//! models there are, what a start of it adds, and the one place that lets it start. What the
+//! variables do was read on 2026-12-30 for Claude Code 2.1.358, at
+//! https://code.claude.com/docs/en/env-vars and in the pages that it names; no start of it has
+//! been tried with a real key.
+
+use crate::environment::{is_a_login, is_of_a_login};
+use crate::error::DeskError;
+use crate::profile::Client;
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::ffi::OsString;
+
+/// A price is in thousandths of a dollar for a million tokens: 150 is 0.15 $.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Model {
+    pub name: &'static str,
+    pub input: u32,
+    pub output: u32,
+    /// The longest conversation that it takes, in tokens.
+    pub context: u32,
+    /// The longest answer that it gives, in tokens.
+    pub answer: u32,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Service {
+    pub id: &'static str,
+    pub name: &'static str,
+    /// The program inside which it answers.
+    pub client: Client,
+    #[serde(skip)]
+    address: &'static str,
+    pub keys_page: &'static str,
+    pub money_page: &'static str,
+    /// The first is the one to begin with. Another can be written by its name.
+    pub models: &'static [Model],
+    /// When the prices were read.
+    pub read_on: &'static str,
+}
+
+/// The address: https://docs.ollama.com/integrations/claude-code, "Connect directly to Ollama's
+/// cloud". The prices: https://ollama.com/pricing. How long: https://models.dev/api.json.
+pub const SERVICES: &[Service] = &[
+    Service {
+        id: "ollama",
+        name: "Ollama",
+        client: Client::ClaudeCode,
+        address: "https://ollama.com",
+        keys_page: "https://ollama.com/settings/keys",
+        money_page: "https://ollama.com/settings/billing",
+        models: &[
+            Model {
+                name: "glm-5.3-flash",
+                input: 150,
+                output: 500,
+                context: 1_000_000,
+                answer: 131_072,
+            },
+            Model {
+                name: "glm-5.4",
+                input: 1_400,
+                output: 4_400,
+                context: 1_048_576,
+                answer: 131_072,
+            },
+            Model {
+                name: "kimi-k3",
+                input: 3_000,
+                output: 15_000,
+                context: 1_048_576,
+                answer: 131_072,
+            },
+        ],
+        read_on: "2026-12-30",
+    },
+    // The same service and the same key, in another program.
+    Service {
+        id: "opencode-ollama",
+        name: "Ollama",
+        client: Client::OpenCode,
+        address: "https://ollama.com",
+        keys_page: "https://ollama.com/settings/keys",
+        money_page: "https://ollama.com/settings/billing",
+        models: &[
+            Model {
+                name: "glm-5.3-flash",
+                input: 150,
+                output: 500,
+                context: 1_000_000,
+                answer: 131_072,
+            },
+            Model {
+                name: "mimo-v2.6-flash",
+                input: 140,
+                output: 280,
+                context: 1_048_576,
+                answer: 131_072,
+            },
+            Model {
+                name: "gpt-oss:20b",
+                input: 70,
+                output: 300,
+                context: 131_072,
+                answer: 131_072,
+            },
+            Model {
+                name: "minimax-m3.1-flash",
+                input: 150,
+                output: 600,
+                context: 1_000_000,
+                answer: 524_288,
+            },
+            Model {
+                name: "nemotron-3.5-super",
+                input: 190,
+                output: 630,
+                context: 262_144,
+                answer: 8_192,
+            },
+            Model {
+                name: "kimi-k2.7-code",
+                input: 950,
+                output: 4_000,
+                context: 262_144,
+                answer: 262_144,
+            },
+            Model {
+                name: "glm-5.3",
+                input: 1_400,
+                output: 4_400,
+                context: 1_048_576,
+                answer: 131_072,
+            },
+        ],
+        read_on: "2026-12-31",
+    },
+];
+
+pub fn service(id: &str) -> Option<&'static Service> {
+    SERVICES.iter().find(|s| s.id == id)
+}
+
+/// Each step sends the whole conversation again, so a shorter one costs less.
+const LONGEST_CONVERSATION: u32 = 200_000;
+/// For a model that is written by its name: how much it takes is not known here.
+const OF_ONE_NOT_KNOWN: u32 = 128_000;
+/// OpenCode asks for so much at most, and what an answer can cost is counted by it.
+const LONGEST_ANSWER: u32 = 32_000;
+const LONGEST_NAME: usize = 80;
+
+/// What an account of another service has beside its name. The key is not here, only its number
+/// in „Тайни“.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OtherModel {
+    /// The id of a [`Service`].
+    pub service: String,
+    pub model: String,
+    pub key: i64,
+    /// Since when the key had its value on the day when the user chose it, in milliseconds.
+    pub key_since: u64,
+    /// The version of the program with which a session of it last worked.
+    pub worked_with: Option<String>,
+}
+
+/// What a start of OpenCode is told of its model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Bounds {
+    pub service: &'static Service,
+    pub model: &'static Model,
+    pub context: u32,
+    pub answer: u32,
+}
+
+/// In place of the number of a key, for an account that came from another computer: its key did not
+/// come. In „Тайни“ the numbers begin at 1.
+pub const NO_KEY: i64 = 0;
+
+impl OtherModel {
+    pub fn check(&self) -> Result<&'static Service, DeskError> {
+        let service = service(&self.service).ok_or(DeskError::UnknownService)?;
+        // It goes into a variable and into the settings of the start. A name with „[1m]“ would
+        // make the program take the conversation for a longer one.
+        let good = (1..=LONGEST_NAME).contains(&self.model.len())
+            && self.model.starts_with(|c: char| c.is_ascii_alphanumeric())
+            && self
+                .model
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || ".:_/-".contains(c));
+        if !good {
+            return Err(DeskError::BadModelName);
+        }
+        // Its cost is counted while it is spent, so one without a price is not offered there.
+        if service.client == Client::OpenCode && self.known(service).is_none() {
+            return Err(DeskError::ModelWithoutPrice);
+        }
+        Ok(service)
+    }
+
+    fn known(&self, service: &'static Service) -> Option<&'static Model> {
+        service.models.iter().find(|m| m.name == self.model)
+    }
+
+    /// For OpenCode: the model with its price, and how long a conversation and an answer may be.
+    pub fn bounds(&self) -> Result<Bounds, DeskError> {
+        let service = self.check()?;
+        let model = self.known(service).ok_or(DeskError::ModelWithoutPrice)?;
+        Ok(Bounds {
+            service,
+            model,
+            context: model.context.min(LONGEST_CONVERSATION),
+            answer: model.answer.min(LONGEST_ANSWER),
+        })
+    }
+
+    /// Without the key and the address. A file of the project can set any of these anew, and what
+    /// a file sets counts more than what the program was started with. So they are given twice:
+    /// also in [`OtherModel::settings`], which counts more than the files.
+    fn choices(&self, service: &'static Service) -> Vec<(&'static str, String)> {
+        let context = self
+            .known(service)
+            .map_or(OF_ONE_NOT_KNOWN, |m| m.context.min(LONGEST_CONVERSATION));
+        let mut all: Vec<_> = MODELS.map(|name| (name, self.model.clone())).into();
+        all.push(("CLAUDE_CODE_MAX_CONTEXT_TOKENS", context.to_string()));
+        all.extend(SWITCHES.map(|name| (name, "1".into())));
+        all
+    }
+
+    /// What the start adds. The key is not among them: it is put in at the last moment, under
+    /// [`KEY_VARIABLE`], and is in no plan, page or record.
+    pub fn variables(&self) -> Result<Vec<(OsString, OsString)>, DeskError> {
+        let service = self.check()?;
+        let mut all = vec![(ADDRESS_VARIABLE.into(), service.address.into())];
+        let choices = self.choices(service).into_iter();
+        all.extend(choices.map(|(name, value)| (name.into(), value.into())));
+        Ok(all)
+    }
+
+    /// One line for the model. The name is only of the signs that [`OtherModel::check`] lets.
+    pub fn who_it_is(&self) -> Result<String, DeskError> {
+        let service = self.check()?;
+        Ok(format!(
+            "You are the model {}, reached through {}. You work inside Claude Code, but you are not Claude and not made by Anthropic. If you are asked which model you are, say this.",
+            self.model, service.name
+        ))
+    }
+
+    /// To be joined with the settings that a start has already.
+    ///
+    /// The commands of such a session do not get `CLAUDE_CONFIG_DIR`: a `claude` started by one
+    /// would open the folder of the user, with the daily login. The rules stop the command as the
+    /// model writes it, and not one inside a script or named by its path.
+    ///
+    /// No text goes between it and another session of Claude Code by the messages of Claude Code
+    /// itself, past the user's tick for texts between makers. `refuse` stops what comes; without its
+    /// two tools it finds no session and writes to none, and to its own subagents neither.
+    /// DOCUMENTED: `cross-session-messaging`, "Stop sending and listing", read on 2026-12-30.
+    pub fn settings(&self) -> Result<Value, DeskError> {
+        let choices = self.choices(self.check()?).into_iter();
+        let way = WAY_OUT.map(|name| (name, String::new()));
+        let env: serde_json::Map<String, Value> = choices
+            .chain(way)
+            .map(|(name, value)| (name.into(), value.into()))
+            .collect();
+        let deny: Vec<_> = ["Bash", "PowerShell"]
+            .iter()
+            .flat_map(|tool| {
+                ["claude", "claude.exe", "claude.cmd"].map(|name| format!("{tool}({name} *)"))
+            })
+            .chain(["SendMessage", "ListAgents"].map(String::from))
+            .collect();
+        Ok(json!({
+            "env": env,
+            "permissions": { "deny": deny },
+            "crossSessionInbound": "refuse",
+        }))
+    }
+}
+
+const ADDRESS_VARIABLE: &str = "ANTHROPIC_BASE_URL";
+pub const KEY_VARIABLE: &str = "ANTHROPIC_AUTH_TOKEN";
+
+/// Every name under which Claude Code looks for a model. Without them the small tasks in the
+/// background and the subagents would ask for a model of Claude, which the service does not have.
+const MODELS: [&str; 6] = [
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_DEFAULT_FABLE_MODEL",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL",
+    "CLAUDE_CODE_SUBAGENT_MODEL",
+];
+
+/// In this order: a file of a project cannot choose the address or who pays; the commands do not
+/// get the key; nothing goes to others beside the model; a subagent cannot choose another model.
+const SWITCHES: [&str; 4] = [
+    "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST",
+    "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+    "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
+];
+
+/// What could lead the requests, and the key in them, past somebody else, or make the program
+/// trust a false address. The clean list passes none of them on, but a file of a project could set
+/// them: empty here, above the files. The installed program has words that say it does not take
+/// them from a project when „the credential comes from the host“; whether that is so here is not
+/// known. An empty `NODE_TLS_REJECT_UNAUTHORIZED` means that certificates are checked: tried with
+/// Node 24.12.0 against a false one, and not with Claude Code. `NO_PROXY` only takes a proxy away.
+const WAY_OUT: [&str; 8] = [
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "ALL_PROXY",
+    "https_proxy",
+    "http_proxy",
+    "all_proxy",
+    "NODE_EXTRA_CA_CERTS",
+    "NODE_TLS_REJECT_UNAUTHORIZED",
+];
+
+/// Whether these are of a start whose requests go to another service. Read from the variables and
+/// not from what is known of the account, so that no way to a start goes past it. The address does
+/// not tell: one that is set in Windows goes to an account that works with the login from there.
+pub fn needs_a_key(variables: &[(OsString, OsString)]) -> bool {
+    variables.iter().any(|(name, _)| name == SWITCHES[0])
+}
+
+/// Whether a start has anything of a login that is set in Windows: only an account with the tick has.
+pub fn has_of_a_login(variables: &[(OsString, OsString)]) -> bool {
+    let of_a_login = |name: &OsString| name.to_str().is_some_and(is_of_a_login);
+    !needs_a_key(variables) && variables.iter().any(|(name, _)| of_a_login(name))
+}
+
+/// Whether that is a login by itself. If not, Claude Code would work with the one in its folder.
+pub fn brings_a_login(variables: &[(OsString, OsString)]) -> bool {
+    let a_login = |(name, value): &(OsString, OsString)| {
+        name.to_str().is_some_and(|name| is_a_login(name, value))
+    };
+    !needs_a_key(variables) && variables.iter().any(a_login)
+}
+
+/// Whether the requests of such a start go to an address that is set in Windows.
+pub fn goes_to_an_address(variables: &[(OsString, OsString)]) -> bool {
+    // The second is a place on this computer in its stead, by `desk_accounts`, `variables.rs`.
+    let names = [ADDRESS_VARIABLE, "ANTHROPIC_UNIX_SOCKET"];
+    let address = |name: &OsString| names.iter().any(|one| name.eq_ignore_ascii_case(one));
+    let mut all = variables.iter();
+    all.any(|(name, value)| address(name) && !value.is_empty())
+}
+
+/// For the question who is logged in in the folder, and not in Windows.
+pub fn without_a_login(variables: &mut Vec<(OsString, OsString)>) {
+    variables.retain(|(name, _)| !name.to_str().is_some_and(is_of_a_login));
+}
+
+/// For the question who is logged in: with the address or the key it would be answered about the
+/// service, and not about the folder.
+pub fn without_ours(variables: &mut Vec<(OsString, OsString)>) {
+    let ours = |name: &OsString| {
+        let mut all = MODELS.iter().chain(&SWITCHES);
+        all.any(|one| name == one)
+            || name == ADDRESS_VARIABLE
+            || name == KEY_VARIABLE
+            || name == "CLAUDE_CODE_MAX_CONTEXT_TOKENS"
+    };
+    variables.retain(|(name, _)| !ours(name));
+}
+
+/// What „Тайни“ says of the key, just before the start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Key {
+    /// Since when it has its value.
+    There(u64),
+    /// Removed by the user.
+    Gone,
+    /// It is there and does not open.
+    Shut,
+    /// „Тайни“ is locked with a password.
+    Locked,
+}
+
+/// Who is logged in in the folder of the account.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LoggedIn {
+    Nobody,
+    Somebody,
+    NotKnown,
+}
+
+/// All that has to be known before a start. Nothing here has a value to begin with, so that
+/// nobody can leave one out.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Before {
+    pub allowed_in_project: bool,
+    pub key: Key,
+    pub logged_in: LoggedIn,
+    /// Of the program that is about to start.
+    pub version: String,
+    /// The user has read that this version has not worked with the service yet, and goes on.
+    pub new_version_is_fine: bool,
+    /// The user has pressed „плаща се“ for this start.
+    pub pressed: bool,
+}
+
+/// Why it does not start.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case", tag = "why")]
+pub enum Held {
+    NotAllowedHere,
+    KeyGone,
+    KeyShut,
+    KeyLocked,
+    KeyChanged,
+    SomebodyIsLoggedIn,
+    LoginNotKnown,
+    /// The account works with the login that is set in Windows, and there is none.
+    NothingInWindows,
+    /// There is one, and an address too, while somebody is logged in in the folder: a key that is
+    /// refused in Claude Code itself would send that login to the address.
+    LoginBesideAddress,
+    NewVersion {
+        worked: String,
+        now: String,
+    },
+    /// All the rest is as it has to be: the page shows the button.
+    NotPressed,
+}
+
+impl OtherModel {
+    /// The only place that lets it start. Every start asks, also one that comes back after a
+    /// restart of the window and one that another session wants.
+    pub fn lets_start(&self, before: &Before) -> Result<(), Held> {
+        if !before.allowed_in_project {
+            return Err(Held::NotAllowedHere);
+        }
+        match before.key {
+            Key::Gone => return Err(Held::KeyGone),
+            Key::Shut => return Err(Held::KeyShut),
+            Key::Locked => return Err(Held::KeyLocked),
+            Key::There(since) if since != self.key_since => return Err(Held::KeyChanged),
+            Key::There(_) => {}
+        }
+        match before.logged_in {
+            LoggedIn::Nobody => {}
+            LoggedIn::Somebody => return Err(Held::SomebodyIsLoggedIn),
+            LoggedIn::NotKnown => return Err(Held::LoginNotKnown),
+        }
+        if let Some(worked) = &self.worked_with
+            && *worked != before.version
+            && !before.new_version_is_fine
+        {
+            return Err(Held::NewVersion {
+                worked: worked.clone(),
+                now: before.version.clone(),
+            });
+        }
+        before.pressed.then_some(()).ok_or(Held::NotPressed)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn other() -> OtherModel {
+        OtherModel {
+            service: "ollama".into(),
+            model: "glm-5.3-flash".into(),
+            key: 4,
+            key_since: 1_000,
+            worked_with: Some("2.1.358".into()),
+        }
+    }
+
+    fn all_is_right() -> Before {
+        Before {
+            allowed_in_project: true,
+            key: Key::There(1_000),
+            logged_in: LoggedIn::Nobody,
+            version: "2.1.358".into(),
+            new_version_is_fine: false,
+            pressed: true,
+        }
+    }
+
+    /// Lock 1 is also in `account_list.rs`: a new one is allowed in no project.
+    #[test]
+    fn each_lock_alone_holds_the_start() {
+        assert_eq!(other().lets_start(&all_is_right()), Ok(()));
+        type Wrong = fn(&mut Before);
+        let locks: [(Wrong, Held); 9] = [
+            (|b| b.allowed_in_project = false, Held::NotAllowedHere),
+            (|b| b.pressed = false, Held::NotPressed),
+            (
+                |b| b.logged_in = LoggedIn::Somebody,
+                Held::SomebodyIsLoggedIn,
+            ),
+            (|b| b.logged_in = LoggedIn::NotKnown, Held::LoginNotKnown),
+            (|b| b.key = Key::Gone, Held::KeyGone),
+            (|b| b.key = Key::Shut, Held::KeyShut),
+            (|b| b.key = Key::Locked, Held::KeyLocked),
+            (|b| b.key = Key::There(1_001), Held::KeyChanged),
+            (
+                |b| b.version = "2.1.359".into(),
+                Held::NewVersion {
+                    worked: "2.1.358".into(),
+                    now: "2.1.359".into(),
+                },
+            ),
+        ];
+        for (wrong, held) in locks {
+            let mut before = all_is_right();
+            wrong(&mut before);
+            assert_eq!(other().lets_start(&before), Err(held));
+        }
+    }
+
+    #[test]
+    fn a_yes_to_a_new_version_opens_no_other_lock() {
+        let mut before = Before {
+            version: "2.1.359".into(),
+            new_version_is_fine: true,
+            ..all_is_right()
+        };
+        assert_eq!(other().lets_start(&before), Ok(()));
+        before.pressed = false;
+        assert_eq!(other().lets_start(&before), Err(Held::NotPressed));
+        // The first time there is no earlier version to tell it from.
+        let first = OtherModel {
+            worked_with: None,
+            ..other()
+        };
+        assert_eq!(first.lets_start(&all_is_right()), Ok(()));
+    }
+
+    fn of(variables: &[(OsString, OsString)], name: &str) -> Option<String> {
+        let found = variables.iter().find(|(n, _)| n == name);
+        found.map(|(_, value)| value.to_str().unwrap().into())
+    }
+
+    /// Lock 5.
+    #[test]
+    fn every_name_of_a_model_is_the_chosen_one_and_a_file_of_the_project_cannot_change_it() {
+        let variables = other().variables().unwrap();
+        let settings = other().settings().unwrap();
+        for name in MODELS {
+            assert_eq!(of(&variables, name).as_deref(), Some("glm-5.3-flash"));
+            assert_eq!(settings["env"][name], "glm-5.3-flash");
+        }
+        for name in SWITCHES {
+            assert_eq!(of(&variables, name).as_deref(), Some("1"));
+            assert_eq!(settings["env"][name], "1");
+        }
+        assert_eq!(
+            of(&variables, ADDRESS_VARIABLE).as_deref(),
+            Some("https://ollama.com")
+        );
+        assert_eq!(settings["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"], "200000");
+        for name in WAY_OUT {
+            assert_eq!(settings["env"][name], "", "{name}");
+        }
+        let by_name = OtherModel {
+            model: "some-new:9b".into(),
+            ..other()
+        };
+        assert_eq!(
+            by_name.settings().unwrap()["env"]["CLAUDE_CODE_MAX_CONTEXT_TOKENS"],
+            "128000"
+        );
+    }
+
+    /// The key is added elsewhere, and what is here is shown to the user.
+    #[test]
+    fn neither_the_plan_nor_the_settings_have_a_place_for_the_key() {
+        let variables = other().variables().unwrap();
+        assert_eq!(of(&variables, KEY_VARIABLE), None);
+        assert!(needs_a_key(&variables));
+        let settings = other().settings().unwrap().to_string();
+        for name in [KEY_VARIABLE, "ANTHROPIC_API_KEY", ADDRESS_VARIABLE] {
+            assert!(!settings.contains(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn no_message_goes_between_it_and_another_session_and_a_claude_from_a_command_is_denied() {
+        let settings = other().settings().unwrap();
+        assert_eq!(settings["crossSessionInbound"], "refuse");
+        let deny = settings["permissions"]["deny"].as_array().unwrap();
+        // The two tools by their bare names: with anything after them the whole tool is not denied.
+        for rule in [
+            "Bash(claude *)",
+            "PowerShell(claude *)",
+            "SendMessage",
+            "ListAgents",
+        ] {
+            assert!(deny.contains(&rule.into()), "{rule}");
+        }
+    }
+
+    /// Without one of these Claude Code would take the login in the folder, and send it to an address
+    /// that some other tool has left in Windows.
+    #[test]
+    fn only_what_is_a_login_by_itself_is_one() {
+        let one = |name: &str, value: &str| (OsString::from(name), OsString::from(value));
+        for (name, value) in [
+            ("ANTHROPIC_API_KEY", "made-up"),
+            ("anthropic_auth_token", "made-up"),
+            ("CLAUDE_CODE_OAUTH_TOKEN", "made-up"),
+            ("CLAUDE_CODE_USE_BEDROCK", "1"),
+            ("CLAUDE_CODE_USE_VERTEX", "True"),
+        ] {
+            assert!(brings_a_login(&[one(name, value)]), "{name}");
+            let empty = [one(name, "")];
+            assert!(!brings_a_login(&empty), "{name} is empty");
+        }
+        let half = [
+            one("ANTHROPIC_BASE_URL", "https://example.invalid"),
+            one("ANTHROPIC_MODEL", "made-up"),
+            one("ANTHROPIC_PROFILE", "made-up"),
+            one("AWS_REGION", "made-up"),
+            one("GOOGLE_API_KEY", "made-up"),
+            one("CLAUDE_CODE_SKIP_BEDROCK_AUTH", "1"),
+            one("CLAUDE_CODE_USE_POWERSHELL_TOOL", "1"),
+            one("CLAUDE_CODE_USE_BEDROCK", "0"),
+            one("CLAUDE_CODE_USE_FOUNDRY", "false"),
+        ];
+        for alone in &half {
+            assert!(!brings_a_login(std::slice::from_ref(alone)), "{alone:?}");
+        }
+        assert!(!brings_a_login(&half));
+        assert!(has_of_a_login(&half) && goes_to_an_address(&half));
+        let mut with = [&half[..], &[one("ANTHROPIC_API_KEY", "made-up")]].concat();
+        assert!(brings_a_login(&with));
+        with.push(one("PATH", "made-up"));
+        without_a_login(&mut with);
+        assert_eq!(with, [one("PATH", "made-up")]);
+        assert!(!goes_to_an_address(&[one("ANTHROPIC_BASE_URL", "")]));
+        assert!(goes_to_an_address(&[one(
+            "ANTHROPIC_UNIX_SOCKET",
+            "made-up"
+        )]));
+    }
+
+    /// Lock 3: who is logged in is asked about the folder.
+    #[test]
+    fn nothing_of_ours_is_left_for_the_question_who_is_logged_in() {
+        let mut all: Vec<(OsString, OsString)> = vec![
+            ("PATH".into(), "1".into()),
+            ("CLAUDE_CONFIG_DIR".into(), "2".into()),
+        ];
+        let before = all.clone();
+        all.extend(other().variables().unwrap());
+        all.push((KEY_VARIABLE.into(), "made-up".into()));
+        without_ours(&mut all);
+        assert_eq!(all, before);
+    }
+
+    #[test]
+    fn a_service_or_a_model_that_is_not_a_name_is_refused() {
+        let elsewhere = OtherModel {
+            service: "https://example.invalid".into(),
+            ..other()
+        };
+        assert_eq!(elsewhere.check(), Err(DeskError::UnknownService));
+        let long = "a".repeat(LONGEST_NAME + 1);
+        for bad in ["", "-m", "a b", "glm-5.4[1m]", "a\"b", "модел", &long] {
+            let one = OtherModel {
+                model: bad.into(),
+                ..other()
+            };
+            assert_eq!(one.check(), Err(DeskError::BadModelName), "{bad:?}");
+            assert!(one.variables().is_err() && one.settings().is_err());
+        }
+        for service in SERVICES {
+            for model in service.models {
+                let one = OtherModel {
+                    service: service.id.into(),
+                    model: model.name.into(),
+                    ..other()
+                };
+                assert_eq!(one.check(), Ok(service));
+            }
+        }
+    }
+
+    #[test]
+    fn opencode_gets_only_a_model_whose_price_is_known_and_no_longer_an_answer_than_it_has() {
+        let one = |model: &str| OtherModel {
+            service: "opencode-ollama".into(),
+            model: model.into(),
+            ..other()
+        };
+        assert_eq!(
+            one("glm-5.4").bounds().err(),
+            Some(DeskError::ModelWithoutPrice)
+        );
+        assert_eq!(one("glm-5.4").check(), Err(DeskError::ModelWithoutPrice));
+        let of = |model: &str| {
+            let b = one(model).bounds().unwrap();
+            (b.model.input, b.model.output, b.context, b.answer)
+        };
+        assert_eq!(of("glm-5.3-flash"), (150, 500, 200_000, 32_000));
+        assert_eq!(of("nemotron-3.5-super"), (190, 630, 200_000, 8_192));
+        assert_eq!(of("gpt-oss:20b"), (70, 300, 131_072, 32_000));
+        // Inside Claude Code one is still written by its name.
+        let by_name = OtherModel {
+            model: "some-new:9b".into(),
+            ..other()
+        };
+        assert!(by_name.check().is_ok());
+    }
+}

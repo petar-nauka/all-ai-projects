@@ -1,0 +1,25 @@
+[package]
+name = "desk-relay"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Stands between a program on this computer and a paid model: holds the key, answers only the processes that it was told, lets one model through and counts what it costs"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+desk-web = { path = "../desk-web" }
+serde_json = { version = "1", features = ["raw_value"] }
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+] }

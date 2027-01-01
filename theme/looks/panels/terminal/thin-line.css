@@ -1,0 +1,18 @@
+/*
+  Project Desk: the terminal in the look „Тънка линия“ (B). What each name is: README.md.
+*/
+
+:root {
+  --f-terminal-letters: 12.5px;
+  --f-terminal-row: 18px;
+  --f-terminal-pad: 6px 0 14px 14px;
+
+  /* The bar for scrolling. */
+  --f-terminal-bar-space: 4px;
+
+  /* What stands over the rows and above them, as the window draws the like. */
+  --f-terminal-float-corner: var(--f-float-corner);
+  --f-terminal-float-shadow: var(--f-float-shadow);
+  --f-terminal-note-corner: var(--f-note-corner);
+  --f-terminal-small-corner: var(--f-small-corner);
+}

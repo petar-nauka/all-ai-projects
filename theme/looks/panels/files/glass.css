@@ -1,0 +1,58 @@
+/*
+  Project Desk: the head of the editor in the look „Стъкло“ (E): the tabs of the files under the
+  head, the one in front on a ground. What each name is: README.md beside this file. The drawing:
+  work/2026-12-29-look-2027/agent/e/.
+*/
+
+:root {
+  /* The buttons in the first row, under the head of the window with its name and its button;
+     the tabs in a row of their own. */
+  --f-files-head: flex;
+  --f-files-head-way: column-reverse;
+  --f-files-ground: none;
+  --f-files-path: none;
+  --f-files-tools: var(--f-part-head);
+  --f-files-tools-pad: 0 38px 0 84px;
+  --f-files-tools-line: 0 none;
+  --f-files-send: block;
+  --f-files-send-off: none;
+
+  /* The tabs. */
+  --f-files-tabs: 34px;
+  --f-files-tabs-pad: 0 8px 6px;
+  --f-files-tabs-gap: 2px;
+  --f-files-tabs-place: center;
+  --f-files-line: 1px solid var(--line);
+  --f-files-tab: 28px;
+  --f-files-tab-corner: 4px;
+  --f-files-tab-line: 0 none;
+  --f-files-tab-pad: 0 2px 0 10px;
+  --f-files-tab-letters: 12px;
+  --f-files-tab-ink: var(--soft);
+  --f-files-tab-over: var(--hover);
+  --f-files-front: var(--chosen);
+  --f-files-front-ink: var(--on-chosen);
+  --f-files-front-weight: 600;
+  --f-files-front-mark: none;
+  --f-files-front-shrinks: 0;
+
+  /* What is not saved. */
+  --f-files-dot: block;
+  --f-files-dot-letters: 0/0 sans-serif;
+  --f-files-dot-size: 8px;
+  --f-files-dot-corner: 50%;
+  --f-files-dot-space: 0 6px 0 0;
+
+  /* The line under the text. */
+  --f-files-foot: 28px;
+  --f-files-foot-place: center;
+  --f-files-foot-pad: 0 12px;
+  --f-files-foot-gap: 14px;
+  --f-files-foot-line: 1px solid var(--line);
+  --f-files-foot-ground: none;
+  --f-files-foot-ink: var(--soft);
+  --f-files-foot-letters: 12px;
+
+  /* The buttons over the tree in a column under 270 points, on one row. */
+  --f-files-tree-gap: 2px;
+}

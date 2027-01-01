@@ -1,0 +1,69 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Тънка линия“
+  (B): straight rows with a square mark; one that waits is on solid orange. What each name is:
+  README.md beside this file. The drawing: work/2026-12-29-look-2027/b/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-letters: 12px;
+  --f-overview-letters-line: 17px;
+  --f-overview-line: 1px solid var(--line);
+  --f-overview-end: 6px;
+
+  /* „Чакат те“, with the number at the right. */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 7px 12px 4px;
+  --f-overview-head-ink: var(--soft);
+  --f-overview-many-place: auto;
+  --f-overview-many-letters: 400 12px/17px "Cascadia Mono", Consolas, monospace;
+
+  /* A row. */
+  --f-overview-card-areas: "mark project project" "mark names names" "mark account state" / auto minmax(0, auto) 1fr;
+  --f-overview-card-gap: 0;
+  --f-overview-card-pad: 5px 12px;
+  --f-overview-top: 290px;
+  --f-overview-project: 13px;
+  --f-overview-project-weight: 600;
+  --f-overview-name: 12px;
+  --f-overview-name-weight: 400;
+  --f-overview-word-sign: none;
+  --f-overview-word-before: "\2009·\2009";
+  --f-overview-word-ink: var(--soft);
+  --f-overview-word-weight: 400;
+
+  /* The mark. */
+  --f-overview-sign: grid;
+  --f-overview-sign-size: 15px;
+  --f-overview-sign-letters: 11px;
+  --f-overview-sign-corner: 1px;
+  --f-overview-sign-place: start;
+  --f-overview-sign-space: 1px 9px 0 0;
+  --f-overview-waits-sign: var(--signal);
+  --f-overview-waits-sign-ink: var(--on-signal);
+  --f-overview-good-sign: var(--badge);
+  --f-overview-good-sign-ink: var(--on-badge);
+  --f-overview-bad-sign: var(--bad);
+  --f-overview-bad-sign-ink: var(--card);
+  --f-overview-works-sign: var(--badge);
+  --f-overview-works-sign-ink: var(--on-badge);
+  --f-overview-works-ink: var(--work);
+
+  /* „Работят“ */
+  --f-overview-works-space: 2px 0 0;
+
+  /* The two numbers. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-gap: 5px;
+  --f-overview-lamp-family: "Cascadia Mono", Consolas, monospace;
+  --f-overview-lamp-letters: 11.5px;
+  --f-overview-lamp-line: 14px;
+  --f-overview-lamp-corner: 1px;
+  --f-overview-lamp-works-ink: var(--soft);
+  --f-overview-lamp-works-edge: 1px solid var(--button-quiet-line);
+  --f-overview-lamp-works-pad: 0 3px;
+  --f-overview-lamp-waits: var(--signal);
+  --f-overview-lamp-waits-ink: var(--on-signal);
+  --f-overview-lamp-waits-edge: 1px solid var(--signal);
+  --f-overview-lamp-waits-pad: 0 3px;
+}

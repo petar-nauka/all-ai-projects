@@ -1,0 +1,23 @@
+[package]
+name = "desk-files"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+description = "The file half of Project Desk: list, read, save, create, rename and search inside an allowed root"
+
+# Its own workspace: it does not depend on the program in project-desk/app.
+[workspace]
+
+[dependencies]
+regex = "1"
+sha2 = "0.10"
+similar = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Storage_FileSystem"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Only the speed of the tests: the fingerprint (sha2) is slow when it is not optimized.
+[profile.dev.package."*"]
+opt-level = 3

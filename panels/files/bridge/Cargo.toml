@@ -1,0 +1,28 @@
+[package]
+name = "desk-files-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+description = "Offers the files core to a Tauri window, inside folders that the Rust side allowed"
+links = "tauri-plugin-desk-files"
+
+[build-dependencies]
+tauri-plugin = { version = "2", default-features = false, features = ["build"] }
+
+[dependencies]
+desk-files = { path = "../../../crates/desk-files" }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2.13", default-features = false }
+# The versions that Tauri brings: no package of its own.
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell"] }
+windows-core = "0.62"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"

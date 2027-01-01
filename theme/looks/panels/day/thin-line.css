@@ -1,0 +1,11 @@
+/*
+  Project Desk: the page „Денят“ in the look „Тънка линия“ (B). The values are those that the window has
+  for its own notes and boxes in forms-thin-line.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-day-note: 2px;
+  --f-day-field: 2px;
+  --f-day-box: 3px;
+  --f-day-shadow: 0 12px 32px -8px var(--shadow);
+}

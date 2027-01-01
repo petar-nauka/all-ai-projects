@@ -1,0 +1,38 @@
+"$schema" = "schemas/schema.json"
+
+[default]
+description = "What the user does with the tables in the panel. Which projects and sessions there are is told in Rust only."
+permissions = [
+    "allow-watch",
+    "allow-begin",
+    "allow-allow",
+    "allow-assign",
+    "allow-prepare",
+    "allow-give",
+    "allow-handed",
+    "allow-seen",
+    "allow-take",
+    "allow-stop",
+    "allow-answer",
+    "allow-line",
+    "allow-close",
+    "allow-rename",
+    "allow-opinions",
+    "allow-opinions-text",
+    "allow-names-in-question",
+    "allow-begin-opinions",
+    "allow-look-at-opinions",
+    "allow-ask-for-opinion",
+    "allow-opinion-given",
+    "allow-opinion-answered",
+    "allow-opinion-ended",
+    "allow-comparison-text",
+    "allow-ask-to-compare",
+    "allow-comparison-given",
+    "allow-compared",
+    "allow-comparison-ended",
+    "allow-show-names",
+    "allow-choose-opinion",
+    "allow-write-opinions",
+    "allow-forget-opinions",
+]

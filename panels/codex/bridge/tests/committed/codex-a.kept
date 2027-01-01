@@ -1,0 +1,33 @@
+desk-codex-kept 1 1798455880877 370a570836b67c1d
+{"account":"work","account_name":"Работа","who":{"kind":"chatgpt","email":"az@example.com","plan":"plus","workspace":null},"open":{"id":"conversation-1","folder":"C:\\проект","model":"stand-in","effort":"low","reviewer":"person","approvals":"on-request","sandboxAsked":"workspaceWrite","sandbox":{"type":"readOnly"}},"fill":{"used":7,"whole":9},"going":true,"cut":true}
+{"kind":"person","text":"ред\nред   „ѝ“ \\ \" 👨‍👩‍👧","sent":{"how":"yes"},"pictures":["снимка.png"],"skills":["s"],"files":["C:\\а.md"],"middle":false}
+{"kind":"person","text":"ред\nред   „ѝ“ \\ \" 👨‍👩‍👧","sent":{"how":"refused","why":"не"},"pictures":["снимка.png"],"skills":["s"],"files":["C:\\а.md"],"middle":true}
+{"kind":"person","text":"ред\nред   „ѝ“ \\ \" 👨‍👩‍👧","sent":{"how":"unsure"},"pictures":["снимка.png"],"skills":["s"],"files":["C:\\а.md"],"middle":false}
+{"kind":"person","text":"ред\nред   „ѝ“ \\ \" 👨‍👩‍👧","sent":{"how":"sending"},"pictures":["снимка.png"],"skills":["s"],"files":["C:\\а.md"],"middle":false}
+{"kind":"answer","text":"# Да","finished":true,"by":{"model":"m","effort":"low"}}
+{"kind":"answer","text":"поло","finished":false,"by":null}
+{"kind":"command","command":"dir","folder":"C:\\","status":"inProgress","code":null}
+{"kind":"command","command":"dir","folder":"C:\\","status":"failed","code":-1}
+{"kind":"files","changes":[{"path":"а.md","how":"update","to":"б.md","diff":"-старо\n+ново\r\n"}],"status":"completed"}
+{"kind":"did","what":"plan","text":"1"}
+{"kind":"request","number":1,"what":"command","reason":"Трябва","command":"echo ѝ","folder":"C:\\проект","root":"C:\\","network":"https://example.com","permissions":{"network":{"enabled":true}},"changes":[{"path":"а.md","how":"update","to":"б.md","diff":"-старо\n+ново\r\n"}],"elsewhere":true,"raw":null,"state":"waiting"}
+{"kind":"request","number":2,"what":"files","reason":"Трябва","command":"echo ѝ","folder":"C:\\проект","root":"C:\\","network":"https://example.com","permissions":{"network":{"enabled":true}},"changes":[{"path":"а.md","how":"update","to":"б.md","diff":"-старо\n+ново\r\n"}],"elsewhere":true,"raw":null,"state":"accepted"}
+{"kind":"request","number":3,"what":"permissions","reason":"Трябва","command":"echo ѝ","folder":"C:\\проект","root":"C:\\","network":"https://example.com","permissions":{"network":{"enabled":true}},"changes":[{"path":"а.md","how":"update","to":"б.md","diff":"-старо\n+ново\r\n"}],"elsewhere":true,"raw":null,"state":"declined"}
+{"kind":"question","number":4,"blocking":true,"parts":[{"id":"q","header":"Цвят","text":"Какъв?","choices":[["Зелен","като бутоните"]],"other":true,"secret":false,"answer":null},{"id":"q","header":"Цвят","text":"Какъв?","choices":[["Зелен","като бутоните"]],"other":true,"secret":false,"answer":"Зелен"}],"state":"answered"}
+{"kind":"cannot","number":5,"method":"x/y","raw":null,"state":"gone"}
+{"kind":"review","of":{"what":"changes"},"sent":{"how":"yes"}}
+{"kind":"review","of":{"what":"commit","short":"abc","title":"т"},"sent":{"how":"sending"}}
+{"kind":"review","of":{"what":"branch","name":"main"},"sent":{"how":"unsure"}}
+{"kind":"review","of":{"what":"other","words":"друго"},"sent":{"how":"yes"}}
+{"kind":"findings","form":"list","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"findings","form":"nothing","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"findings","form":"unread","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"findings","form":"earlier","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"findings","form":"words","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"findings","form":"silent","words":"Две","parts":[{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"inside","path":"а","whole":"C:\\а"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"missing","path":"б"},"from":1,"to":2,"body":"**тук**"},{"kind":"finding","title":"Пази се","grave":1,"place":{"is":"outside","path":".."},"from":1,"to":2,"body":"**тук**"},{"kind":"text","text":"друго"}]}
+{"kind":"turnEnded","how":"failed","why":"лимит"}
+{"kind":"turnEnded","how":"lost","why":""}
+{"kind":"turnEnded","how":"interrupted","why":""}
+{"kind":"trouble","why":"мрежа","goesOn":true}
+{"kind":"selfReview"}
+{"kind":"returned","turns":3}

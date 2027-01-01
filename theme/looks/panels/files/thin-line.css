@@ -1,0 +1,61 @@
+/*
+  Project Desk: the head of the editor in the look „Тънка линия“ (B): the tabs of the files as
+  straight fields in the head of the place, the one in front open to the text. What each name is:
+  README.md beside this file. The drawing: work/2026-12-29-look-2027/b/.
+*/
+
+:root {
+  /* One row, as high as the head. At its end is the button of the window. */
+  --f-files-head: flex;
+  --f-files-head-pad: 0 44px 0 0;
+  --f-files-ground: linear-gradient(var(--line), var(--line)) 0 100% / 100% 1px no-repeat, var(--bar);
+  --f-files-line: 0 none;
+  --f-files-path: none;
+  --f-files-tools: 0;
+  --f-files-tools-pad: 0 0 0 6px;
+  --f-files-tools-line: 0 none;
+
+  /* „Изпрати откъса“, while something is marked. */
+  --f-files-send: block;
+  --f-files-send-off: none;
+  --f-files-send-place: absolute;
+  --f-files-send-ground: var(--float);
+  --f-files-send-shadow: 0 0 0 1px var(--float-line), 0 4px 14px var(--shadow);
+
+  /* The tabs. */
+  --f-files-tabs: var(--f-part-head);
+  --f-files-tab-line: 1px solid var(--line);
+  --f-files-tab-pad: 0 4px 0 12px;
+  --f-files-tab-letters: 13px;
+  --f-files-tab-ink: var(--soft);
+  --f-files-tab-over: var(--hover);
+  --f-files-front: var(--tab-front);
+  --f-files-front-ink: var(--on-bar);
+  --f-files-front-weight: 600;
+  --f-files-front-mark: inset 0 2px var(--bar-mark);
+  --f-files-front-shrinks: 0;
+  --f-files-end: block;
+  --f-files-end-rest: 0;
+  --f-files-end-over: -20px;
+  --f-files-end-ground: linear-gradient(var(--hover), var(--hover)), var(--bar);
+
+  /* What is not saved. */
+  --f-files-dot: block;
+  --f-files-dot-letters: 0/0 sans-serif;
+  --f-files-dot-size: 7px;
+  --f-files-dot-corner: 1px;
+  --f-files-dot-place: 1;
+  --f-files-dot-space: 0 0 0 8px;
+  --f-files-dot-ink: var(--soft);
+
+  /* The line under the text. */
+  --f-files-foot: 24px;
+  --f-files-foot-place: center;
+  --f-files-foot-pad: 0 12px;
+  --f-files-foot-gap: 16px;
+  --f-files-foot-line: 1px solid var(--line);
+  --f-files-foot-ground: none;
+  --f-files-foot-ink: var(--soft);
+  --f-files-foot-letters: 12px;
+  --f-files-foot-family: "Cascadia Mono", Consolas, monospace;
+}

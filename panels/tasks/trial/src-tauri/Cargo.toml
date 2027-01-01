@@ -1,0 +1,17 @@
+[package]
+name = "desk-tasks-trial"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "A small window for trying the tasks panel with made-up sessions. It is no part of the product"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+desk-tasks = { path = "../../../../crates/desk-tasks" }
+desk-tasks-bridge = { path = "../../bridge" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }

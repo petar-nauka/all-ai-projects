@@ -1,0 +1,31 @@
+[package]
+name = "desk-load"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "How much memory and processor each session takes, for Project Desk"
+
+[workspace]
+
+[lib]
+doctest = false
+
+# For the tests only. A program that uses the library does not build it.
+[[bin]]
+name = "desk-load-stand-in"
+path = "src/bin/stand_in.rs"
+test = false
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+windows-sys = { version = "0.101", features = [
+    "Wdk_System_SystemInformation",
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_WindowsProgramming",
+] }
+
+[dev-dependencies]
+windows-sys = { version = "0.101", features = ["Win32_System_ProcessStatus"] }

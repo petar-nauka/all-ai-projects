@@ -1,0 +1,45 @@
+/*
+  Project Desk: the list of projects in the look „Топла хартия“ (C): the names of the parts in the
+  font for reading, large and in the colour of the words. What each name is: README.md beside this
+  file. The drawing: work/2026-12-29-look-2027/c/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-projects-letters: 14px;
+  --f-projects-line: 20px;
+  --f-projects-side: 13px;
+
+  /* The field, with the sign in it. */
+  --f-projects-head: 12px 12px 14px 14px;
+  --f-projects-field: 36px;
+  --f-projects-field-pad: 0 10px 0 34px;
+  --f-projects-field-corner: 7px;
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 11px;
+
+  /* The name of a part, with how many stand in it. */
+  --f-projects-title: 14px 8px 6px;
+  --f-projects-title-ink: var(--text);
+  --f-projects-title-family: "Sitka Text", Georgia, serif;
+  --f-projects-title-letters: 16px;
+  --f-projects-title-many: block;
+  --f-projects-title-gap: 8px;
+
+  /* A project. */
+  --f-projects-row: 32px;
+  --f-projects-row-pad: 0 8px;
+  --f-projects-row-inner: 22px;
+  --f-projects-row-gap: 8px;
+  --f-projects-row-corner: 6px;
+  --f-projects-bar: none;
+  --f-projects-sessions: block;
+  --f-projects-count-letters: 13px;
+  --f-projects-count-width: 12px;
+  --f-projects-count-side: end;
+
+  /* A group. */
+  --f-projects-group-space: 8px;
+  --f-projects-group-pad: 0 8px 0 4px;
+  --f-projects-group-numbers: 0;
+}

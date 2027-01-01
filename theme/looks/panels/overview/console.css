@@ -1,0 +1,67 @@
+/*
+  Project Desk: the sessions that wait and the two numbers of a project in the look „Пулт“ (F):
+  cards on the colour of their state with a band at the left, the state in capitals. What each
+  name is: README.md beside this file. The drawing: work/2026-12-29-look-2027/agent/f/.
+*/
+
+:root {
+  --f-overview-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-overview-letters: 12px;
+  --f-overview-letters-line: 17px;
+  --f-overview-line: 0 none;
+
+  /* „Чакат те“ */
+  --f-overview-head: flex;
+  --f-overview-head-pad: 10px 12px 6px;
+  --f-overview-head-gap: 0.6em;
+  --f-overview-head-ink: var(--soft);
+  --f-overview-head-family: "Cascadia Mono", Consolas, monospace;
+  --f-overview-head-letters: 10.5px;
+  --f-overview-head-case: uppercase;
+  --f-overview-head-space: 0.08em;
+  --f-overview-many-before: "· ";
+  --f-overview-many-ink: var(--wait);
+
+  /* A card. */
+  --f-overview-card-areas: "project account" "names names" "state state" / auto minmax(3em, 1fr);
+  --f-overview-card-gap: 0 8px;
+  --f-overview-card-pad: 7px 12px 8px 13px;
+  --f-overview-card-space: 1px;
+  --f-overview-band: 3px;
+  --f-overview-top: 320px;
+  --f-overview-project: 13px;
+  --f-overview-project-line: 18px;
+  --f-overview-project-weight: 600;
+  --f-overview-name: 12px;
+  --f-overview-name-weight: 400;
+  --f-overview-word: 10.5px;
+  --f-overview-word-family: "Cascadia Mono", Consolas, monospace;
+  --f-overview-word-case: uppercase;
+  --f-overview-word-space: 0.08em;
+  --f-overview-waits-card: var(--wait-tint);
+  --f-overview-waits-band: var(--wait-fill);
+  --f-overview-good-card: var(--good-tint);
+  --f-overview-good-band: var(--good-fill);
+  --f-overview-bad-card: var(--bad-tint);
+  --f-overview-bad-band: var(--bad-fill);
+  --f-overview-works-card: var(--work-tint);
+  --f-overview-works-band: var(--work-fill);
+  --f-overview-works-ink: var(--work);
+
+  /* The two numbers: lamps. */
+  --f-overview-lamp-align: center;
+  --f-overview-lamp-gap: 4px;
+  --f-overview-lamp-family: "Cascadia Mono", Consolas, monospace;
+  --f-overview-lamp-letters: 10.5px;
+  --f-overview-lamp-line: 14px;
+  --f-overview-lamp-corner: 2px;
+  --f-overview-lamp-works: var(--work-fill);
+  --f-overview-lamp-works-ink: var(--on-work-fill);
+  --f-overview-lamp-works-edge: 1px solid var(--work);
+  --f-overview-lamp-works-pad: 0 4px;
+  --f-overview-lamp-works-weight: 600;
+  --f-overview-lamp-waits: var(--wait-fill);
+  --f-overview-lamp-waits-ink: var(--on-wait-fill);
+  --f-overview-lamp-waits-edge: 1px solid var(--wait);
+  --f-overview-lamp-waits-pad: 0 4px;
+}

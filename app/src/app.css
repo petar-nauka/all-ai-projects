@@ -1,0 +1,156 @@
+:root {
+  /* The colours and the forms are in ../../theme: lib/look.svelte.ts loads those of one look. Only what
+     they have no name for is here: the veil behind a question. Their --shadow is the nearest,
+     and in the light one of "2026" it cannot be seen at all. */
+  --veil: rgb(0 0 0 / 0.35);
+  accent-color: var(--button);
+  font: var(--f-letters);
+  color: var(--text);
+  background: var(--f-ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+/* Twice, to be stronger than the rule of controls.css. */
+[data-control][data-control] {
+  font-family: var(--f-control-family, inherit);
+}
+
+/* What stays on: the ground and the line of controls.css, or those of the look. */
+:is([data-control="quiet"], [data-control="sign"]):is([aria-pressed="true"], [aria-haspopup][aria-expanded="true"]):not(:active) {
+  background: var(--f-control-on);
+  color: var(--f-control-on-ink);
+  box-shadow: var(--f-control-on-mark);
+}
+
+::placeholder {
+  color: var(--field-hint);
+}
+
+/* How a session stands, in its tab and in the line above it. The overview panel draws the sign
+   and the words, and takes the colours of the four states by their names. */
+[data-how="works"] {
+  --state-ground: var(--f-works-ground);
+  --state-sign: var(--f-works-sign);
+  --state-words: var(--f-works-words);
+  --state-tab: var(--f-works-tab);
+}
+
+[data-how="waits"] {
+  --state-ground: var(--f-waits-ground);
+  --state-sign: var(--f-waits-sign);
+  --state-words: var(--f-waits-words);
+  --state-tab: var(--f-waits-tab);
+}
+
+[data-how="over"] {
+  --state-ground: var(--f-good-ground);
+  --state-sign: var(--f-good-sign);
+  --state-words: var(--f-good-words);
+  --state-tab: var(--f-good-tab);
+}
+
+[data-how="failed"] {
+  --state-ground: var(--f-bad-ground);
+  --state-sign: var(--f-bad-sign);
+  --state-words: var(--f-bad-words);
+  --state-tab: var(--f-bad-tab);
+}
+
+[data-how] .mark {
+  --accent: var(--f-works-ink);
+  --wait: var(--f-waits-ink);
+  --good: var(--f-good-ink);
+  --bad: var(--f-bad-ink);
+  padding: var(--f-state-pad);
+  border-radius: var(--f-state-corner);
+  background: var(--state-ground);
+  color: var(--state-words, inherit);
+}
+
+[data-how] .mark i {
+  width: var(--f-sign-width);
+  height: var(--f-sign-height);
+  border-radius: var(--f-sign-corner);
+  background: var(--state-sign);
+  font-size: var(--f-sign-letters);
+  line-height: var(--f-sign-line, inherit);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* What is chosen in a tab before its first start: of a session and of a plain terminal. */
+.before-start {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 14px;
+}
+
+.before-start p {
+  margin: 0;
+}
+
+.before-start fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.before-start legend {
+  padding: 0 0 5px;
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.before-start label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--f-note-corner);
+  cursor: pointer;
+}
+
+.before-start label.chosen {
+  border-color: var(--accent);
+  background: var(--chosen);
+  color: var(--on-chosen);
+}
+
+.before-start label:not(.chosen):hover {
+  background: var(--hover);
+}
+
+.before-start fieldset:disabled {
+  opacity: 0.6;
+}

@@ -1,0 +1,11 @@
+/*
+  Project Desk: the page „Идеи“ in the look „Стъкло“ (E). The values are those that the window has
+  for its own notes and boxes in forms-glass.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-ideas-note: 8px;
+  --f-ideas-field: 4px;
+  --f-ideas-box: 8px;
+  --f-ideas-shadow: 0 0 0 1px var(--layer-stroke), 0 8px 16px var(--shadow), 0 16px 40px var(--shadow);
+}

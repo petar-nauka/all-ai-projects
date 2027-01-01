@@ -1,0 +1,81 @@
+[workspace]
+members = ["crates/desk-core", "crates/test-client"]
+
+[workspace.package]
+version = "0.6.1"
+edition = "2024"
+# 1.101 is the version this was built with; trim-paths below needs a recent one.
+rust-version = "1.101"
+publish = false
+
+[package]
+name = "project-desk"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+desk-accounts = { path = "../../crates/desk-accounts" }
+desk-changes-bridge = { path = "../../panels/changes/bridge" }
+# With its small program, desk-claude-event.exe, which stands beside this one.
+desk-claude-state = { path = "../../crates/desk-claude-state" }
+desk-claude-talk = { path = "../../panels/claude/bridge" }
+desk-codex = { path = "../../crates/desk-codex" }
+desk-conversation = { path = "../../panels/codex/bridge" }
+desk-core = { path = "crates/desk-core" }
+desk-files-bridge = { path = "../../panels/files/bridge" }
+desk-day = { path = "../../crates/desk-day" }
+desk-harness = { path = "../../crates/desk-harness" }
+desk-ideas = { path = "../../crates/desk-ideas" }
+# How much memory and processor each session takes.
+desk-load = { path = "../../crates/desk-load" }
+# Asks GitHub for the latest version, when the user lets it.
+desk-newer = { path = "../../crates/desk-newer" }
+desk-opencode-talk = { path = "../../panels/opencode/bridge" }
+desk-overview-bridge = { path = "../../panels/overview/bridge" }
+# Only for the words of its states.
+desk-overview = { path = "../../crates/desk-overview" }
+desk-parcel = { path = "../../crates/desk-parcel" }
+desk-parcel-bridge = { path = "../../panels/parcel/bridge" }
+desk-shortcut = { path = "../../crates/desk-shortcut" }
+desk-secrets-bridge = { path = "../../panels/secrets/bridge" }
+# With its small programs, desk-secret.exe, desk-helper.exe and desk-mcp.exe, which stand in `tools`.
+desk-secret-use-bridge = { path = "../../panels/secret-use/bridge" }
+desk-table-bridge = { path = "../../panels/table/bridge" }
+desk-tasks = { path = "../../crates/desk-tasks" }
+desk-tasks-bridge = { path = "../../panels/tasks/bridge" }
+desk-terminal = { path = "../../panels/terminal/bridge" }
+desk-words = { path = "../../crates/desk-words" }
+rfd = { version = "0.18", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = ["tray-icon"] }
+windows-sys = { version = "0.101", features = [
+    "Wdk_System_Threading",
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer, with the name of its user,
+# into the program. scripts/check-paths.mjs looks for them after a build.
+trim-paths = "all"

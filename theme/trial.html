@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Desk: проба на външния вид</title>
+<!--
+  The trial page of the look. It opens from the disk and asks nothing of the network.
+  Every colour of the made-up window is taken by name from one of the two files below; this
+  page writes no colour of the look itself. The terminal and the editor in it are drawn by
+  hand: they are not xterm.js and CodeMirror.
+  The buttons of the window take their forms from controls.css beside this page; scene 4
+  shows the three kinds in every state.
+  Presets for pictures: trial.html?look=modern|2026&theme=both|light|dark|system&terminal=dark&forms=lined|plain|compact
+-->
+<link id="set-modern" rel="stylesheet" href="colours-modern.css">
+<link id="set-2026" rel="stylesheet" href="colours-2026.css">
+<link rel="stylesheet" href="controls.css">
+<style>
+  :root {
+    font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--page);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+
+  /* ------------------------------------------------ the page around the windows */
+  .top {
+    position: sticky; top: 0; z-index: 9;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px;
+    padding: 10px 16px;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+  }
+  .top h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  .top fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; }
+  .top legend { float: left; margin-right: 4px; padding: 0; color: var(--soft); }
+  .pick { position: relative; display: inline-flex; }
+  .pick input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  .pick span {
+    padding: 3px 12px;
+    border: 1px solid var(--field-line); border-radius: 4px;
+    background: var(--button-quiet); color: var(--on-button-quiet);
+  }
+  .pick input:checked + span { border-color: var(--button); background: var(--button); color: var(--on-button); }
+  .pick input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .tick { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .tick input { accent-color: var(--button); }
+  .about { margin: 0; padding: 12px 16px 0; color: var(--soft); max-width: 110ch; }
+  .about b { color: var(--text); font-weight: 600; }
+  #stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 14px 16px 30px; }
+  #stage.both { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .frame { min-width: 0; }
+  .frame > h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+  .scene > h3 { margin: 14px 0 6px; font-size: 13px; font-weight: 400; color: var(--soft); }
+
+  /* ------------------------------------------------ the made-up window */
+  .frame[data-scheme="light"] .window { color-scheme: light; }
+  .frame[data-scheme="dark"] .window { color-scheme: dark; }
+  .window {
+    position: relative;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 1240px; height: 740px;
+    overflow: hidden;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--page); color: var(--text);
+    font-size: 14px;
+  }
+  .window.short { height: 470px; }
+  .window ul { margin: 0; padding: 0; list-style: none; }
+  .soft { color: var(--soft); }
+  .good { color: var(--good); }
+  .bad { color: var(--bad); }
+  .wait { color: var(--wait); }
+
+  /* tabs: of the projects on top, and of the files in the editor */
+  .tabs {
+    display: flex; height: 38px; flex: none;
+    background: var(--bar); color: var(--on-bar-soft);
+    box-shadow: inset 0 -1px 0 var(--bar-line);
+    white-space: nowrap;
+  }
+  .tabs.small { height: 34px; font-size: 13px; }
+  .tabs > * {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px;
+    border-right: 1px solid var(--tab-line);
+    background: var(--tab);
+    box-shadow: inset 0 -1px 0 var(--bar-line);
+  }
+  .tabs > .front { background: var(--tab-front); color: var(--on-bar); box-shadow: inset 0 2px 0 var(--bar-mark); }
+  .tabs > .hovered { background: var(--tab-hover); color: var(--on-bar); }
+  .tabs > .add { border-right: 0; background: none; font-size: 19px; }
+  .tabs .close { font-size: 11px; opacity: 0.7; }
+  .tabs .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+  /* the three places */
+  .places { display: grid; grid-template-columns: 232px 1px 400px 1px minmax(0, 1fr); min-height: 0; }
+  .split { background: var(--side-line); }
+  .panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+  .panel > header { display: flex; align-items: center; gap: 8px; flex: none; height: 38px; padding: 0 8px 0 14px; }
+  .panel h4 { margin: 0 auto 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .side { background: var(--side); color: var(--on-side); }
+  .badge { padding: 0 7px; border-radius: 9px; background: var(--badge); color: var(--on-badge); font-size: 12px; font-weight: 400; }
+
+  /* The buttons: their forms are in controls.css. Here only how far apart they stand. */
+  .group { display: flex; flex: none; align-items: center; gap: var(--control-space); }
+
+  .field {
+    display: block; padding: 4px 8px;
+    border: 1px solid var(--field-line); border-radius: 4px;
+    background: var(--field); color: var(--on-field);
+    white-space: nowrap; overflow: hidden;
+  }
+  .field.hint { color: var(--field-hint); }
+  .field.focused { border-color: var(--focus); outline: 1px solid var(--focus); outline-offset: -1px; }
+
+  /* rows: the tree and the list of sessions */
+  .rows li { display: flex; align-items: baseline; gap: 8px; padding: 3px 12px; white-space: nowrap; overflow: hidden; }
+  .rows .hovered { background: var(--hover); }
+  .rows .chosen { background: var(--chosen); color: var(--on-chosen); }
+  .rows .focus { background: var(--chosen-focus); color: var(--on-chosen-focus); }
+  .rows .focus .soft { color: inherit; opacity: 0.8; }
+  .tree { padding-top: 2px; }
+  .tree li { padding-left: calc(14px + var(--in, 0) * 16px); }
+  .tree .sign { width: 10px; color: var(--soft); }
+  .tree .end { margin-left: auto; font-size: 12px; }
+  .sessions li { flex-wrap: wrap; gap: 0 10px; padding: 6px 14px; white-space: normal; }
+  .sessions .name { font-weight: 600; }
+  .lead { padding: 0 7px; border: 1px solid var(--accent); border-radius: 9px; color: var(--accent); font-size: 12px; }
+  .detail { font-size: 13px; }
+  .state { margin-left: auto; font-size: 13px; }
+  .state::before, .stage::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px;
+    border-radius: 50%; background: currentColor;
+  }
+
+  /* the terminal of the chosen session */
+  .terminal { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-top: 6px; border-top: 1px solid var(--side-line); }
+  .terminal > header { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; font-size: 13px; }
+  .terminal .stage::before { background: var(--good); }
+  .terminal .room { flex: 1; }
+  .screen-place { flex: 1; min-height: 0; padding: 8px 0 8px 12px; overflow: hidden; background: var(--term-page); }
+  .term-dark .screen-place { color-scheme: dark; }
+  .screen { margin: 0; font: 13px/1.38 "Cascadia Mono", Consolas, monospace; color: var(--term-text); white-space: pre; }
+  .screen b { font-weight: 700; }
+  [data-c="black"] { color: var(--term-black); }
+  [data-c="red"] { color: var(--term-red); }
+  [data-c="green"] { color: var(--term-green); }
+  [data-c="yellow"] { color: var(--term-yellow); }
+  [data-c="blue"] { color: var(--term-blue); }
+  [data-c="magenta"] { color: var(--term-magenta); }
+  [data-c="cyan"] { color: var(--term-cyan); }
+  [data-c="white"] { color: var(--term-white); }
+  [data-c="bright-black"] { color: var(--term-bright-black); }
+  [data-c="bright-red"] { color: var(--term-bright-red); }
+  [data-c="bright-green"] { color: var(--term-bright-green); }
+  [data-c="bright-yellow"] { color: var(--term-bright-yellow); }
+  [data-c="bright-blue"] { color: var(--term-bright-blue); }
+  [data-c="bright-magenta"] { color: var(--term-bright-magenta); }
+  [data-c="bright-cyan"] { color: var(--term-bright-cyan); }
+  [data-c="bright-white"] { color: var(--term-bright-white); }
+  .screen .marked { background: var(--term-marked); }
+  .screen .cursor { background: var(--term-cursor); color: var(--term-on-cursor); }
+
+  /* the editor */
+  .editor-place { background: var(--editor); color: var(--on-editor); }
+  .find {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: none;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--float-line);
+    background: var(--float); color: var(--text);
+    font-size: 13px;
+  }
+  .find .field { width: 170px; }
+  .find label { display: inline-flex; align-items: center; gap: 4px; color: var(--soft); }
+  .find i { display: inline-block; width: 12px; height: 12px; border: 1px solid var(--field-line); border-radius: 3px; background: var(--field); }
+  .code { flex: 1; min-height: 0; padding-top: 6px; overflow: hidden; font: 13.5px/1.62 "Cascadia Mono", Consolas, monospace; }
+  .ln { display: grid; grid-template-columns: 48px minmax(0, 1fr); }
+  .ln > i { padding-right: 14px; text-align: right; font-style: normal; color: var(--editor-number); }
+  .ln > span { white-space: pre-wrap; }
+  .ln.here { background: var(--editor-line-here); }
+  .ln.here > i { color: var(--editor-number-here); }
+  .sel { background: var(--editor-marked); }
+  .same { background: var(--editor-marked-same); }
+  .found { background: var(--editor-found); }
+  .other { background: var(--editor-found-other); }
+  .caret { display: inline-block; width: 0; height: 1.25em; margin: 0 -1px; border-left: 2px solid var(--editor-caret); vertical-align: text-bottom; }
+  .h { color: var(--md-heading); font-weight: 700; }
+  .b { color: var(--md-strong); font-weight: 700; }
+  .i { color: var(--md-emphasis); font-style: italic; }
+  .c { color: var(--md-code); }
+  .l { color: var(--md-link); }
+  .u { text-decoration: underline; }
+  .x { text-decoration: line-through; }
+  .m { color: var(--md-mark); }
+  .q { color: var(--md-quote); }
+  .cm { color: var(--code-comment); }
+  .k { color: var(--code-keyword); }
+  .kc { color: var(--code-control); }
+  .st { color: var(--code-string); }
+  .n { color: var(--code-number); }
+  .cn { color: var(--code-constant); }
+  .f { color: var(--code-function); }
+  .ty { color: var(--code-type); }
+  .v { color: var(--code-variable); }
+  .p { color: var(--code-property); }
+  .o { color: var(--code-operator); }
+  .e { color: var(--code-escape); }
+
+  /* the bar at the bottom */
+  .status {
+    display: flex; align-items: stretch; height: 27px;
+    padding: 0 6px;
+    border-top: 1px solid var(--status-line);
+    background: var(--status); color: var(--on-status);
+    font-size: 12.5px; line-height: 26px; white-space: nowrap;
+  }
+  .status > * { padding: 0 9px; }
+  .status .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .status .hovered { background: var(--status-hover); color: var(--on-status-hover); }
+
+  /* what floats */
+  .veil { position: absolute; inset: 0; z-index: 3; background: rgb(0 0 0 / 0.35); }
+  .float {
+    position: absolute; z-index: 4; left: 50%; transform: translateX(-50%);
+    border: 1px solid var(--float-line); border-radius: 8px;
+    background: var(--float); color: var(--text);
+    box-shadow: 0 8px 28px var(--shadow);
+  }
+  .question { top: 26px; width: 560px; padding: 16px 20px 18px; }
+  .question h5 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .question p { margin: 0 0 6px; }
+  .question ul { margin: 0 0 6px; padding-left: 22px; list-style: disc; }
+  .question .actions { display: flex; flex-wrap: wrap; gap: 6px var(--control-space); margin-top: 12px; }
+  .quick { top: 46px; width: 600px; padding: 8px; }
+  .quick .field { margin-bottom: 6px; }
+  .quick li { padding: 5px 10px; border-radius: 4px; }
+  .quick .kind { margin-left: auto; font-size: 12px; }
+  .scene:not([data-scene="closing"]) .closing-only,
+  .scene:not([data-scene="quick"]) .quick-only { display: none; }
+
+  /* ------------------------------------------------ the controls in every state */
+  .frame[data-scheme="light"] .states { color-scheme: light; }
+  .frame[data-scheme="dark"] .states { color-scheme: dark; }
+  .states {
+    max-width: 620px; padding: 4px 14px 12px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--text);
+  }
+  .states table { width: 100%; border-collapse: collapse; }
+  .states th { padding: 8px 6px; font-size: 13px; font-weight: 600; color: var(--soft); }
+  .states th[scope="row"] { border-top: 1px solid var(--line); font-weight: 400; text-align: left; }
+  .states td { padding: 7px 6px; border-top: 1px solid var(--line); text-align: center; }
+  .states tr:first-child td { border-top: 0; }
+  .states p { margin: 10px 0 6px; font-size: 13px; color: var(--soft); }
+  .states .try { display: flex; flex-wrap: wrap; align-items: center; gap: var(--control-space); }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>Project Desk: проба на външния вид</h1>
+  <fieldset>
+    <legend>Вид</legend>
+    <label class="pick" title="Като темите Light Modern и Dark Modern на VS Code"><input type="radio" name="look" value="modern"><span>Modern</span></label>
+    <label class="pick" title="Като темите Light 2026 и Dark 2026, с които VS Code 1.151.1 идва по подразбиране"><input type="radio" name="look" value="2026"><span>2026</span></label>
+  </fieldset>
+  <fieldset>
+    <legend>Тема</legend>
+    <label class="pick"><input type="radio" name="theme" value="both"><span>Двете една до друга</span></label>
+    <label class="pick"><input type="radio" name="theme" value="light"><span>Светла</span></label>
+    <label class="pick"><input type="radio" name="theme" value="dark"><span>Тъмна</span></label>
+    <label class="pick"><input type="radio" name="theme" value="system"><span>Както е Windows</span></label>
+  </fieldset>
+  <fieldset>
+    <legend>Бутони</legend>
+    <label class="pick" title="Тихият бутон пази тънка линия, без сивия фон"><input type="radio" name="forms" value="lined"><span>1: малко по-леки</span></label>
+    <label class="pick" title="Тихият бутон е само думи. Това дава controls.css, когато нищо не е избрано"><input type="radio" name="forms" value="plain"><span>2: леки</span></label>
+    <label class="pick" title="Като 2, с буквите и разстоянията на VS Code 1.151.1"><input type="radio" name="forms" value="compact"><span>3: като във VS Code</span></label>
+  </fieldset>
+  <label class="tick"><input type="checkbox" id="terminal-dark"> Терминалът остава тъмен и в светлата тема</label>
+</div>
+
+<p class="about">
+  <b>Това е измислен прозорец.</b> Нищо в него не работи: показва само цветовете и формите на бутоните. Имената на проектите, файловете и сесиите са
+  измислени. Терминалът и редакторът са нарисувани на ръка, а не са истинските. Цветните думи в терминала са потъмнени или
+  изсветлени толкова, че да се четат, както прави терминалът на VS Code. Кодът в блока на редактора е оцветен така, както ще
+  изглежда, когато редакторът започне да разпознава езиците; днес той показва такъв блок в един цвят.
+  Бутоните вземат формата си от controls.css. „Бутони“ горе сменя трите ѝ варианта; след избора остава един.
+</p>
+
+<main id="stage"></main>
+
+<template id="window">
+  <div class="window">
+    <nav class="tabs" aria-label="Отворени проекти">
+      <span>Общ преглед</span>
+      <span>Градина <span class="close">✕</span></span>
+      <span class="front">Бележник <span class="close">✕</span></span>
+      <span class="hovered">Рецепти <span class="close">✕</span></span>
+      <span class="add" title="Добави проект">+</span>
+    </nav>
+
+    <div class="places">
+      <section class="panel side" aria-label="Файлове">
+        <header><h4>Файлове</h4><button type="button" tabindex="-1" data-control="sign" aria-label="Свий „Файлове“" title="Свий „Файлове“">–</button></header>
+        <div style="padding: 0 10px 8px"><span class="field hint">Търси файл (Ctrl+P)</span></div>
+        <ul class="rows tree">
+          <li><span class="sign">▾</span>бележки</li>
+          <li class="chosen" style="--in: 1"><span class="sign"></span>План за седмицата.md<span class="soft end" title="не е записан">●</span></li>
+          <li class="hovered" style="--in: 1"><span class="sign"></span>Идеи.md</li>
+          <li style="--in: 1"><span class="sign"></span>Списък за пазар.md</li>
+          <li style="--in: 1"><span class="sign"></span>Срещи.md<span class="bad end">липсва</span></li>
+          <li><span class="sign">▸</span>снимки</li>
+          <li><span class="sign">▾</span>стари</li>
+          <li style="--in: 1"><span class="sign"></span><span class="soft">2025.md</span></li>
+          <li style="--in: 1"><span class="sign"></span><span class="soft">2024.md</span></li>
+          <li><span class="sign"></span>Започни оттук.md</li>
+          <li><span class="sign"></span>Правила.md</li>
+        </ul>
+      </section>
+
+      <div class="split"></div>
+
+      <section class="panel side" aria-label="Сесии">
+        <header><h4>Сесии <span class="badge">4</span></h4><span class="group"><button type="button" tabindex="-1" data-control="main">Нова сесия</button><button type="button" tabindex="-1" data-control="sign" aria-label="Свий „Сесии“" title="Свий „Сесии“">–</button></span></header>
+        <ul class="rows sessions">
+          <li class="chosen">
+            <span class="name">Преглед на плана</span><span class="lead">водеща</span>
+            <span class="soft detail">Claude Code · Личен</span>
+            <span class="state good">пусната</span>
+          </li>
+          <li>
+            <span class="name">Поправка на търсенето</span>
+            <span class="soft detail">Codex · Служебен</span>
+            <span class="state wait">чака решение</span>
+          </li>
+          <li class="hovered">
+            <span class="name">Превод на помощта</span>
+            <span class="soft detail">Claude Code · Служебен</span>
+            <span class="state bad">не се пусна</span>
+          </li>
+          <li>
+            <span class="name">Чернова на статия</span>
+            <span class="soft detail">Codex · Личен</span>
+            <span class="state soft">не е пусната</span>
+          </li>
+        </ul>
+        <div class="terminal">
+          <header>
+            <span class="stage">Пусната</span><span class="room"></span>
+            <span class="group"><button type="button" tabindex="-1" data-control="quiet">Стоп</button><button type="button" tabindex="-1" data-control="quiet" data-show="mouse">Спри процеса</button></span>
+          </header>
+          <div class="screen-place"><pre class="screen">PS C:\Проекти\Бележник&gt; <span data-c="bright-yellow">git</span> status --short
+ <span data-c="red">M</span> бележки/План за седмицата.md
+<span data-c="green">A</span>  бележки/Идеи.md
+<span data-c="red">??</span> снимки/
+PS C:\Проекти\Бележник&gt; <span data-c="bright-yellow">npm</span> test
+<span data-c="bright-black">&gt; бележник@1.0.0 test</span>
+ <span data-c="green">✓</span> търсене по име <span data-c="bright-black">(12 ms)</span>
+ <span data-c="green">✓</span> запис на файл <span data-c="bright-black">(8 ms)</span>
+ <span data-c="red">✗</span> преглед на Markdown <span data-c="bright-black">(31 ms)</span>
+ <span data-c="yellow">!</span> предупреждение в <span data-c="cyan">бележки/Идеи.md</span>:<span data-c="magenta">14</span>
+<b data-c="bright-red">1 неуспешен</b>, <b data-c="bright-green">2 успешни</b>, общо 3 · <span data-c="blue">виж дневника</span>
+
+<span data-c="black">черно</span> <span data-c="red">червено</span> <span data-c="green">зелено</span> <span data-c="yellow">жълто</span> <span data-c="blue">синьо</span> <span data-c="magenta">лилаво</span> <span data-c="cyan">циан</span> <span data-c="white">бяло</span>
+<b><span data-c="bright-black">черно</span> <span data-c="bright-red">червено</span> <span data-c="bright-green">зелено</span> <span data-c="bright-yellow">жълто</span> <span data-c="bright-blue">синьо</span> <span data-c="bright-magenta">лилаво</span> <span data-c="bright-cyan">циан</span> <span data-c="bright-white">бяло</span></b>
+PS C:\Проекти\Бележник&gt; echo "<span class="marked">маркиран текст</span>"<span class="cursor"> </span></pre></div>
+        </div>
+      </section>
+
+      <div class="split"></div>
+
+      <section class="panel editor-place" aria-label="Редактор">
+        <nav class="tabs small" aria-label="Отворени файлове">
+          <span class="front">План за седмицата.md <span class="dot" title="не е записан"></span></span>
+          <span>Идеи.md <span class="close">✕</span></span>
+          <span>Правила.md <span class="close">✕</span></span>
+        </nav>
+        <div class="find">
+          <span class="field focused">седмица</span>
+          <span class="group"><button type="button" tabindex="-1" data-control="quiet">следващо</button><button type="button" tabindex="-1" data-control="quiet">предишно</button><button type="button" tabindex="-1" data-control="quiet">всички</button></span>
+          <label><i></i>главни и малки</label><label><i></i>цяла дума</label>
+          <span class="field hint" style="width: 150px">Замени с</span>
+          <button type="button" tabindex="-1" data-control="quiet">замени</button>
+        </div>
+        <div class="code">
+          <div class="ln"><i>1</i><span><span class="m">#</span><span class="h"> План за <span class="found">седмица</span>та</span></span></div>
+          <div class="ln"><i>2</i><span></span></div>
+          <div class="ln"><i>3</i><span>Тази <span class="other">седмица</span> довършвам <span class="m">**</span><span class="b">градината</span><span class="m">**</span> и <span class="m">*</span><span class="i">рецептите</span><span class="m">*</span>. Има още в</span></div>
+          <div class="ln"><i>4</i><span><span class="m">[</span><span class="l">бележника</span><span class="m">](</span><span class="u">бележки/Идеи.md</span><span class="m">)</span>, а проверката се пуска с <span class="m">`</span><span class="c">npm test</span><span class="m">`</span>.</span></div>
+          <div class="ln"><i>5</i><span></span></div>
+          <div class="ln"><i>6</i><span><span class="m">##</span><span class="h"> Задачи</span></span></div>
+          <div class="ln"><i>7</i><span></span></div>
+          <div class="ln here"><i>8</i><span><span class="m">-</span> <span class="sel">поливане на доматите</span><span class="caret"></span> всяка сутрин</span></div>
+          <div class="ln"><i>9</i><span><span class="m">-</span> нова рецепта за <span class="m">~~</span><span class="x">лютеница</span><span class="m">~~</span> айвар</span></div>
+          <div class="ln"><i>10</i><span><span class="m">-</span> още <span class="same">поливане на доматите</span> в неделя</span></div>
+          <div class="ln"><i>11</i><span></span></div>
+          <div class="ln"><i>12</i><span><span class="m">&gt;</span><span class="q"> Не оставяй за утре това, което може да стане днес.</span></span></div>
+          <div class="ln"><i>13</i><span></span></div>
+          <div class="ln"><i>14</i><span><span class="m">```</span>js</span></div>
+          <div class="ln"><i>15</i><span><span class="cm">// брои готовите задачи</span></span></div>
+          <div class="ln"><i>16</i><span><span class="k">const</span> <span class="v">дни</span> <span class="o">=</span> <span class="n">7</span>, <span class="v">празно</span> <span class="o">=</span> <span class="cn">null</span>;</span></div>
+          <div class="ln"><i>17</i><span><span class="k">function</span> <span class="f">готови</span>(<span class="v">задачи</span>) {</span></div>
+          <div class="ln"><i>18</i><span>  <span class="k">const</span> <span class="v">брой</span> <span class="o">=</span> <span class="v">задачи</span>.<span class="f">filter</span>((<span class="v">з</span>) <span class="k">=&gt;</span> <span class="v">з</span>.<span class="p">готова</span>).<span class="p">length</span>;</span></div>
+          <div class="ln"><i>19</i><span>  <span class="kc">return</span> <span class="st">`Готови: </span><span class="k">${</span><span class="v">брой</span><span class="k">}</span><span class="st"> от </span><span class="k">${</span><span class="v">дни</span><span class="k">}</span><span class="e">\n</span><span class="st">`</span>;</span></div>
+          <div class="ln"><i>20</i><span>}</span></div>
+          <div class="ln"><i>21</i><span><span class="m">```</span></span></div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="status">
+      <span class="grow">C:\Проекти\Бележник</span>
+      <span>„План за седмицата.md“: не е записан</span>
+      <span>Claude · Личен</span>
+      <span class="hovered">Процеси</span>
+      <span>Терминал</span>
+    </footer>
+
+    <div class="veil closing-only"></div>
+    <div class="float question closing-only" role="alertdialog" aria-label="Въпросът при затваряне">
+      <h5>Да се затвори ли Project Desk?</h5>
+      <p>1 файл не е записан:</p>
+      <ul><li>бележки/План за седмицата.md в „Бележник“</li></ul>
+      <p>Пуснати са 2 програми:</p>
+      <ul><li>Преглед на плана в „Бележник“</li><li>Подреждане на снимките в „Градина“</li></ul>
+      <p><b>Скрий в ъгъла:</b> всичко продължава и незаписаният текст остава. Иконата е долу вдясно, при часовника.</p>
+      <p><b>Спри програмите:</b> те спират веднага, заедно с всичко, което са пуснали.</p>
+      <p><b>Без запис:</b> написаното след последния запис се губи.</p>
+      <p class="bad">Файлът „Срещи.md“ не можа да се запише.</p>
+      <div class="actions">
+        <button type="button" tabindex="-1" data-control="main" data-show="keyboard">Остани</button>
+        <button type="button" tabindex="-1" data-control="quiet">Скрий в ъгъла</button>
+        <button type="button" tabindex="-1" data-control="quiet" data-show="mouse">Запиши, спри програмите и затвори</button>
+        <button type="button" tabindex="-1" data-control="quiet" data-tone="danger">Спри програмите и затвори без запис</button>
+      </div>
+    </div>
+
+    <div class="veil quick-only"></div>
+    <div class="float quick quick-only" role="dialog" aria-label="Бърз избор">
+      <span class="field focused">гра</span>
+      <ul class="rows">
+        <li class="focus"><span>Градина</span><span class="soft">C:\Проекти\Градина</span><span class="soft kind">проект</span></li>
+        <li><span>Подреждане на снимките</span><span class="soft">в „Градина“ · Codex · Личен</span><span class="good kind">пусната</span></li>
+        <li class="hovered"><span>Програма за пролетта</span><span class="soft">в „Градина“ · Claude Code · Личен</span><span class="wait kind">чака решение</span></li>
+        <li><span>Графика на поливането</span><span class="soft">в „Градина“ · Claude Code · Служебен</span><span class="soft kind">не е пусната</span></li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<script>
+  // What is shown, from the address or from the switches.
+  const asked = new URLSearchParams(location.search);
+  const shown = {
+    look: asked.get("look") === "2026" ? "2026" : "modern",
+    theme: ["light", "dark", "system"].includes(asked.get("theme")) ? asked.get("theme") : "both",
+    terminalDark: asked.get("terminal") === "dark",
+    forms: ["lined", "compact"].includes(asked.get("forms")) ? asked.get("forms") : "plain",
+  };
+  const stage = document.getElementById("stage");
+  const made = document.getElementById("window");
+  const WIDTH = 1240;
+  const SCENES = [
+    ["work", "1. Прозорецът по време на работа"],
+    ["closing", "2. Въпросът при затваряне"],
+    ["quick", "3. Бързият избор на проект или сесия (Ctrl+K)"],
+  ];
+  // The three kinds of control and the tone of danger, in every state, as controls.css draws them.
+  // `data-show` draws a state where there is no mouse; the last line has buttons that work.
+  const KINDS = [
+    ["Главен", 'data-control="main"', "Запази"],
+    ["Тих", 'data-control="quiet"', "Отказ"],
+    ["Само знак", 'data-control="sign" aria-label="Още" title="Още"', "⋯"],
+    ["Опасен", 'data-control="quiet" data-tone="danger"', "Махни"],
+  ];
+  const STATES = [
+    ["В покой", ""],
+    ["Под мишката", 'data-show="mouse"'],
+    ["Натиснат", 'data-show="pressed"'],
+    ["Избран", 'aria-pressed="true"'],
+    ["Изключен", "disabled"],
+    ["С клавиатурата", 'data-show="keyboard"'],
+  ];
+  function states() {
+    const part = document.createElement("div");
+    part.className = "scene";
+    part.dataset.scene = "controls";
+    const cell = ([kind, what, words], [state, how]) =>
+      kind === "Опасен" && state === "Избран" ? "<td>няма</td>" : `<td><button type="button" tabindex="-1" ${what} ${how}>${words}</button></td>`;
+    part.innerHTML = `<h3>4. Бутоните във всяко състояние</h3>
+      <div class="states">
+        <table>
+          <tr><td></td>${KINDS.map(([kind]) => `<th scope="col">${kind}</th>`).join("")}</tr>
+          ${STATES.map((state) => `<tr><th scope="row">${state[0]}</th>${KINDS.map((kind) => cell(kind, state)).join("")}</tr>`).join("")}
+        </table>
+        <p>Тези четири работят: мини с мишката, натисни, обходи с Tab. Знаците от signs/ са на своята пробна страница.</p>
+        <div class="try">${KINDS.map(([, what, words]) => `<button type="button" ${what}>${words}</button>`).join("")}</div>
+      </div>`;
+    return part;
+  }
+
+  const FRAMES = {
+    both: [["light", "Светла тема"], ["dark", "Тъмна тема"]],
+    light: [["light", "Светла тема"]],
+    dark: [["dark", "Тъмна тема"]],
+    system: [["", "Както е настроен Windows"]],
+  };
+
+  function draw() {
+    // One of the two files of colours is on; the other is off.
+    document.getElementById("set-modern").disabled = shown.look !== "modern";
+    document.getElementById("set-2026").disabled = shown.look !== "2026";
+    // The three ways to choose, as the program will do it: one attribute on <html>.
+    if (shown.theme === "light" || shown.theme === "dark") document.documentElement.dataset.theme = shown.theme;
+    else delete document.documentElement.dataset.theme;
+    // The variant of the controls, one attribute too. "plain" is what controls.css gives with none.
+    if (shown.forms === "plain") delete document.documentElement.dataset.forms;
+    else document.documentElement.dataset.forms = shown.forms;
+
+    stage.className = (shown.theme === "both" ? "both" : "") + (shown.terminalDark ? " term-dark" : "");
+    stage.replaceChildren(
+      ...FRAMES[shown.theme].map(([scheme, title]) => {
+        const frame = document.createElement("section");
+        frame.className = "frame";
+        if (scheme) frame.dataset.scheme = scheme;
+        frame.append(Object.assign(document.createElement("h2"), { textContent: title }));
+        for (const [scene, words] of SCENES) {
+          const part = document.createElement("div");
+          part.className = "scene";
+          part.dataset.scene = scene;
+          part.append(Object.assign(document.createElement("h3"), { textContent: words }), made.content.cloneNode(true));
+          if (scene !== "work") part.querySelector(".window").classList.add("short");
+          frame.append(part);
+        }
+        frame.append(states());
+        return frame;
+      }),
+    );
+    for (const input of document.querySelectorAll(".top input[type=radio]")) input.checked = shown[input.name] === input.value;
+    document.getElementById("terminal-dark").checked = shown.terminalDark;
+    fit();
+    readable();
+    // For whoever takes a picture of the whole page: how tall it is.
+    document.documentElement.dataset.height = document.documentElement.scrollHeight;
+  }
+
+  // A window is 1240 wide. Where there is less room it is made smaller, whole.
+  function fit() {
+    for (const one of stage.querySelectorAll(".window")) {
+      one.style.zoom = 1;
+      one.style.zoom = Math.min(1, one.parentElement.clientWidth / WIDTH);
+    }
+  }
+
+  // The coloured words of the terminal, held at 4.5 to 1 against its ground. The real terminal
+  // leaves this to xterm.js (minimumContrastRatio); here it is done in small steps of a tenth,
+  // so a shade may differ a little from what xterm.js picks.
+  const LIMIT = 4.5;
+  const numbers = (colour) => colour.match(/[\d.]+/g).slice(0, 3).map(Number);
+  const light = (c) => {
+    const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  function towards(text, ground, darker) {
+    let c = text;
+    for (let i = 0; i < 60 && ratio(c, ground) < LIMIT; i++) {
+      c = c.map((v) => (darker ? v - Math.ceil(v * 0.1) : v + Math.ceil((255 - v) * 0.1)));
+    }
+    return c;
+  }
+  function readable() {
+    for (const place of stage.querySelectorAll(".screen-place")) {
+      const ground = numbers(getComputedStyle(place).backgroundColor);
+      for (const word of place.querySelectorAll("[data-c]")) {
+        word.style.color = "";
+        const text = numbers(getComputedStyle(word).color);
+        if (ratio(text, ground) >= LIMIT) continue;
+        const first = towards(text, ground, light(text) < light(ground));
+        const best = ratio(first, ground) >= LIMIT ? first : towards(text, ground, light(text) >= light(ground));
+        word.style.color = `rgb(${best.join(" ")})`;
+      }
+    }
+  }
+
+  for (const input of document.querySelectorAll(".top input[type=radio]")) {
+    input.addEventListener("change", () => {
+      shown[input.name] = input.value;
+      draw();
+    });
+  }
+  document.getElementById("terminal-dark").addEventListener("change", (e) => {
+    shown.terminalDark = e.target.checked;
+    draw();
+  });
+  addEventListener("resize", fit);
+  // Windows may change its mode while the page is open.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readable);
+  draw();
+</script>
+</body>
+</html>

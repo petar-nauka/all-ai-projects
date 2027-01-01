@@ -1,0 +1,183 @@
+/*
+  Project Desk: the named colours, light and dark. The look „Пулт“, variant F of the look for 2027.
+
+  A control room: the state of a session is the loudest thing in the window. The main button
+  is the colour of the words. The terminal has the same dark values in both themes.
+
+  This file is the one place where the values are written: README.md beside this file. The first
+  block holds the 106 names of colours-modern.css; what is more than them stands after it.
+  Light and dark are chosen as there, with the attribute "data-theme" on the <html> element.
+
+  as in "2026": the drawn look has no value of its own and keeps the one of colours-2026.css.
+
+  The look as it was drawn: work/2026-12-29-look-2027/agent/f/values.md and page.html.
+*/
+
+:root {
+  color-scheme: light dark;
+
+  /* The ground, the words, the lines, the marks. */
+  --page: light-dark(#ECEEF1, #0A0C0E);
+  --card: light-dark(#FFFFFF, #0D1012);
+  --line: light-dark(#D3D8DE, #20262C);
+  --text: light-dark(#12161A, #D8DDE2);
+  --soft: light-dark(#535E69, #8E99A4);
+  --accent: light-dark(#000000, #FFFFFF);
+  --on-accent: light-dark(#FFFFFF, #0A0C0E);
+  --bar: light-dark(#ECEEF1, #0A0C0E);
+  --on-bar: light-dark(#12161A, #D8DDE2);
+  --on-bar-soft: light-dark(#535E69, #8E99A4);
+  --bar-mark: light-dark(#12161A, #FFFFFF);
+  --chosen: light-dark(#E0E4E9, #1A2026);
+  --good: light-dark(#0A7040, #3DD68C);
+  --bad: light-dark(#BE2229, #FF6B6B);
+
+  /* Marks. */
+  --wait: light-dark(#855000, #FFB224);
+
+  /* The bar of the tabs. With `--bar`, `--on-bar`, `--on-bar-soft` and `--bar-mark` above. */
+  --tab: light-dark(#ECEEF1, #0A0C0E);
+  --tab-front: light-dark(#FFFFFF, #151A1F);
+  --tab-hover: light-dark(#E2E5E9, #12161A);
+  --tab-line: light-dark(#D3D8DE, #20262C);
+  --bar-line: light-dark(#D3D8DE, #20262C);
+
+  /* The side: the tree of files and the list of sessions. */
+  --side: light-dark(#F4F5F7, #0D1012);
+  --on-side: light-dark(#12161A, #D8DDE2);
+  --side-line: light-dark(#D3D8DE, #20262C);
+
+  /* Rows. With `--chosen` above. On a row with `--chosen-focus` every text takes `--on-chosen-focus`. */
+  --hover: light-dark(#0000000F, #FFFFFF12);
+  --on-chosen: light-dark(#000000, #FFFFFF);
+  --chosen-focus: light-dark(#00000024, #FFFFFF26);
+  --on-chosen-focus: light-dark(#000000, #FFFFFF);
+
+  /* The bar at the bottom. */
+  --status: light-dark(#ECEEF1, #0A0C0E);
+  --on-status: light-dark(#535E69, #8E99A4);
+  --status-line: light-dark(#D3D8DE, #20262C);
+  --status-hover: light-dark(#DDE1E6, #1A2026);
+  --on-status-hover: light-dark(#000000, #FFFFFF); /* as in "2026" */
+
+  /* Focus and shadow. */
+  --focus: light-dark(#000000, #FFFFFF);
+  --shadow: light-dark(#0000003D, #000000B3);
+
+  /* Buttons. */
+  --button: light-dark(#12161A, #E8ECF0);
+  --on-button: light-dark(#FFFFFF, #0A0C0E);
+  --button-hover: light-dark(#2B3239, #FFFFFF);
+  --button-line: light-dark(#12161A, #E8ECF0);
+  --button-quiet: light-dark(#E4E7EB, #1A1F24);
+  --on-button-quiet: light-dark(#12161A, #D8DDE2);
+  --button-quiet-line: light-dark(#B7BEC6, #2F373F);
+  --button-quiet-hover: light-dark(#DADEE3, #20262C);
+
+  /* Fields. */
+  --field: light-dark(#FFFFFF, #0A0C0E);
+  --on-field: light-dark(#12161A, #D8DDE2);
+  --field-line: light-dark(#8D96A0, #5A6570);
+  --field-hint: light-dark(#5C6772, #84909B);
+
+  /* What floats: the question at closing, the quick choice, a menu. */
+  --float: light-dark(#FFFFFF, #14181C);
+  --float-line: light-dark(#B7BEC6, #2F373F);
+
+  /* A count beside a name. */
+  --badge: light-dark(#12161A, #E8ECF0);
+  --on-badge: light-dark(#FFFFFF, #0A0C0E);
+
+  /* The editor. */
+  --editor: light-dark(#FFFFFF, #0D1012);
+  --on-editor: light-dark(#12161A, #D2D7DC);
+  --editor-number: light-dark(#66717C, #7B8691);
+  --editor-number-here: light-dark(#12161A, #FFFFFF);
+  --editor-caret: light-dark(#12161A, #FFFFFF);
+  --editor-marked: light-dark(#0069CC40, #276782BC); /* as in "2026" */
+  --editor-marked-idle: light-dark(#0069CC1A, #27678260); /* as in "2026" */
+  --editor-marked-same: light-dark(#0069CC15, #27678260); /* as in "2026" */
+  --editor-line-here: light-dark(#0000000A, #FFFFFF0D);
+  --editor-found: light-dark(#0069CC40, #27678290); /* as in "2026" */
+  --editor-found-other: light-dark(#0069CC1A, #27678280); /* as in "2026" */
+
+  /* The parts of code in the editor. */
+  --code-comment: light-dark(#636D78, #8B949E);
+  --code-keyword: light-dark(#CF222E, #FF7B72); /* as in "2026" */
+  --code-control: light-dark(#AF00DB, #C586C0); /* as in "2026" */
+  --code-string: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-number: light-dark(#06714A, #B5CEA8);
+  --code-constant: light-dark(#0000FF, #569CD6); /* as in "2026" */
+  --code-function: light-dark(#8250DF, #D2A8FF); /* as in "2026" */
+  --code-type: light-dark(#1C6C84, #4EC9B0);
+  --code-variable: light-dark(#953800, #FFA657); /* as in "2026" */
+  --code-property: light-dark(#001080, #9CDCFE); /* as in "2026" */
+  --code-tag: light-dark(#116329, #7EE787); /* as in "2026" */
+  --code-attribute: light-dark(#E50000, #9CDCFE); /* as in "2026" */
+  --code-regexp: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --code-escape: light-dark(#EE0000, #D7BA7D); /* as in "2026" */
+  --code-operator: light-dark(#000000, #D4D4D4); /* as in "2026" */
+  --code-invalid: light-dark(#CD3131, #F44747); /* as in "2026" */
+
+  /* The parts of Markdown in the editor. */
+  --md-heading: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-strong: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-emphasis: light-dark(#1F2328, #C9D1D9); /* as in "2026" */
+  --md-code: light-dark(#0550AE, #79C0FF); /* as in "2026" */
+  --md-link: light-dark(#0A3069, #A5D6FF); /* as in "2026" */
+  --md-mark: light-dark(#953800, #FFA657); /* as in "2026" */
+  --md-quote: light-dark(#116329, #7EE787); /* as in "2026" */
+
+  /* The terminal. Given to xterm.js by terminal.js. */
+  --term-page: light-dark(#07090A, #07090A);
+  --term-text: light-dark(#D0D5DA, #D0D5DA);
+  --term-cursor: light-dark(#FFFFFF, #FFFFFF);
+  --term-on-cursor: light-dark(#07090A, #07090A);
+  --term-marked: light-dark(#4DB8FF40, #4DB8FF40);
+  --term-marked-idle: light-dark(#2A3138, #2A3138);
+  --term-black: light-dark(#000000, #000000); /* as in "2026" */
+  --term-red: light-dark(#FF6B6B, #FF6B6B);
+  --term-green: light-dark(#3DD68C, #3DD68C);
+  --term-yellow: light-dark(#FFC53D, #FFC53D);
+  --term-blue: light-dark(#4D9EFF, #4D9EFF);
+  --term-magenta: light-dark(#D38CFF, #D38CFF);
+  --term-cyan: light-dark(#4DB8FF, #4DB8FF);
+  --term-white: light-dark(#D0D5DA, #D0D5DA);
+  --term-bright-black: light-dark(#8A95A0, #8A95A0);
+  --term-bright-red: light-dark(#FF8F8F, #FF8F8F);
+  --term-bright-green: light-dark(#6EE7B0, #6EE7B0);
+  --term-bright-yellow: light-dark(#FFD76A, #FFD76A);
+  --term-bright-blue: light-dark(#7DB8FF, #7DB8FF);
+  --term-bright-magenta: light-dark(#E0B0FF, #E0B0FF);
+  --term-bright-cyan: light-dark(#8AD3FF, #8AD3FF);
+  --term-bright-white: light-dark(#FFFFFF, #FFFFFF);
+}
+
+/* More than the 106 names. */
+:root {
+  --work: light-dark(#005FB3, #4DB8FF); /* the sign and the word „работи“ */
+  --work-fill: light-dark(#0A6CCB, #4DB8FF); /* a lamp or a bar of that state: works */
+  --on-work-fill: light-dark(#FFFFFF, #0A0C0E); /* words on it */
+  --wait-fill: light-dark(#FFB224, #FFB224); /* waits for you: the same amber in both themes */
+  --on-wait-fill: light-dark(#1A1200, #0A0C0E); /* words on it */
+  --good-fill: light-dark(#0C7A47, #3DD68C); /* ended well */
+  --on-good-fill: light-dark(#FFFFFF, #0A0C0E); /* words on it */
+  --bad-fill: light-dark(#C1232B, #FF6B6B); /* failed */
+  --on-bad-fill: light-dark(#FFFFFF, #0A0C0E); /* words on it */
+  --work-tint: light-dark(#E8F1F8, #152631); /* the pale ground of a strip of that state: works */
+  --wait-tint: light-dark(#F4EFE8, #2C2514); /* waits for you */
+  --good-tint: light-dark(#E9F2EE, #132A22); /* ended well */
+  --bad-tint: light-dark(#F9EBEC, #2C1C1E); /* failed */
+  --line-strong: light-dark(#B7BEC6, #2F373F); /* a line that must be seen: around a quiet button, under the top row */
+  --strong: light-dark(#000000, #FFFFFF); /* a name in front, a heading */
+  --raised: light-dark(#FFFFFF, #151A1F); /* a session that is shown: the same as --tab-front */
+  --code-ground: light-dark(#F4F5F7, #07090A); /* the ground of a block of code in a conversation */
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

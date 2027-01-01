@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The page of the trial window reads the changes of the folder that the program opened.",
+  "windows": ["main"],
+  "permissions": ["desk-changes:default", "allow-choose-folder", "allow-made-up"]
+}

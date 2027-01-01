@@ -1,0 +1,12 @@
+/*
+  Project Desk: the page „Клавиши“ in the look „Пулт“ (F). The values are those that the window has
+  for its own notes and boxes in forms-console.css. What each name is: README.md beside this file.
+*/
+
+:root {
+  --f-keys-note: 2px;
+  --f-keys-field: 2px;
+  --f-keys-key: 2px;
+  --f-keys-box: 2px;
+  --f-keys-shadow: 0 12px 32px var(--shadow);
+}

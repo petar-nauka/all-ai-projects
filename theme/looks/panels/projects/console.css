@@ -1,0 +1,52 @@
+/*
+  Project Desk: the list of projects in the look „Пулт“ (F): low straight rows, the names of the
+  parts in capitals of the fixed font. What each name is: README.md beside this file. The drawing:
+  work/2026-12-29-look-2027/agent/f/.
+*/
+
+:root {
+  --f-projects-scroll: color-mix(in srgb, var(--soft) 75%, transparent) transparent;
+  --f-projects-line: 18px;
+
+  /* The field: no box, a line under the whole row. */
+  --f-projects-head: 0 4px 0 0;
+  --f-projects-head-line: 1px solid var(--line);
+  --f-projects-field: 31px;
+  --f-projects-field-pad: 0 8px 0 32px;
+  --f-projects-field-line: 0 none;
+  --f-projects-field-corner: 0;
+  --f-projects-field-ground: none;
+  --f-projects-glass: flex;
+  --f-projects-glass-space: 10px;
+
+  /* The name of a part, with how many stand in it. */
+  --f-projects-title: 14px 12px 6px;
+  --f-projects-title-family: "Cascadia Mono", Consolas, monospace;
+  --f-projects-title-letters: 10.5px;
+  --f-projects-title-case: uppercase;
+  --f-projects-title-space: 0.08em;
+  --f-projects-title-many: block;
+  --f-projects-title-gap: 0.6em;
+  --f-projects-title-many-before: "· ";
+
+  /* A project. */
+  --f-projects-row: 26px;
+  --f-projects-row-pad: 0 12px;
+  --f-projects-row-letters: 12px;
+  --f-projects-row-inner: 26px;
+  --f-projects-row-gap: 8px;
+  --f-projects-bar-place: 0 auto 0 0;
+  --f-projects-bar-width: 2px;
+  --f-projects-bar-corner: 0;
+  --f-projects-bar-ink: var(--bar-mark);
+  --f-projects-sessions: block;
+  --f-projects-count-family: "Cascadia Mono", Consolas, monospace;
+  --f-projects-count-letters: 12px;
+  --f-projects-count-width: 12px;
+  --f-projects-count-side: end;
+
+  /* A group. */
+  --f-projects-group-pad: 0 12px 0 8px;
+  --f-projects-group-ink: var(--soft);
+  --f-projects-group-numbers: 0;
+}
