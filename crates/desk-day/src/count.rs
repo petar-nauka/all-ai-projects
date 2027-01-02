@@ -77,6 +77,10 @@ pub struct Counted {
     pub sessions: Vec<Session>,
     /// By project, the time in which at least one of its sessions worked.
     pub projects: BTreeMap<i64, Time>,
+    /// How long exactly these sessions worked side by side. From it comes the time of any other whole,
+    /// such as an account, in which two at once count once.
+    #[serde(skip)]
+    pub together: BTreeMap<Vec<i64>, Time>,
     /// There is a line that cannot be read. The others are counted.
     pub damaged: bool,
 }
@@ -188,6 +192,7 @@ impl Sums {
             return;
         }
         let mut worked = BTreeSet::new();
+        let mut together = vec![];
         for (number, stands) in &self.now {
             let Some(session) = self.sessions.get_mut(number) else { continue };
             if lasts(stands.is) {
@@ -197,6 +202,7 @@ impl Sums {
                 Is::Works => {
                     session.works += long;
                     worked.insert(session.project);
+                    together.push(*number);
                 }
                 Is::Waits => session.waits += long,
                 _ => {}
@@ -204,6 +210,9 @@ impl Sums {
         }
         for project in worked {
             *self.done.projects.entry(project).or_default() += long;
+        }
+        if !together.is_empty() {
+            *self.done.together.entry(together).or_default() += long;
         }
     }
 

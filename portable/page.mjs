@@ -1,8 +1,9 @@
 // „Прочети ме“ and “Read me” for the folder that is carried and for the installed program, from
 // README-BG.txt and README-EN.txt. The two say the same, line by line: page.test.mjs. What only one of them says stands there between two lines, `[[в папка]]` or `[[инсталирана]]`
-// and `[[край]]`. The rest is the same in both.
+// and `[[край]]`. The rest is the same in both. In the place of `{{questions}}` come those of „Помощ“.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { asText, questionsFrom } from "./help.ts";
 
 /** The name that the user sees, and where it comes from. */
 export const PAGES = { "Прочети ме.txt": "README-BG.txt", "Read me.txt": "README-EN.txt" };
@@ -58,8 +59,12 @@ export function builtAt(program) {
   return `${two(at.getDate())}.${two(at.getMonth() + 1)}.${at.getFullYear()}, ${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
+/** The questions of „Помощ“ for one of the pages: its middle part. */
+export const questionsFor = (source) =>
+  asText(questionsFrom(readFileSync(join(import.meta.dirname, source.replace("README", "help").replace(/BG|EN/, (two) => two.toLowerCase())), "utf8").replaceAll("{{name}}", NAME)));
+
 /** The bytes of one of the pages for this program, with the mark that tells every Notepad how the letters are written. */
 export function pageFor(program, kind, source) {
-  const facts = { ...CALLED, version: numberIn(readFileSync(program)), built: builtAt(program) };
+  const facts = { ...CALLED, version: numberIn(readFileSync(program)), built: builtAt(program), questions: questionsFor(source) };
   return `\ufeff${pageFrom(readFileSync(join(import.meta.dirname, source), "utf8"), kind, facts).replaceAll("\n", "\r\n")}`;
 }

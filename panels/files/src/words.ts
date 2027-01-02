@@ -57,11 +57,15 @@ export const W = inBoth(
     unexpected: (error: string) => `Неочаквана грешка: ${error}`,
     windowsSays: (detail: string) => `Windows отговори с грешка: ${detail}`,
     windowsFailed: "Windows отговори с грешка.",
+    /** A portion of a list never came. */
+    notWhole: "Част от отговора не пристигна и списъкът може да не е пълен. Опитай отново.",
     bytes: (n: number) => `${n} байта`,
 
     tree: {
       reading: "Чете се…",
       empty: "Празна папка",
+      /** One row, in a tree that may be narrow. */
+      notWhole: "Може да не е всичко. Прочети отново.",
       menu: "Файлове",
       list: "Файлове и папки",
       link: "връзка",
@@ -168,6 +172,7 @@ export const W = inBoth(
       in: (folder: string) => `в ${folder}`,
       nobody: "Няма сесия, на която да се даде. Пусни сесия и опитай пак.",
       unsaved: "Файлът има незаписани промени. Сесията чете файла от диска и няма да ги види.",
+      keys: "Такъв файл обикновено пази ключове. Ако сесията го прочете, вижда го и фирмата на модела.",
       refused: (session: string, why: string) => `Не е даден на „${session}“: ${why}`,
       giving: "Дава се…",
       give: "Дай",
@@ -187,6 +192,7 @@ export const W = inBoth(
       title: "Изпрати откъса",
       nobody: "Няма сесия, на която да се изпрати. Пусни сесия и опитай пак.",
       unsaved: "Файлът има незаписани промени. Сесията чете файла от диска и няма да ги види. Ще получи само текста по-долу.",
+      keys: (files: string) => `Такъв файл обикновено пази ключове: ${files}. Погледни текста по-долу, преди да го дадеш: вижда го и фирмата на модела.`,
       dropped: (n: number) => `Скрити управляващи знаци, махнати от откъса: ${n}. В терминал те биха действали като команди.`,
       noProgram: "Не се знае коя програма ще получи текста. Отбелязано е това, което Claude Code или Codex може да приеме като свое.",
       linesFrom: "Редовете се броят от началото на текста по-долу.",
@@ -427,7 +433,7 @@ export const W = inBoth(
   },
   {
     problems: {
-      unknownRoot: "The folder is no longer open in the program.",
+      unknownRoot: "The folder is no longer open in the app.",
       outsideRoot: "The path leads out of the open folder.",
       badName: "Windows does not accept such a name.",
       notFound: "The file or the folder is no longer there.",
@@ -458,11 +464,13 @@ export const W = inBoth(
     unexpected: (error) => `Unexpected error: ${error}`,
     windowsSays: (detail) => `Windows answered with an error: ${detail}`,
     windowsFailed: "Windows answered with an error.",
+    notWhole: "Part of the answer did not arrive, so the list may not be complete. Try again.",
     bytes: (n) => some(n, "byte", "bytes"),
 
     tree: {
       reading: "Reading…",
       empty: "Empty folder",
+      notWhole: "May be incomplete. Read again.",
       menu: "Files",
       list: "Files and folders",
       link: "link",
@@ -562,6 +570,7 @@ export const W = inBoth(
       in: (folder) => `in ${folder}`,
       nobody: "There is no session to give it to. Start a session and try again.",
       unsaved: "The file has unsaved changes. The session reads the file from the disk and will not see them.",
+      keys: "Such a file usually holds keys. If the session reads it, the company of the model sees it too.",
       refused: (session, why) => `It was not given to “${session}”: ${why}`,
       giving: "Giving…",
       give: "Give",
@@ -578,6 +587,7 @@ export const W = inBoth(
       title: "Send the excerpt",
       nobody: "There is no session to send it to. Start a session and try again.",
       unsaved: "The file has unsaved changes. The session reads the file from the disk and will not see them. It will get only the text below.",
+      keys: (files) => `Such a file usually holds keys: ${files}. Look at the text below before you give it: the company of the model sees it too.`,
       dropped: (n) => `Hidden control characters removed from the excerpt: ${n}. In a terminal they would act as commands.`,
       noProgram: "It is not known which program will get the text. What Claude Code or Codex may take as more than plain words is marked.",
       linesFrom: "The lines are counted from the beginning of the text below.",
@@ -645,7 +655,7 @@ export const W = inBoth(
       previewOf: { page: "How the page looks", drawing: "How the picture looks", none: "How the text will look" },
       damaged: (n) =>
         `${n === 1 ? "One draft is damaged and its text could not be restored." : `${n} drafts are damaged and their text could not be restored.`} The files in the folder have not been touched.`,
-      unreadable: (n) => `${n === 1 ? "One draft could not be read now." : `${n} drafts could not be read now.`} The program will try again the next time the project is opened.`,
+      unreadable: (n) => `${n === 1 ? "One draft could not be read now." : `${n} drafts could not be read now.`} The app will try again the next time the project is opened.`,
       noDrafts: "Drafts of the unsaved text are not kept.",
       draftsFailed: "The drafts from last time could not be read.",
       understood: "OK",

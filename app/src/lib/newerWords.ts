@@ -4,7 +4,12 @@ import { inBoth, NAME } from "../../../words/both.ts";
 export const N = inBoth(
   {
     ask: "Да проверявам ли за нова версия?",
-    about: `Веднъж на ден ${NAME} пита GitHub коя е последната версия, а ако не получи отговор, който разбира, пита пак след четири часа. За теб и за проектите ти не се изпраща нищо, но GitHub вижда интернет адреса ти и че питаш за тази програма. Нищо не се сваля само.`,
+    about: `Веднъж на ден ${NAME} пита GitHub коя е последната версия, а ако не получи отговор, който разбира, пита пак след четири часа. По същото време пита npm коя е най-новата версия на OpenCode. За теб и за проектите ти не се изпраща нищо, но GitHub и npm виждат интернет адреса ти, GitHub и че питаш за тази програма, а npm, че питаш за OpenCode. Нищо не се сваля само.`,
+    askNpm: "Да питам ли и npm за OpenCode?",
+    aboutNpm: "Вече си разрешил проверката за нова версия при GitHub. По същото време може да се пита и npm коя е най-новата версия на OpenCode. npm вижда интернет адреса ти и че питаш за OpenCode, и нищо друго.",
+    yesNpm: "Да, питай и npm",
+    letsNpm: "Питай и npm за най-новия OpenCode",
+    opencode: (version: string) => `OpenCode: има ${version}, още не е изпитана тук.`,
     yes: "Да, проверявай",
     no: "Не",
     later: "Можеш да го смениш в „Диагностика“.",
@@ -28,7 +33,12 @@ export const N = inBoth(
   },
   {
     ask: "Shall I check for a new version?",
-    about: `Once a day the app asks GitHub which version is the latest, and again after four hours if it got no answer that it understands. Nothing about you or your projects is sent, but GitHub sees your internet address and that you are asking about this program. Nothing is downloaded automatically.`,
+    about: `Once a day the app asks GitHub which version is the latest, and again after four hours if it got no answer that it understands. At the same time it asks npm which version of OpenCode is the newest. Nothing about you or your projects is sent, but GitHub and npm see your internet address: GitHub also that you are asking about this program, and npm that you are asking about OpenCode. Nothing is downloaded automatically.`,
+    askNpm: "Shall I ask npm about OpenCode too?",
+    aboutNpm: "You have already allowed the check for a new version at GitHub. At the same time npm can be asked which version of OpenCode is the newest. npm sees your internet address and that you are asking about OpenCode, and nothing else.",
+    yesNpm: "Yes, ask npm too",
+    letsNpm: "Also ask npm for the newest OpenCode",
+    opencode: (version: string) => `OpenCode: there is ${version}, not tried here yet.`,
     yes: "Yes, check",
     no: "No",
     later: "You can change this in “Diagnostics”.",

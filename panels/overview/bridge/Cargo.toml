@@ -20,6 +20,7 @@ desk-overview = { path = "../../../crates/desk-overview" }
 desk-tasks = { path = "../../../crates/desk-tasks" }
 desk-words = { path = "../../../crates/desk-words" }
 serde = { version = "1", features = ["derive"] }
+serde_json = "1"
 tauri = { version = "2.13", default-features = false }
 # The same version that Tauri itself uses.
 windows = { version = "0.62", features = [
@@ -28,6 +29,3 @@ windows = { version = "0.62", features = [
     "Foundation_Collections",
     "UI_Notifications",
 ] }
-
-[dev-dependencies]
-serde_json = "1"

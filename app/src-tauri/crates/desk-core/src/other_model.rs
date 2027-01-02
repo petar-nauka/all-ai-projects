@@ -29,16 +29,49 @@ pub struct Model {
 pub struct Service {
     pub id: &'static str,
     pub name: &'static str,
+    /// The name of its place in „Други модели“: `desk-models`. Nothing for one that the user wrote.
+    pub place: Option<&'static str>,
     /// The program inside which it answers.
     pub client: Client,
+    /// For Claude Code alone. OpenCode asks the relay, which has the address from the place.
     #[serde(skip)]
     address: &'static str,
-    pub keys_page: &'static str,
-    pub money_page: &'static str,
-    /// The first is the one to begin with. Another can be written by its name.
+    pub keys_page: Option<&'static str>,
+    pub money_page: Option<&'static str>,
+    /// Those whose price and length stand here. The first is the one to begin with. Which there are, the
+    /// place says itself.
     pub models: &'static [Model],
     /// When the prices were read.
     pub read_on: &'static str,
+}
+
+const OLLAMA_KEYS: Option<&str> = Some("https://ollama.com/settings/keys");
+const OLLAMA_MONEY: Option<&str> = Some("https://ollama.com/settings");
+/// Ollama on this computer: no key, and nothing is paid.
+const HERE: &str = "opencode-ollama-here";
+/// A platform that the user wrote. In an account it has its number and its address after it:
+/// `opencode-other-3 https://api.example.com/v1`. So an account is of one address for ever, and the key
+/// that was given for it goes to no other.
+const WRITTEN: &str = "opencode-other";
+
+/// A platform that is ready. How it is asked is in `desk-models`, under the same name.
+const fn platform(
+    id: &'static str,
+    place: &'static str,
+    name: &'static str,
+    keys_page: &'static str,
+) -> Service {
+    Service {
+        id,
+        name,
+        place: Some(place),
+        client: Client::OpenCode,
+        address: "",
+        keys_page: Some(keys_page),
+        money_page: None,
+        models: &[],
+        read_on: "",
+    }
 }
 
 /// The address: https://docs.ollama.com/integrations/claude-code, "Connect directly to Ollama's
@@ -47,10 +80,11 @@ pub const SERVICES: &[Service] = &[
     Service {
         id: "ollama",
         name: "Ollama",
+        place: Some("ollama-cloud"),
         client: Client::ClaudeCode,
         address: "https://ollama.com",
-        keys_page: "https://ollama.com/settings/keys",
-        money_page: "https://ollama.com/settings/billing",
+        keys_page: OLLAMA_KEYS,
+        money_page: OLLAMA_MONEY,
         models: &[
             Model {
                 name: "glm-5.3-flash",
@@ -80,10 +114,11 @@ pub const SERVICES: &[Service] = &[
     Service {
         id: "opencode-ollama",
         name: "Ollama",
+        place: Some("ollama-cloud"),
         client: Client::OpenCode,
-        address: "https://ollama.com",
-        keys_page: "https://ollama.com/settings/keys",
-        money_page: "https://ollama.com/settings/billing",
+        address: "",
+        keys_page: OLLAMA_KEYS,
+        money_page: OLLAMA_MONEY,
         models: &[
             Model {
                 name: "glm-5.3-flash",
@@ -137,10 +172,82 @@ pub const SERVICES: &[Service] = &[
         ],
         read_on: "2026-12-31",
     },
+    Service {
+        id: HERE,
+        name: "Ollama",
+        place: Some("ollama-here"),
+        client: Client::OpenCode,
+        address: "",
+        keys_page: None,
+        money_page: None,
+        models: &[],
+        read_on: "",
+    },
+    platform(
+        "opencode-openrouter",
+        "openrouter",
+        "OpenRouter",
+        "https://openrouter.ai/settings/keys",
+    ),
+    platform(
+        "opencode-huggingface",
+        "huggingface",
+        "Hugging Face",
+        "https://huggingface.co/settings/tokens/new?ownUserPermissions=inference.serverless.write&tokenType=fineGrained",
+    ),
+    platform(
+        "opencode-together",
+        "together",
+        "Together AI",
+        "https://api.together.ai/settings/api-keys",
+    ),
+    platform(
+        "opencode-fireworks",
+        "fireworks",
+        "Fireworks AI",
+        "https://app.fireworks.ai/settings/users/api-keys",
+    ),
+    platform(
+        "opencode-deepinfra",
+        "deepinfra",
+        "DeepInfra",
+        "https://deepinfra.com/dash/api_keys",
+    ),
+    // Its name is that of the account.
+    Service {
+        id: WRITTEN,
+        name: "",
+        place: None,
+        client: Client::OpenCode,
+        address: "",
+        keys_page: None,
+        money_page: None,
+        models: &[],
+        read_on: "",
+    },
 ];
 
-pub fn service(id: &str) -> Option<&'static Service> {
+/// By what an account has of it: one that the user wrote has its number and its address there too.
+pub fn service(of: &str) -> Option<&'static Service> {
+    let id = if written(of).is_some() { WRITTEN } else { of };
     SERVICES.iter().find(|s| s.id == id)
+}
+
+/// The place `other-<n>` and its address.
+fn written(service: &str) -> Option<(&str, &str)> {
+    let (id, address) = service.split_once(' ')?;
+    let place = id.strip_prefix("opencode-")?;
+    let number = place.strip_prefix("other-")?;
+    let good = (1..=9).contains(&number.len()) && number.bytes().all(|b| b.is_ascii_digit());
+    (good && !address.is_empty()).then_some((place, address))
+}
+
+/// As a service goes into a file of a project, and as it comes out of one: an address does not travel.
+pub(crate) fn without_address(service: &str) -> &str {
+    let of_his = service
+        .strip_prefix(WRITTEN)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with(['-', ' ']));
+    if of_his { WRITTEN } else { service }
 }
 
 /// Each step sends the whole conversation again, so a shorter one costs less.
@@ -149,6 +256,8 @@ const LONGEST_CONVERSATION: u32 = 200_000;
 const OF_ONE_NOT_KNOWN: u32 = 128_000;
 /// OpenCode asks for so much at most, and what an answer can cost is counted by it.
 const LONGEST_ANSWER: u32 = 32_000;
+/// For one that does not say how long its answers can be: many refuse a question that asks for more.
+const ANSWER_OF_ONE_NOT_KNOWN: u32 = 8_192;
 const LONGEST_NAME: usize = 80;
 
 /// What an account of another service has beside its name. The key is not here, only its number
@@ -156,7 +265,7 @@ const LONGEST_NAME: usize = 80;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OtherModel {
-    /// The id of a [`Service`].
+    /// The id of a [`Service`]; of a place that the user wrote, with its address: [`service`].
     pub service: String,
     pub model: String,
     pub key: i64,
@@ -166,20 +275,79 @@ pub struct OtherModel {
     pub worked_with: Option<String>,
 }
 
-/// What a start of OpenCode is told of its model.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Bounds {
-    pub service: &'static Service,
-    pub model: &'static Model,
-    pub context: u32,
-    pub answer: u32,
-}
-
-/// In place of the number of a key, for an account that came from another computer: its key did not
-/// come. In „Тайни“ the numbers begin at 1.
+/// In place of the number of a key: for a place that wants none, and for an account that came from
+/// another computer, whose key did not come. In „Тайни“ the numbers begin at 1.
 pub const NO_KEY: i64 = 0;
 
+/// Before the model of a session that came in the file of a project: the file names one, and he has
+/// chosen none. No name of a model begins so, see [`OtherModel::check`]: a build that does not know the
+/// sign does not start such a session either.
+const OF_A_FILE: char = '?';
+
+/// The model that a file names, as it is kept until he chooses one for the session.
+pub(crate) fn of_a_file(model: Option<&str>) -> String {
+    let name = model.unwrap_or_default();
+    format!("{OF_A_FILE}{}", name_alone(name))
+}
+
+/// The name as it is shown, and as it goes into a file.
+pub(crate) fn name_alone(model: &str) -> &str {
+    model.trim_start_matches(OF_A_FILE)
+}
+
 impl OtherModel {
+    /// An account of this place, in OpenCode. `address` is for `other-<n>` alone. Nothing for a place that is
+    /// not known, and nothing is checked of the model yet.
+    pub fn at(place: &str, address: Option<&str>, model: &str) -> Option<Self> {
+        let service = match address {
+            Some(address) => format!("opencode-{place} {address}"),
+            None => {
+                let of = |s: &&Service| s.place == Some(place) && s.client == Client::OpenCode;
+                SERVICES.iter().find(of)?.id.into()
+            }
+        };
+        let good = address.is_none() || written(&service).is_some();
+        good.then(|| Self {
+            service,
+            model: model.into(),
+            key: NO_KEY,
+            key_since: 0,
+            worked_with: None,
+        })
+    }
+
+    /// The same in Claude Code, for a place that it can work with.
+    pub fn in_claude(self) -> Option<Self> {
+        let place = self.place()?;
+        let in_claude = |s: &&Service| s.client == Client::ClaudeCode && s.place == Some(place);
+        let service = SERVICES.iter().find(in_claude)?.id.into();
+        Some(Self { service, ..self })
+    }
+
+    /// Which place in „Други модели“ it is of. Nothing for one that is not known, and for one that came
+    /// without its address.
+    pub fn place(&self) -> Option<&str> {
+        match written(&self.service) {
+            Some((place, _)) => Some(place),
+            None => service(&self.service)?.place,
+        }
+    }
+
+    /// Of a place that the user wrote.
+    pub fn address(&self) -> Option<&str> {
+        Some(written(&self.service)?.1)
+    }
+
+    /// Whether a key has to go with it. One that the user wrote and that wants none is on this computer.
+    pub fn needs_key(&self) -> bool {
+        self.service != HERE && !(self.address().is_some() && self.key == NO_KEY)
+    }
+
+    /// Whether only a file says that this model answers in the session.
+    pub fn is_of_a_file(&self) -> bool {
+        self.model.starts_with(OF_A_FILE)
+    }
+
     pub fn check(&self) -> Result<&'static Service, DeskError> {
         let service = service(&self.service).ok_or(DeskError::UnknownService)?;
         // It goes into a variable and into the settings of the start. A name with „[1m]“ would
@@ -193,35 +361,36 @@ impl OtherModel {
         if !good {
             return Err(DeskError::BadModelName);
         }
-        // Its cost is counted while it is spent, so one without a price is not offered there.
-        if service.client == Client::OpenCode && self.known(service).is_none() {
-            return Err(DeskError::ModelWithoutPrice);
-        }
         Ok(service)
     }
 
-    fn known(&self, service: &'static Service) -> Option<&'static Model> {
+    /// What stands in the source of this model. The place itself may know more, and newer.
+    pub fn known(&self) -> Option<&'static Model> {
+        let service = service(&self.service)?;
         service.models.iter().find(|m| m.name == self.model)
     }
 
-    /// For OpenCode: the model with its price, and how long a conversation and an answer may be.
-    pub fn bounds(&self) -> Result<Bounds, DeskError> {
-        let service = self.check()?;
-        let model = self.known(service).ok_or(DeskError::ModelWithoutPrice)?;
-        Ok(Bounds {
-            service,
-            model,
-            context: model.context.min(LONGEST_CONVERSATION),
-            answer: model.answer.min(LONGEST_ANSWER),
-        })
+    /// For OpenCode: how long a conversation and an answer may be, by what the place has said of the model.
+    pub fn bounds(&self, context: Option<u32>, answer: Option<u32>) -> (u32, u32) {
+        let known = self.known();
+        let context = context.or(known.map(|m| m.context));
+        let context = context
+            .unwrap_or(OF_ONE_NOT_KNOWN)
+            .clamp(1, LONGEST_CONVERSATION);
+        let answer = answer.or(known.map(|m| m.answer));
+        let answer = answer
+            .unwrap_or(ANSWER_OF_ONE_NOT_KNOWN)
+            .min(LONGEST_ANSWER);
+        // An answer is a part of the conversation, and the question needs room too.
+        (context, answer.clamp(1, (context / 2).max(1)))
     }
 
     /// Without the key and the address. A file of the project can set any of these anew, and what
     /// a file sets counts more than what the program was started with. So they are given twice:
     /// also in [`OtherModel::settings`], which counts more than the files.
-    fn choices(&self, service: &'static Service) -> Vec<(&'static str, String)> {
+    fn choices(&self) -> Vec<(&'static str, String)> {
         let context = self
-            .known(service)
+            .known()
             .map_or(OF_ONE_NOT_KNOWN, |m| m.context.min(LONGEST_CONVERSATION));
         let mut all: Vec<_> = MODELS.map(|name| (name, self.model.clone())).into();
         all.push(("CLAUDE_CODE_MAX_CONTEXT_TOKENS", context.to_string()));
@@ -234,7 +403,7 @@ impl OtherModel {
     pub fn variables(&self) -> Result<Vec<(OsString, OsString)>, DeskError> {
         let service = self.check()?;
         let mut all = vec![(ADDRESS_VARIABLE.into(), service.address.into())];
-        let choices = self.choices(service).into_iter();
+        let choices = self.choices().into_iter();
         all.extend(choices.map(|(name, value)| (name.into(), value.into())));
         Ok(all)
     }
@@ -243,7 +412,7 @@ impl OtherModel {
     pub fn who_it_is(&self) -> Result<String, DeskError> {
         let service = self.check()?;
         Ok(format!(
-            "You are the model {}, reached through {}. You work inside Claude Code, but you are not Claude and not made by Anthropic. If you are asked which model you are, say this.",
+            "You are the model {}, reached through {}. You work inside Claude Code, but you are not Claude and not made by Anthropic. If you are asked which model you are, say this. To search in many files use the tool Grep: a grep through folders in a shell is refused.",
             self.model, service.name
         ))
     }
@@ -259,7 +428,8 @@ impl OtherModel {
     /// two tools it finds no session and writes to none, and to its own subagents neither.
     /// DOCUMENTED: `cross-session-messaging`, "Stop sending and listing", read on 2026-12-30.
     pub fn settings(&self) -> Result<Value, DeskError> {
-        let choices = self.choices(self.check()?).into_iter();
+        self.check()?;
+        let choices = self.choices().into_iter();
         let way = WAY_OUT.map(|name| (name, String::new()));
         let env: serde_json::Map<String, Value> = choices
             .chain(way)
@@ -571,6 +741,17 @@ mod tests {
         );
     }
 
+    /// His words of 1 January 2027: „При Ollama тук се вижда разхода“.
+    #[test]
+    fn what_was_spent_at_ollama_is_seen_on_this_page() {
+        for service in SERVICES
+            .iter()
+            .filter(|one| one.place == Some("ollama-cloud"))
+        {
+            assert_eq!(service.money_page, Some("https://ollama.com/settings"));
+        }
+    }
+
     /// The key is added elsewhere, and what is here is shown to the user.
     #[test]
     fn neither_the_plan_nor_the_settings_have_a_place_for_the_key() {
@@ -686,29 +867,87 @@ mod tests {
     }
 
     #[test]
-    fn opencode_gets_only_a_model_whose_price_is_known_and_no_longer_an_answer_than_it_has() {
+    fn a_conversation_and_an_answer_are_no_longer_than_the_model_takes() {
         let one = |model: &str| OtherModel {
             service: "opencode-ollama".into(),
             model: model.into(),
             ..other()
         };
-        assert_eq!(
-            one("glm-5.4").bounds().err(),
-            Some(DeskError::ModelWithoutPrice)
-        );
-        assert_eq!(one("glm-5.4").check(), Err(DeskError::ModelWithoutPrice));
-        let of = |model: &str| {
-            let b = one(model).bounds().unwrap();
-            (b.model.input, b.model.output, b.context, b.answer)
-        };
-        assert_eq!(of("glm-5.3-flash"), (150, 500, 200_000, 32_000));
-        assert_eq!(of("nemotron-3.5-super"), (190, 630, 200_000, 8_192));
-        assert_eq!(of("gpt-oss:20b"), (70, 300, 131_072, 32_000));
-        // Inside Claude Code one is still written by its name.
+        let of = |model: &str| one(model).bounds(None, None);
+        assert_eq!(of("glm-5.3-flash"), (200_000, 32_000));
+        assert_eq!(of("nemotron-3.5-super"), (200_000, 8_192));
+        assert_eq!(of("gpt-oss:20b"), (131_072, 32_000));
+        // What the place says counts more than what stands here.
+        let told = one("gpt-oss:20b").bounds(Some(65_536), Some(4_096));
+        assert_eq!(told, (65_536, 4_096));
+        // One by its name, of which nothing is known, works in both programs.
+        assert_eq!(of("some-new:9b"), (128_000, 8_192));
+        assert_eq!(one("some-new:9b").bounds(Some(4_096), None), (4_096, 2_048));
+        assert_eq!(one("x").bounds(Some(0), Some(0)), (1, 1));
         let by_name = OtherModel {
             model: "some-new:9b".into(),
             ..other()
         };
-        assert!(by_name.check().is_ok());
+        assert!(by_name.check().is_ok() && one("some-new:9b").check().is_ok());
+    }
+
+    #[test]
+    fn an_account_is_of_one_place_and_of_one_address() {
+        let at = |place, address| OtherModel::at(place, address, "m");
+        let cloud = at("ollama-cloud", None).unwrap();
+        assert_eq!(cloud.service, "opencode-ollama");
+        assert_eq!(other().place(), cloud.place());
+        assert!(cloud.needs_key() && other().needs_key());
+        let here = at("ollama-here", None).unwrap();
+        assert_eq!(
+            (here.place(), here.needs_key()),
+            (Some("ollama-here"), false)
+        );
+        for service in SERVICES.iter().filter(|s| s.client == Client::OpenCode) {
+            let Some(place) = service.place else { continue };
+            let one = at(place, None).unwrap();
+            assert_eq!((one.check(), one.place()), (Ok(service), Some(place)));
+        }
+
+        let address = "https://api.example.com/v1";
+        let mut his = at("other-3", Some(address)).unwrap();
+        assert_eq!(
+            (his.place(), his.address()),
+            (Some("other-3"), Some(address))
+        );
+        assert_eq!(his.check().unwrap().id, WRITTEN);
+        // Without a key it is on this computer: nobody else makes such an account.
+        assert!(!his.needs_key());
+        his.key = 4;
+        assert!(his.needs_key());
+
+        for (place, address) in [
+            ("nobody", None),
+            ("other-3", None),
+            ("other-", Some(address)),
+            ("other-x", Some(address)),
+            ("other-3", Some("")),
+            ("openrouter", Some(address)),
+        ] {
+            assert_eq!(at(place, address), None, "{place} {address:?}");
+        }
+        // What a file says of an address leads nowhere.
+        for text in [
+            "opencode-other",
+            "opencode-other-3 https://a.example",
+            "opencode-other x",
+        ] {
+            let of_a_file = OtherModel {
+                service: without_address(text).into(),
+                ..his.clone()
+            };
+            assert_eq!((of_a_file.place(), of_a_file.address()), (None, None));
+            assert!(of_a_file.needs_key() && of_a_file.check().is_ok());
+        }
+        assert_eq!(
+            without_address("opencode-openrouter"),
+            "opencode-openrouter"
+        );
+        assert_eq!(without_address("opencode-others"), "opencode-others");
     }
 }

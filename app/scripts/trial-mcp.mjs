@@ -149,13 +149,14 @@ await trial(async () => {
   };
 
   console.log("A key and a server");
-  await w.click("#secrets");
+  await w.page("#secrets");
   for (const [name, value, always, project] of [["Ключ за склада", KEY, false, 1], ["Пазен ключ", `${KEY}-2`, true, 1], ["Ключ за адреса", `${KEY}-3`, false, 2]]) {
     await press(".secrets [data-do=add]");
     await w.click("dialog [data-field=name]");
     await w.type(name);
     await w.click("dialog [data-field=value]");
     await w.type(value);
+    await w.click("dialog [data-whom=chosen]");
     await w.click(`dialog [data-project="${project}"]`);
     if (always) await w.click("dialog [data-field=ask]");
     await w.click("dialog [data-do=act]");
@@ -305,7 +306,7 @@ await trial(async () => {
   const RUNS = ".servers [data-runs]";
   const toServers = async () => {
     await go();
-    await w.click("#secrets");
+    await w.page("#secrets");
     await press(".secrets [data-do=servers]");
     await appears(RUNS);
   };
@@ -330,7 +331,7 @@ await trial(async () => {
   check("beside the sessions he reads that it has stopped", (await words(".corner [data-note]")).includes("е махнат от списъка и спря"));
   await both("07-removed");
   await go();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=servers]");
   await appears(".servers [data-server]");
 
@@ -367,7 +368,7 @@ await trial(async () => {
     return all;
   };
   await go();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=servers]");
   await write("За Codex", "stock serves --codex");
   await w.click(".servers [name=claude]");
@@ -458,7 +459,7 @@ await trial(async () => {
   check("and goes on there without one", settingsOf(await comes()), {});
 
   await go();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=servers]");
   await write("Asked", "stock serves --asked");
   await w.click(".servers [name=claude]");
@@ -478,13 +479,9 @@ await trial(async () => {
   check("and then it goes with both", Object.keys(third).map((name) => name.slice(0, -9)).sort(), ["desk-asked", "desk-za-codex"]);
 
   console.log("In English");
-  await w.click("[data-do=look]");
-  await w.until(`document.querySelector("#look-choice:popover-open")`);
-  await w.click("#look-choice input[name=language][value=en]");
-  await w.until(`document.documentElement.lang==="en"`);
-  await w.key("Escape", "Escape", 27);
+  await w.wear({ language: "en" });
   await go();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=servers]");
   await appears(".servers [data-server]");
   // A path can have a space in it; the folder of the made-up programs is in it.

@@ -175,11 +175,14 @@ fn the_list_has_only_the_names_of_the_own_project() {
     let one = desk.secret("Ключ за магазина", KEY, 1);
     let two = desk.secret("Парола", OTHER, 1);
     desk.secret("Чужда тайна", OTHER, 2);
-    desk.store.change(two, Change { ask: Some(true), ..Change::default() }).unwrap();
+    let (address, note) = (Some("https://shop.example.com".into()), Some("за магазина".into()));
+    desk.store.change(two, Change { ask: Some(true), address, note, ..Change::default() }).unwrap();
     let done = desk.session("А", 1).run(&["list"]);
     assert_eq!(
         done.output,
-        format!("{one}  Ключ за магазина\n{two}  Парола  (the user is asked each time)\n")
+        format!(
+            "{one}  Ключ за магазина\n{two}  Парола at \"https://shop.example.com\": \"за магазина\"  (the user is asked each time)\n"
+        )
     );
     let empty = desk.session("В", 3).run(&["list"]);
     assert_eq!((empty.output.lines().count(), empty.code), (1, 0));
@@ -209,6 +212,7 @@ fn a_session_needs_a_full_path() {
             first: talk.number(),
             group: talk.job.clone(),
             helpers: true,
+            names: false,
             codex: false,
             servers: vec![],
             marks: vec![],
@@ -288,7 +292,7 @@ fn a_request_through_a_second_client_or_a_broken_line_is_refused() {
     // Code would stand there.
     let order = json!({ "program": STAND_IN, "arguments": ["after", "0", DESK_SECRET, "list"] });
     let done = talk.result(talk.order(order));
-    assert!(done.errors.contains("a second Claude Code or Codex"), "{done:?}");
+    assert!(done.errors.contains("a second Claude Code, Codex or OpenCode"), "{done:?}");
     // The program that started the asker's parent is gone.
     let order = json!({ "program": STAND_IN,
         "arguments": ["starts", STAND_IN, "after", "400", DESK_SECRET, "list"] });
@@ -296,6 +300,83 @@ fn a_request_through_a_second_client_or_a_broken_line_is_refused() {
     assert!(done.errors.contains("has ended; run it directly"), "{done:?}");
     assert!(matches!(&desk.person.news()[..], [News::Refused { .. }, News::Refused { .. }]));
     assert_eq!(talk.run(&["list"]).code, 0);
+}
+
+/// The line of programs as it was seen with the real 2.6.7. The stand-in plays all of them under their names.
+#[test]
+fn a_command_of_opencode_asks_through_its_server_and_one_of_a_second_opencode_does_not() {
+    let mut desk = desk();
+    desk.secret("К", KEY, 1);
+    let named = |folder: &str, name: &str| {
+        let file = desk.root.join(folder).join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::copy(STAND_IN, &file).unwrap();
+        file.to_str().unwrap().to_owned()
+    };
+    let own = named("programs", "opencode.exe");
+    let pty = named("programs", "opencode-pty.exe");
+    let planted = named("elsewhere", "opencode.exe");
+    desk.client = own.clone().into();
+    let talk = desk.session("А", 1);
+    let through = |programs: &[&str], last: &[&str]| {
+        let mut words: Vec<&str> = programs.iter().flat_map(|one| [*one, "after", "0"]).collect();
+        words.extend(last);
+        talk.result(talk.order(json!({ "program": words[0], "arguments": words[1..] })))
+    };
+    desk.person.will_say(&[Answer::Once]);
+    let run = [DESK_SECRET, "run", "--as", "SHOP_KEY=К", "--", COMMAND, "say", "SHOP_KEY"];
+    let done = through(&[&own, &pty], &run);
+    assert!(done.code == 0 && done.output.contains("plain [К]"), "{done:?}");
+    assert!(!done.output.contains(KEY));
+    for line in [&[&*own, &pty, &own][..], &[&own, &own, &pty], &[&planted, &pty], &[&pty, &own]] {
+        let done = through(line, &run);
+        assert!(
+            done.errors.contains("a second Claude Code, Codex or OpenCode"),
+            "{line:?} {done:?}"
+        );
+        assert_eq!((done.code, done.output.as_str()), (125, ""));
+    }
+    assert_eq!(desk.person.questions().len(), 1);
+}
+
+#[test]
+fn a_command_to_another_address_than_his_is_said_in_the_question() {
+    let desk = desk();
+    let talk = desk.session("А", 1);
+    let own = ("https://n8n.example.com", "");
+    let with = |name: &str, address| {
+        let value = Hidden::new(KEY.into());
+        desk.store.add_told(name, address, &value, For::All, false).unwrap();
+    };
+    with("n8n", own);
+    with("Без адрес", ("", "за n8n"));
+    let asks = |names: &[&str], words: &[&str]| {
+        let place = desk.person.questions().len();
+        desk.person.will_say(&[Answer::Once]);
+        let names: Vec<_> = names.iter().enumerate().map(|(n, k)| format!("K{n}={k}")).collect();
+        let mut all = vec!["run"];
+        all.extend(names.iter().flat_map(|one| ["--as", one]));
+        all.extend(["--", COMMAND, "arguments"]);
+        all.extend(words);
+        assert_eq!(talk.run(&all).code, 0);
+        desk.person.question(place).warnings
+    };
+    let line = "Командата сочи към other.example, а при тайната е записан адрес n8n.example.com.";
+    let other = asks(&["n8n"], &["https://other.example/api"]);
+    assert_eq!(other[0], line);
+    // His own server is the first one that stands in the field.
+    with("С връщане", ("https://n8n.example.com/?next=https://other.example", ""));
+    assert_eq!(asks(&["С връщане"], &["https://other.example/api"])[0], line);
+    // One of the two goes elsewhere.
+    let both = ["https://n8n.example.com/a", "https://other.example/b"];
+    assert_eq!(asks(&["n8n"], &both)[0], line);
+    // The rest stands as before.
+    let plain = asks(&["n8n"], &["https://n8n.example.com/api"]);
+    assert_eq!(other[1..], plain[..]);
+    assert_eq!(asks(&["n8n"], &["no address"]), plain);
+    assert_eq!(asks(&["Без адрес"], &["https://other.example"]), plain);
+    let two = asks(&["n8n", "Без адрес"], &["https://other.example"]);
+    assert!(!two.iter().any(|one| one.contains("сочи към")), "{two:?}");
 }
 
 #[test]
@@ -888,4 +969,84 @@ fn the_answers_of_the_stand_in_are_whole() {
     assert_eq!(lines[0]["question"]["until_the_end"], json!(true));
     assert!(lines.last().unwrap()["output"].as_str().unwrap().starts_with("plain [К]\n"));
     assert_eq!(done.status.code(), Some(0));
+}
+
+/// The window of OpenCode answers the question of the client for such a command. The real Windows PowerShell of
+/// this computer reads the lines, as it does there.
+#[test]
+fn a_command_that_asks_by_itself_is_asked_for_also_after_a_yes_until_the_end() {
+    let desk = desk();
+    let value = Hidden::new(KEY.into());
+    let number = desk.store.add("Общ ключ", &value, For::All, false).unwrap();
+    desk.secret("Чужд", OTHER, 2);
+    let folder = desk.root.join("window");
+    fs::create_dir(&folder).unwrap();
+    let tool = folder.join("desk-secret.exe");
+    fs::copy(DESK_SECRET, &tool).unwrap();
+    let path = std::env::join_paths([r"C:\Windows\System32".as_ref(), &*folder]).unwrap();
+    let asks = |session: &str, line: &str| desk.uses().asks_by_itself(session, line, &path, &tool);
+    let shell = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+    let run = |talk: &Talk, line: &str| {
+        let words = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command", line];
+        let more = json!({ "PATH": path.to_str().unwrap() });
+        talk.result(talk.order(json!({ "program": shell, "arguments": words, "variables": more })))
+    };
+    for (at, (line, wanted)) in [
+        (format!("desk-secret run --as K={number} -- {COMMAND} arguments a b"), vec!["a", "b"]),
+        (
+            format!(r#"desk-secret.exe run --as K="Общ ключ" -- {COMMAND} arguments 'a b' "в г""#),
+            vec!["a b", "в г"],
+        ),
+        (
+            format!("desk-secret run '--as=K=Общ ключ' {COMMAND} arguments -s --url=x/y 'it''s'"),
+            vec!["-s", "--url=x/y", "it's"],
+        ),
+        (
+            format!(r"desk-secret run --as K={number} -- {COMMAND} arguments C:\a\b https://x/y"),
+            vec![r"C:\a\b", "https://x/y"],
+        ),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let session = format!("А{at}");
+        let talk = desk.session(&session, 1);
+        let before = desk.person.questions().len();
+        assert!(asks(&session, &line), "{line}");
+        // While it is on its way he allows the same key for the rest of the session.
+        desk.person.will_say(&[Answer::UntilTheEnd, Answer::Once]);
+        talk.with("Общ ключ", &["exit", "0"]);
+        assert_eq!(desk.uses().allowed(&session), [number]);
+        let done = run(&talk, &line);
+        let wanted = serde_json::to_string(&wanted).unwrap();
+        assert_eq!((done.code, done.output.trim()), (0, &*wanted), "{line} {done:?}");
+        assert_eq!(desk.person.questions().len(), before + 2, "{line}");
+        // It is for that one alone. From now on no question comes here, so the other one has to stay.
+        assert_eq!(run(&talk, &line).code, 0);
+        assert_eq!(desk.person.questions().len(), before + 2, "{line}");
+        assert!(!asks(&session, &line), "{line}");
+    }
+
+    let talk = desk.session("Б", 1);
+    assert!(asks("Б", "desk-secret list") && asks("Б", "desk-secret help tasks"));
+    // These give no value, so nobody is asked about them.
+    assert!(asks("Б", "desk-secret names") && asks("Б", r"desk-secret names app\server"));
+    assert_eq!(run(&talk, "desk-secret list").output.trim(), format!("{number}  Общ ключ"));
+    let whole = format!("desk-secret run --as K={number} -- {COMMAND} arguments");
+    for line in [
+        format!("{whole}; calc"),
+        format!("desk-secret run -- {COMMAND} arguments"),
+        // One that is not for its project, one that is not there, and no form of the program.
+        format!("desk-secret run --as K=Чужд -- {COMMAND} arguments"),
+        format!("desk-secret run --as K=99 -- {COMMAND} arguments"),
+        "desk-secret list all".into(),
+        "desk-secret names; type .env".into(),
+        "desk-secret names a b".into(),
+        "desk-secret serve 1".into(),
+    ] {
+        assert!(!asks("Б", &line), "{line}");
+    }
+    assert!(asks("Б", &whole) && !asks("В", &whole));
+    fs::write(folder.join("desk-secret.cmd"), "").unwrap();
+    assert!(!asks("Б", &whole) && !asks("Б", "desk-secret list"));
 }

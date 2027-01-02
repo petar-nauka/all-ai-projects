@@ -1,13 +1,15 @@
 //! The orders of both trial programs: they come as lines of JSON on the input, and events go out the
 //! same way.
 
-use desk_opencode::{Event, Model, Open, OpenCode, Patience, Price, Server, Start};
+use desk_opencode::{
+    Before, Event, Goal, Model, Open, OpenCode, Patience, Price, Server, Service, Start,
+};
 use serde_json::{Value, json};
 use std::io::{BufRead, Write, stdin, stdout};
 use std::thread;
 use std::time::{Duration, Instant};
 
-fn tell(what: &Value) {
+pub fn tell(what: &Value) {
     let mut out = stdout().lock();
     writeln!(out, "{what}").and_then(|()| out.flush()).unwrap();
 }
@@ -35,14 +37,15 @@ fn said(event: &Event) -> Value {
             "at_most": c.unknown_at_most, "refused": [c.refused, c.last_refusal.unwrap_or(0)],
         }),
         Event::Managed(what) => json!({ "managed": what }),
+        Event::NoSearch => json!({ "no_search": true }),
         Event::Strayed => json!({ "strayed": true }),
         Event::Held(why) => json!({ "held": format!("{why:?}") }),
         other => json!({ "other": format!("{other:?}") }),
     }
 }
 
-/// `leads` gives where the relay asks and with which key, for an order to open.
-pub fn run(leads: impl Fn(&Value) -> (Server, String, Model)) {
+/// `leads` gives where the relay asks and with which key, for an order to open. `before`: as in [`Start`].
+pub fn run(leads: impl Fn(&Value) -> (Server, String, Model), before: Option<Before>) {
     let mut open: Option<OpenCode> = None;
     for line in stdin().lock().lines() {
         let order: Value = serde_json::from_str(&line.unwrap()).unwrap();
@@ -57,14 +60,16 @@ pub fn run(leads: impl Fn(&Value) -> (Server, String, Model)) {
                     data: text("data").into(),
                     variables: std::env::vars_os().collect(),
                     model,
-                    to,
-                    key,
+                    to: Service::new("Ollama", Goal::Known(to, "/v1/chat/completions".into())),
+                    key: Some(key),
+                    servers: serde_json::Map::new(),
                     answer: Patience {
                         step: Duration::from_secs(60),
                         all: Duration::from_secs(600),
                     },
                     patience: Duration::from_secs(60),
-                    begun: None,
+                    before: before.clone(),
+                    search: order["search"].as_str().map(Into::into),
                 };
                 let what = match text("again") {
                     id if id.is_empty() => Open::New,
@@ -104,7 +109,7 @@ pub fn model(id: &str, price: Price, order: &Value) -> Model {
     let number = |name: &str, or: u64| order[name].as_u64().unwrap_or(or) as u32;
     Model {
         id: id.into(),
-        price,
+        price: Some(price),
         context: number("context", 200_000),
         output: number("output", 32_000),
     }

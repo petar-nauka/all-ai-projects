@@ -18,7 +18,7 @@
     begin: (program: Client | "terminal") => Promise<string>;
     problem?: string;
     /** Only when it was opened by its button: there is somewhere to go back to. */
-    back?: () => void;
+    back?: { words: string; go: () => void };
     others?: Snippet;
   }
   let { project, look, page, add, bring, begin, problem = "", back, others }: Props = $props();
@@ -79,7 +79,7 @@
 {/snippet}
 
 <div class="first" data-what="first-steps">
-  {#if back}<button class="back" data-control="quiet" data-do="back" onclick={back}>{F.back}</button>{/if}
+  {#if back}<button class="back" data-control="quiet" data-do="back" onclick={back.go}>{back.words}</button>{/if}
   <header>
     <h1>{F.title}</h1>
     {@render others?.()}

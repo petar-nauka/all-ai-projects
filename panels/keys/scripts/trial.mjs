@@ -73,7 +73,7 @@ try {
   part("Which command a press means");
   await hears("Ctrl+Shift+N", ["Ctrl+Shift+KeyN"], "Нова сесия (Ctrl+Shift+N)");
   await hears("the same place with a Bulgarian letter", ["Ctrl+Shift+KeyN", "Х"], "Нова сесия (Ctrl+Shift+N)");
-  await hears("another place that writes N", ["Ctrl+Shift+KeyG", "N"], null);
+  await hears("another place that writes N", ["Ctrl+Shift+KeyU", "N"], null);
   await hears("Ctrl+K", ["Ctrl+KeyK", "к"], "Бърз избор на проект или сесия (Ctrl+K)");
   await box("#terminal", true);
   await hears("Ctrl+K over a terminal is not for the window", ["Ctrl+KeyK"], null);
@@ -99,16 +99,16 @@ try {
   await w.send("Input.dispatchKeyEvent", { type: "rawKeyDown", modifiers: 10, code: "ShiftLeft", key: "Shift", windowsVirtualKeyCode: 16 });
   await check("what is held is shown while it is held", () => text("[data-held]"), "Ctrl+Shift+");
   await w.picture("02-change-light");
-  await key("Ctrl+Shift+KeyG", "Г", 6, async () => {
-    await check("the new key is shown and taken", async () => [await keyAt("sessions.new"), await news()], ["Ctrl+Shift+G", "„Нова сесия“ вече е на Ctrl+Shift+G."]);
+  await key("Ctrl+Shift+KeyU", "У", 6, async () => {
+    await check("the new key is shown and taken", async () => [await keyAt("sessions.new"), await news()], ["Ctrl+Shift+U", "„Нова сесия“ вече е на Ctrl+Shift+U."]);
   });
   await check("the press that gave the key, and its repeats, were no command", () => times(), before);
   await check("and nothing else on the page saw a key meanwhile", () => js(`late`), []);
-  await hears("Ctrl+Shift+G now says it", ["Ctrl+Shift+KeyG"], "Нова сесия (Ctrl+Shift+G)");
-  await hears("with a Bulgarian letter too", ["Ctrl+Shift+KeyG", "Г"], "Нова сесия (Ctrl+Shift+G)");
+  await hears("Ctrl+Shift+U now says it", ["Ctrl+Shift+KeyU"], "Нова сесия (Ctrl+Shift+U)");
+  await hears("with a Bulgarian letter too", ["Ctrl+Shift+KeyU", "У"], "Нова сесия (Ctrl+Shift+U)");
   await hears("Ctrl+Shift+N no longer does", ["Ctrl+Shift+KeyN"], null);
-  await check("the title of a button follows", () => text("#title"), "Нова сесия (Ctrl+Shift+G)");
-  await check("only the difference is kept", () => kept(), { "sessions.new": "Ctrl+Shift+KeyG" });
+  await check("the title of a button follows", () => text("#title"), "Нова сесия (Ctrl+Shift+U)");
+  await check("only the difference is kept", () => kept(), { "sessions.new": "Ctrl+Shift+KeyU" });
   await check("the keyboard is back on the button", () => js(`document.activeElement.dataset.do`), "change");
 
   part("Giving up");
@@ -116,11 +116,11 @@ try {
   await hears("the old key says nothing while the page waits", ["Ctrl+Shift+KeyJ"], null);
   await w.click(row("sessions.new", "[data-do=cancel]"));
   await change("sessions.new", "Escape");
-  await check("Esc leaves the old key", async () => [await keyAt("sessions.new"), await has("[data-asks]")], ["Ctrl+Shift+G", false]);
+  await check("Esc leaves the old key", async () => [await keyAt("sessions.new"), await has("[data-asks]")], ["Ctrl+Shift+U", false]);
   await press("sessions.new", "change");
   await w.click("#title");
   await check("a press of the mouse elsewhere gives up", () => has("[data-asks]"), false);
-  await hears("and the commands are heard again", ["Ctrl+Shift+KeyG"], "Нова сесия (Ctrl+Shift+G)");
+  await hears("and the commands are heard again", ["Ctrl+Shift+KeyU"], "Нова сесия (Ctrl+Shift+U)");
 
   part("What is refused");
   await fresh();
@@ -148,11 +148,11 @@ try {
   await press("sessions.new", "change");
   await js(`window.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyE",key:"€",ctrlKey:true,altKey:true,modifierAltGraph:true,bubbles:true,cancelable:true}))`);
   await check("the right Alt that writes signs", () => text("[data-refused]"), "С десния Alt се пишат знаци. Ползвай левия.");
-  await key("Ctrl+Shift+KeyG");
-  await check("after a refusal the next key is taken", () => keyAt("sessions.new"), "Ctrl+Shift+G");
+  await key("Ctrl+Shift+KeyU");
+  await check("after a refusal the next key is taken", () => keyAt("sessions.new"), "Ctrl+Shift+U");
   await change("files.save", "Alt+KeyG");
   await check("Alt and a letter for a command that is not for a terminal", () => keyAt("files.save"), "Alt+G");
-  await check("nothing refused was kept", () => kept(), { "sessions.new": "Ctrl+Shift+KeyG", "files.save": "Alt+KeyG" });
+  await check("nothing refused was kept", () => kept(), { "sessions.new": "Ctrl+Shift+KeyU", "files.save": "Alt+KeyG" });
 
   part("A key that another command has");
   await fresh();
@@ -195,8 +195,8 @@ try {
   await check("by words", async () => [(await rows()).includes("sessions.new"), (await rows()).includes("files.save"), await news()], [true, false, `Намерени: ${(await rows()).length} от ${COMMANDS.length}`]);
   await w.type("[data-field=search]", "ctrl+shift+n");
   await check("by a key that is written", () => rows(), ["sessions.new"]);
-  await change("sessions.new", "Ctrl+Shift+KeyG");
-  await check("the changed row stays in sight", async () => [await rows(), await keyAt("sessions.new")], [["sessions.new"], "Ctrl+Shift+G"]);
+  await change("sessions.new", "Ctrl+Shift+KeyU");
+  await check("the changed row stays in sight", async () => [await rows(), await keyAt("sessions.new")], [["sessions.new"], "Ctrl+Shift+U"]);
   await w.click("[data-do=clear]");
   await check("cleared", async () => (await rows()).length, COMMANDS.length);
   await w.click("[data-do=by-key]");
@@ -212,10 +212,10 @@ try {
 
   part("What was kept, with another list");
   await choose("#list", "newer");
-  await check("a new command whose first key is taken has none, and says who has it", async () => [await keyAt("window.table"), await text(row("window.table", "[data-missing]")), await keyAt("sessions.new")], ["няма клавиш", "Първоначалният му клавиш Ctrl+Shift+G е на „Нова сесия“.", "Ctrl+Shift+G"]);
-  await hears("the key is still the user's", ["Ctrl+Shift+KeyG"], "Нова сесия (Ctrl+Shift+G)");
+  await check("a new command whose first key is taken has none, and says who has it", async () => [await keyAt("window.table"), await text(row("window.table", "[data-missing]")), await keyAt("sessions.new")], ["няма клавиш", "Първоначалният му клавиш Ctrl+Shift+U е на „Нова сесия“.", "Ctrl+Shift+U"]);
+  await hears("the key is still the user's", ["Ctrl+Shift+KeyU"], "Нова сесия (Ctrl+Shift+U)");
   await press("sessions.new", "first");
-  await check("the new command gets it when it is free", async () => [await keyAt("window.table"), await news()], ["Ctrl+Shift+G", "„Нова сесия“ вече е на Ctrl+Shift+N. „Обща маса (измислена нова команда)“ пак е на Ctrl+Shift+G."]);
+  await check("the new command gets it when it is free", async () => [await keyAt("window.table"), await news()], ["Ctrl+Shift+U", "„Нова сесия“ вече е на Ctrl+Shift+N. „Обща маса (измислена нова команда)“ пак е на Ctrl+Shift+U."]);
   await choose("#list", "today");
   await change("sessions.menu", "F6");
   await choose("#list", "newer");
@@ -231,7 +231,7 @@ try {
   part("A record that does not succeed");
   await fresh();
   await box("#fails", true);
-  await change("sessions.new", "Ctrl+Shift+KeyG");
+  await change("sessions.new", "Ctrl+Shift+KeyU");
   await check("it is said, and the old key stays", async () => [await text("[data-problem]"), await keyAt("sessions.new"), await news()], ["Промяната не е запазена: дискът не отговаря (нагласено в пробата)", "Ctrl+Shift+N", ""]);
   await box("#fails", false);
 
@@ -249,8 +249,8 @@ try {
   await box("#fails", false);
   await w.click("[data-do=aside]");
   await check("put aside, and keys can be changed", async () => [await heard(), await has("[data-broken]"), await has("[data-problem]")], ["повреденото е настрана", false, false]);
-  await change("sessions.new", "Ctrl+Shift+KeyG");
-  await check("again", () => keyAt("sessions.new"), "Ctrl+Shift+G");
+  await change("sessions.new", "Ctrl+Shift+KeyU");
+  await check("again", () => keyAt("sessions.new"), "Ctrl+Shift+U");
   await fresh();
 
   part("With the keyboard alone");
@@ -281,7 +281,7 @@ try {
   await f.place("a key that another has");
   await key("Escape");
   // With nothing changed the button is off and no question comes.
-  await change("files.open", "Ctrl+Shift+KeyG");
+  await change("files.open", "Ctrl+Shift+KeyU");
   await w.click("[data-do=all]");
   await w.until(`!!document.querySelector("dialog[open]")`);
   await f.place("the return of all");
@@ -380,13 +380,13 @@ try {
   if (!seen) check("and has not taken it since", front().startsWith("False"));
 
   part("The next start");
-  await change("sessions.new", "Ctrl+Shift+KeyG");
+  await change("sessions.new", "Ctrl+Shift+KeyU");
   const place = w.place;
   const folder = w.place;
   await w.close({ keep: true });
   w = await open(pictures && resolve(pictures), { seen, place });
-  const both = [await says("Ctrl+Shift+KeyG", "Г"), await says("Ctrl+Shift+KeyN")];
-  await check("the change is there", async () => [await keyAt("sessions.new"), ...both], ["Ctrl+Shift+G", "Нова сесия (Ctrl+Shift+G)", null]);
+  const both = [await says("Ctrl+Shift+KeyU", "У"), await says("Ctrl+Shift+KeyN")];
+  await check("the change is there", async () => [await keyAt("sessions.new"), ...both], ["Ctrl+Shift+U", "Нова сесия (Ctrl+Shift+U)", null]);
   check("no fault in the page", w.problems, []);
   console.log(`     the data folder of this run: ${folder}`);
 } catch (why) {

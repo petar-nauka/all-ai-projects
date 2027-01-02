@@ -16,6 +16,7 @@ import {
 } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import cross from "../../../theme/signs/close.svg?raw";
+import { resized } from "./letters";
 import { W } from "./words";
 
 const MARKED = "color-mix(in srgb, var(--accent) 28%, transparent)";
@@ -26,7 +27,7 @@ const HERE = "color-mix(in srgb, var(--accent) 7%, transparent)";
 const theme = EditorView.theme({
   "&": { height: "100%", color: "var(--on-editor, var(--text))", backgroundColor: "var(--editor, var(--card))" },
   "&.cm-focused": { outline: "none" },
-  ".cm-scroller": { font: '14px/1.55 "Cascadia Mono", Consolas, monospace' },
+  ".cm-scroller": { font: 'calc(14px + var(--files-letters-more, 0px))/1.55 "Cascadia Mono", Consolas, monospace' },
   ".cm-content": { caretColor: "var(--editor-caret, var(--text))" },
   ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--editor-caret, var(--text))" },
   ".cm-selectionBackground": { backgroundColor: `var(--editor-marked-idle, ${MARKED})` },
@@ -154,7 +155,7 @@ const dressed = ViewPlugin.fromClass(
   },
 );
 
-const shared = (): Extension => [theme, parts(), phrases, EditorView.lineWrapping, lineNumbers()];
+const shared = (): Extension => [theme, parts(), phrases, EditorView.lineWrapping, lineNumbers(), resized];
 const locked: Extension = [EditorState.readOnly.of(true), EditorView.contentAttributes.of({ "aria-readonly": "true" })];
 
 /** The extensions of a text in the editor. */

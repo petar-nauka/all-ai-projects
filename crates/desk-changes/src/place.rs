@@ -1,18 +1,14 @@
 //! What of a project may be read, by its path.
 
 use crate::Side;
+use desk_keys_in_files::in_env;
 use std::fs;
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
 
-/// `.env` and `.env.*`, but not `.env.example`. A folder with such a name hides what is in it.
+/// `.env` and its kin, by the one list. A folder with such a name hides what is in it.
 pub fn secret(path: &Path) -> bool {
-    path.components().any(|part| {
-        let name = part.as_os_str().to_string_lossy().to_lowercase();
-        // Windows opens the same file by a name with such an end.
-        let name = name.trim_end_matches(['.', ' ']);
-        name == ".env" || (name.starts_with(".env.") && name != ".env.example")
-    })
+    in_env(&path.to_string_lossy())
 }
 
 /// Whether the path has only plain names, none of which leads up or to a hidden stream.
@@ -49,11 +45,20 @@ mod tests {
 
     #[test]
     fn a_secret_is_known_by_its_name() {
-        for path in [".env", "a/.env", ".ENV", ".env.local", ".env.example.bak", ".env. ", ".env/a"]
-        {
+        for path in [
+            ".env",
+            "a/.env",
+            ".ENV",
+            "prod.env",
+            ".env.local",
+            ".env.example.bak",
+            ".env. ",
+            ".env/a",
+            ".env/auth.json",
+        ] {
             assert!(secret(Path::new(path)), "{path}");
         }
-        for path in [".env.example", ".environment", "env", "a.env", ".envrc"] {
+        for path in [".env.example", ".environment", "env", ".envrc", ".npmrc"] {
             assert!(!secret(Path::new(path)), "{path}");
         }
     }

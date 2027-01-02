@@ -8,13 +8,17 @@ use std::fmt;
 pub enum Refusal {
     /// The word is not one of a session that runs, or the asker is not in that session's job.
     NotASession,
-    /// Between the session and the asker stands a second Claude Code or Codex, which may serve
+    /// Between the session and the asker stands a second Claude Code, Codex or OpenCode, which may serve
     /// other sessions too.
     SecondClient,
     /// A program between the session and the asker has ended, so it cannot be seen whose it is.
     NoWayBack,
     /// Also for a secret of another project.
     NoSecret(String),
+    /// Of the names in a `.env`: the client of this session reads such a file itself.
+    NotForThisSession,
+    /// In the project.
+    NoFolder(String),
     SaidNo,
     NobodyAnswered,
     /// Three questions in a row had no "yes".
@@ -125,7 +129,8 @@ impl Refusal {
                 self.why_not_started(None)
             ),
             // The page of the secrets has its own words for a store that does not open.
-            NotASession | SaidNo | TooManyQuestions | BadVariable(_) | SignsForCmd(_)
+            NotASession | NotForThisSession | NoFolder(_) | SaidNo | TooManyQuestions
+            | BadVariable(_) | SignsForCmd(_)
             | NoProgram(_) | NotAProgram(_) | StoreClosed | StoppedByUser | NoServer
             | TooManyServers | ServerStopped | Over => {
                 return None;
@@ -214,7 +219,7 @@ impl fmt::Display for Refusal {
             NotASession => write!(f, "this is not a running session of \"{NAME}\""),
             SecondClient => write!(
                 f,
-                "asked through a second Claude Code or Codex inside the session; run it from the session itself"
+                "asked through a second Claude Code, Codex or OpenCode inside the session; run it from the session itself"
             ),
             NoWayBack => write!(
                 f,
@@ -223,6 +228,11 @@ impl fmt::Display for Refusal {
             NoSecret(name) => {
                 write!(f, "no secret \"{name}\" for this project; see desk-secret list")
             }
+            NotForThisSession => write!(
+                f,
+                "the names are only for a session that may not read such a file; read the file itself"
+            ),
+            NoFolder(name) => write!(f, "no such folder in this project: {name}"),
             SaidNo => write!(f, "the user said no; do not ask again, talk to the user"),
             NobodyAnswered => write!(f, "nobody answered in time; talk to the user"),
             ThreeInARow => write!(

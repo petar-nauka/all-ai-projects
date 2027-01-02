@@ -4,7 +4,7 @@
 
 use crate::talks::{only_shown, to_open};
 use crate::terminals::{Wanted, came, nothing_scheduled, wanted};
-use crate::{Desk, accounts, limits, other_models};
+use crate::{Desk, accounts, answer, board, limits, other_models};
 use desk_claude_state::{End, For, State};
 use desk_claude_talk::{Deed, First, LastTurn, Server, Told, Turn, What};
 use desk_core::other_model::service;
@@ -68,7 +68,9 @@ fn opened(
     if let Some(other) = &what.profile.other {
         other_models::add_to_start(&mut first_arguments, other).ok()?;
     }
-    first_arguments.extend(desk.secret_uses.servers(desk, id).arguments());
+    let uses = &desk.secret_uses;
+    uses.tell(desk, id, Client::ClaudeCode, &mut first_arguments);
+    first_arguments.extend(uses.servers(desk, id).arguments());
     let mut variables = start.variables;
     variables.extend(nothing_scheduled(is_first));
     Some(What {
@@ -111,6 +113,11 @@ pub fn heard_of(app: &AppHandle, desk: &Desk, told: &Told) {
         .as_ref()
         .and_then(|_| desk_claude_talk::asks(app, &told.window, &told.place));
     desk.picture.claude_talk(session, state.clone(), asks);
+    let glance = told
+        .first
+        .as_ref()
+        .and_then(|_| desk_claude_talk::glance(app, &told.window, &told.place));
+    answer::show(desk, &told.place, "Claude Code", glance.as_ref());
     desk.tasks.claude_talk(session, told.now.as_ref(), &state);
     if desk.tasks.rests(session).is_err() {
         desk.loads.works(&told.place);
@@ -141,6 +148,7 @@ pub fn heard_of(app: &AppHandle, desk: &Desk, told: &Told) {
 /// A file that a conversation wrote, or a command that ended in it: its task may need to know.
 pub fn did(desk: &Desk, place: &str, deed: &Deed) {
     if let Some(Wanted::Session(session)) = wanted(place) {
+        board::did(desk, session, deed);
         desk.tasks.did(session, deed.clone(), false);
     }
 }
@@ -237,11 +245,14 @@ mod tests {
         });
         let picture = crate::picture::Picture::for_tests(&root);
         let desk = Desk {
+            own_opencode: Default::default(),
             tasks: crate::tasks::Work::open(&root, picture.shown()),
             tables: crate::tables::Tables::open(&root),
             ideas: desk_ideas::Ideas::new(&root),
+            boards: crate::board::Boards::new(&root),
             harness: desk_harness::Offers::new(&root),
             days: crate::day::Days::new(&root),
+            project_versions: crate::versions::Work::new(&root, &root),
             picture,
             projects: Ok(Mutex::new(projects)),
             launcher: Launcher {
@@ -259,6 +270,7 @@ mod tests {
             loads: Default::default(),
             went: Default::default(),
             other_models: Default::default(),
+            model_places: Default::default(),
             versions: Default::default(),
         };
         Place {
@@ -416,6 +428,7 @@ mod tests {
                 last,
                 handed: false,
                 background: 0,
+                who: desk_claude_talk::Who::Person,
             }),
             why,
             first,

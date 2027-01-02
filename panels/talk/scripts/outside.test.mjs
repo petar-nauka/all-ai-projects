@@ -15,6 +15,10 @@ const WORDS = "desk-words: file:../../words";
 const CRATES = ["serde", "serde_json"];
 /** The same part of ours for the Rust side, from its one place. */
 const WORDS_OF_RUST = 'desk-words = { path = "../../../crates/desk-words" }';
+/** And the one list of the files that hold keys: it knows names of files and no program. */
+const KEYS_IN_FILES = 'desk-keys-in-files = { path = "../../../crates/desk-keys-in-files" }';
+/** The list of this part itself that its page and its Rust side are held to. */
+const OWN_LIST = "../../hidden-signs.json";
 /** The programs, and what only a bridge may know. */
 const NAMES = /codex|desk[-_]claude|tauri/i;
 
@@ -32,11 +36,11 @@ function needs(root) {
       for (const [, name] of text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*["']([\w@][\w@\/.-]*)["']/g))
         if (!PACKAGES.includes(name.split("/")[0]) && name !== "desk-words") say(file, name);
     if (file.endsWith(".rs"))
-      for (const [, path] of text.matchAll(/(?:\binclude(?:_str|_bytes)?!\s*\(\s*|#\[path\s*=\s*)"([^"]*)"/g)) say(file, path);
+      for (const [, path] of text.matchAll(/(?:\binclude(?:_str|_bytes)?!\s*\(\s*|#\[path\s*=\s*)"([^"]*)"/g)) if (path !== OWN_LIST) say(file, path);
   }
   const manifest = readFileSync(join(root, "core/Cargo.toml"), "utf8");
   const crates = /\n\[dependencies\]\n([\s\S]*?)(?:\n\[|$)/.exec(manifest.replaceAll("\r\n", "\n"))[1];
-  for (const [line, name] of crates.matchAll(/^([\w-]+)\s*=.*/gm)) if (!CRATES.includes(name) && line !== WORDS_OF_RUST) say(join(root, "core/Cargo.toml"), name);
+  for (const [line, name] of crates.matchAll(/^([\w-]+)\s*=.*/gm)) if (!CRATES.includes(name) && line !== WORDS_OF_RUST && line !== KEYS_IN_FILES) say(join(root, "core/Cargo.toml"), name);
   for (const [name, version] of Object.entries(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).dependencies))
     if (`${name}: ${version}` !== WORDS && (!PACKAGES.includes(name) || /[/\\]/.test(version))) say(join(root, "package.json"), `${name}: ${version}`);
   return found;
@@ -80,6 +84,8 @@ for (const [what, file, from, to] of [
   ["another crate", "core/Cargo.toml", "\nserde_json", '\ntoml = "1"\nserde_json'],
   ["a word of Codex in a sentence", "src/words.ts", "${who} иска достъп", "Codex иска достъп"],
   ["the words from another place", "core/Cargo.toml", "../../../crates/desk-words", "../../keys/desk-words"],
+  ["the list of the keys from another place", "core/Cargo.toml", "../../../crates/desk-keys-in-files", "../../keys/desk-keys-in-files"],
+  ["a list of another folder", "core/src/glance.rs", "../../hidden-signs.json", "../../../keys/hidden-signs.json"],
   ["a Rust file of another folder", "core/src/lib.rs", "mod view;", '#[path = "../../../keys/view.rs"]\nmod view;'],
 ])
   test(`found on a copy: ${what}`, () => {

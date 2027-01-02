@@ -1,12 +1,12 @@
 <!-- A request for approval that waits, whole, with its three buttons. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
-  import type { Decision, Request } from "./view";
+  import type { Decision, Request, Wanted } from "./view";
   import Changes from "./Changes.svelte";
   import { visible } from "./visible";
   import { rightsOf, W } from "./words";
 
-  let { request, who, decide, more }: { request: Request; who: string; decide: (decision: Decision) => void; more?: Snippet } = $props();
+  let { request, who, wanted, session, decide, more }: { request: Request; who: string; wanted?: Wanted; session?: string; decide: (decision: Decision) => void; more?: Snippet } = $props();
 
   /** A click that was meant for what stood here a moment ago decides nothing. */
   const ARMED = 600;
@@ -18,10 +18,10 @@
 
   const KINDS = ["command", "input", "files", "permissions", "tool", "serverAsks"] as const;
   const kind = $derived(KINDS.find((one) => one === request.what));
-  const title = $derived(kind === "command" && request.network ? W.request.network(who) : kind ? W.request[kind](who) : W.request.unknown(who, request.what));
+  const title = $derived(kind === "command" && request.network ? W.request.network(who) : kind ? W.request[kind](who) : (wanted?.title ?? W.request.unknown(who, request.what)));
   const rights = $derived(request.permissions && rightsOf(request.permissions));
   /** What cannot be said in words is opened at once. */
-  const unclear = $derived(!kind || request.what === "input" || !!rights?.unclear || (!!request.server && !request.server.yes && !request.server.page));
+  const unclear = $derived((!kind && !wanted) || request.what === "input" || !!rights?.unclear || (!!request.server && !request.server.yes && !request.server.page));
   const of = $derived(request.server);
 </script>
 
@@ -32,7 +32,7 @@
   {#if request.network}
     <p>{W.request.host} <code>{visible(`${request.network.protocol ?? "?"}://${request.network.host ?? "?"}`)}</code></p>
   {/if}
-  {#if request.command}
+  {#if request.command && !wanted?.whole}
     <pre>{visible(request.command)}</pre>
   {:else if request.what === "command" || request.what === "input"}
     <p class="warn">{W.request.noCommand(who)}</p>
@@ -71,6 +71,7 @@
   </details>
   <div class="buttons">
     {#if of?.yes ?? true}<button data-control="main" data-do="accept" disabled={!armed} title={W.request.allowHint} onclick={() => decide("accept")}>{W.request.allow}</button>{/if}
+    {#if session}<button data-control="quiet" data-do="accept-session" disabled={!armed} title={session} onclick={() => decide("acceptSession")}>{W.request.untilEnd}</button>{/if}
     <button data-control="quiet" data-do="decline" disabled={!armed} title={W.request.denyHint(who)} onclick={() => decide("decline")}>{W.request.deny}</button>
     <button data-control="quiet" data-do="cancel" disabled={!armed} title={W.request.stopHint} onclick={() => decide("cancel")}>{W.request.stop}</button>
     {@render more?.()}

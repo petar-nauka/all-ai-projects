@@ -34,10 +34,11 @@ await trial(async () => {
   const tools = () => w.js(`Object.fromEntries([...document.querySelectorAll("[data-tool]")].map(t=>[t.dataset.tool,t.querySelector("[role=status]").innerText.trim()]))`);
   const places = () => w.js(`Object.fromEntries([...document.querySelectorAll("[data-place]")].map(p=>[p.dataset.place,[p.innerText.trim(),!!p.parentElement.querySelector("[data-what=later]")]]))`);
   const diagnostics = async () => {
-    await w.click("#diagnostics");
+    await w.page("#diagnostics");
     await appears("[data-place=git]");
     const seen = await places();
     await w.click("#front header button");
+    await w.click(".settings [data-do=back]");
     return seen;
   };
   const NONE = "Не е намерен";

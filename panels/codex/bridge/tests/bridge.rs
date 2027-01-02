@@ -3,9 +3,9 @@
 
 use desk_conversation::{
     Act, Approvals, Approves, AsksTrust, By, Choice, Decided, Decision, Deed, Doing, Entry, Fill,
-    Form, Found, Gone, Heard, Held, Hold, Holds, How, Keep, LastTurn, Letter, Limits, Line, Load,
-    Mark, Me, Message, Named, NotGiven, NotTaken, Opening, Outcome, Own, PastList, Picked, Picture,
-    Piece, Place, Problem, Queued, Ran, Repository, Request, Rests, Reviewable, Reviewed,
+    Form, Found, Glance, Gone, Heard, Held, Hold, Holds, How, Keep, LastTurn, Letter, Limits, Line,
+    Load, Mark, Me, Message, Named, NotGiven, NotTaken, Opening, Outcome, Own, PastList, Picked,
+    Picture, Piece, Place, Problem, Queued, Ran, Repository, Request, Rests, Reviewable, Reviewed,
     SaidPlace, Sandbox, Sent, Server, Spot, Stage, Standing, Start, Talks, Top, Turn, Update,
     Waits, Wanted, What, Who,
 };
@@ -986,7 +986,10 @@ fn another_reviewer_or_version_means_no_turn() {
 
     let seat = Seat::at(&talks(), "a", &["old"], a_home(ACCOUNT));
     let checked = vec!["0.180".into()];
-    assert_eq!(seat.problem(), Problem::Version { found: Some("0.130.0".into()), checked });
+    assert_eq!(
+        seat.problem(),
+        Problem::Version { found: Some("0.130.0".into()), checked, differs: false }
+    );
     assert_eq!(seat.panel.see(|s| s.top.server.clone()), Server::Failed);
 
     let seat = Seat::at(&talks(), "a", &["broken"], a_home(ACCOUNT));
@@ -1132,6 +1135,130 @@ fn an_approval_from_another_conversation_is_not_hidden() {
     let method = "item/commandExecution/requestApproval";
     said(&seat, &json!({ "id": 71, "method": method, "params": params }));
     assert!(seat.request().elsewhere);
+}
+
+// ---- Read and answered on the row of „Общ преглед“ ----
+
+/// What stands on the row, once it is as `holds` says.
+fn glance(seat: &Seat, holds: impl Fn(&Glance) -> bool) -> Glance {
+    let end = std::time::Instant::now() + PATIENCE;
+    loop {
+        let now = seat.talks.glance(WINDOW, &seat.place);
+        if let Some(now) = now.clone().filter(|now| holds(now)) {
+            return now;
+        }
+        assert!(std::time::Instant::now() < end, "never on the row: {now:#?}");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+fn press(seat: &Seat, seen: &Glance, allows: bool) -> Result<(), String> {
+    seat.talks.decide_seen(WINDOW, &seat.place, seen, allows)
+}
+
+/// A request of Codex in its own conversation.
+fn asks(id: u32, what: &str, more: &Value) -> Value {
+    let mut params = json!({ "threadId": "conversation-1", "turnId": "t", "itemId": format!("i{id}"), "startedAtMs": 1 });
+    params.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+    json!({ "id": id, "method": format!("item/{what}/requestApproval"), "params": params })
+}
+
+#[test]
+fn a_command_read_on_its_row_is_allowed_once() {
+    let seat = Seat::new(&["play=ask-command", "record"]);
+    seat.say("изтрий старите снимки");
+    let seen = glance(&seat, |_| true);
+    assert!(seen.may());
+    assert_eq!(seen.command.as_deref(), Some(r"Remove-Item -Recurse .\стари-снимки"));
+    assert_eq!(seen.folder.as_deref(), Some(r"C:\Пробна папка"));
+    let good = std::thread::scope(|s| {
+        let all = [true, true, true].map(|yes| {
+            let (seat, seen) = (&seat, &seen);
+            s.spawn(move || press(seat, seen, yes))
+        });
+        all.into_iter().map(|one| one.join().unwrap()).filter(Result::is_ok).count()
+    });
+    assert_eq!(good, 1, "three presses are one answer");
+    seat.quiet();
+    assert_eq!(seat.answers(), ["Готово, направих го."]);
+    let sent = seat.record("client ").iter().filter(|m| m.get("result").is_some()).count();
+    assert_eq!(sent, 1);
+}
+
+/// Codex asks, and says what it is about later, under the same number.
+#[test]
+fn a_request_that_changes_under_its_number_is_read_again() {
+    let seat = Seat::new(&[]);
+    seat.ready();
+    said(&seat, &asks(73, "fileChange", &json!({ "reason": "Поправям." })));
+    let old = glance(&seat, |_| true);
+    assert_eq!((&*old.files, old.may()), (&[][..], false));
+    seat.quiet();
+    let item = json!({ "type": "fileChange", "id": "i73", "status": "inProgress",
+        "changes": [{ "path": "а.md", "kind": { "type": "update" }, "diff": "" }] });
+    said(
+        &seat,
+        &json!({ "method": "item/started",
+        "params": { "threadId": "conversation-1", "turnId": "t", "startedAtMs": 1, "item": item } }),
+    );
+    let new = glance(&seat, |now| !now.files.is_empty());
+    assert_eq!(new.number, old.number, "the same number, so a number would not do");
+    assert!(press(&seat, &old, false).unwrap_err().contains("вече е друго"));
+    assert!(press(&seat, &new, true).is_err(), "files get no yes here");
+    assert_eq!(seat.waiting(), 1);
+    press(&seat, &new, false).unwrap();
+    assert_eq!(seat.waiting(), 0);
+}
+
+#[test]
+fn a_press_for_what_codex_took_back_answers_nothing() {
+    let seat = Seat::new(&[]);
+    seat.ready();
+    said(&seat, &asks(71, "commandExecution", &json!({ "command": "dir" })));
+    let old = glance(&seat, Glance::may);
+    seat.quiet();
+    let gone = json!({ "method": "serverRequest/resolved",
+        "params": { "threadId": "conversation-1", "requestId": 71 } });
+    let next = asks(72, "commandExecution", &json!({ "command": "del a" }));
+    std::fs::write(seat.home.path().join("say.jsonl"), format!("{gone}\n{next}\n")).unwrap();
+    seat.say("say");
+    let new = glance(&seat, |now| now.command.as_deref() == Some("del a"));
+    assert!(press(&seat, &old, true).is_err() && press(&seat, &old, false).is_err());
+    assert_eq!(seat.talks.glance(WINDOW, "a"), Some(new));
+}
+
+#[test]
+fn what_codex_says_more_of_gets_only_a_no_on_the_row() {
+    let seat = Seat::new(&[]);
+    seat.ready();
+    for (id, more) in (80..).zip([
+        json!({ "additionalPermissions": { "network": { "enabled": true } } }),
+        json!({ "environmentId": "elsewhere" }),
+        json!({ "availableDecisions": ["decline", "cancel"] }),
+        json!({ "threadId": "helper" }),
+        json!({ "ofALaterVersion": 5 }),
+        json!({ "command": null }),
+    ]) {
+        let mut all = json!({ "command": "dir", "cwd": r"C:\проект" });
+        all.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        said(&seat, &asks(id, "commandExecution", &all));
+        let seen = glance(&seat, |_| true);
+        assert!(!seen.may() && seen.command.is_none(), "{more}: {seen:#?}");
+        assert!(press(&seat, &seen, true).is_err());
+        press(&seat, &seen, false).unwrap();
+        seat.quiet();
+    }
+    // For the network the card is opened.
+    said(
+        &seat,
+        &asks(
+            90,
+            "commandExecution",
+            &json!({ "networkApprovalContext": { "host": "а.bg", "protocol": "https" } }),
+        ),
+    );
+    seat.request();
+    assert_eq!(seat.talks.glance(WINDOW, "a"), None);
 }
 
 #[test]
@@ -6592,4 +6719,127 @@ fn a_question_that_nobody_answers_starts_nothing_also_after_the_end() {
         s.top.asks_trust.clone().filter(|one| one.inside.servers.first == ["other: other.cmd"])
     });
     assert!(seen.again && !project.was_started());
+}
+
+const DESCRIBED: &str = concat!(
+    "describes=",
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../../crates/desk-codex/tests/common/described-0.180.json"
+);
+
+/// As the host has it: what the person lets in is kept in this file.
+fn letting_in(file: &Path) -> Arc<Talks> {
+    let me = Me { name: "project-desk".into(), title: "Project Desk".into(), version: "1".into() };
+    Arc::new(Talks::new(me).letting_in(file.into()))
+}
+
+fn idle(seat: &Seat) {
+    seat.panel.until("the conversation", |s| (s.top.state == Some(Doing::Idle)).then_some(()));
+}
+
+#[test]
+fn a_newer_codex_waits_for_the_person_and_then_is_let_in_for_all() {
+    let place = a_folder();
+    let file = place.path().join("data/let-in");
+    let talks = letting_in(&file);
+    let seat = Seat::at(&talks, "a", &["new", "record", DESCRIBED], a_home(ACCOUNT));
+    let problem = seat.problem();
+    assert!(
+        matches!(&problem, Problem::Untried { found, .. } if found == "0.181.0"),
+        "{problem:?}"
+    );
+    let shown = serde_json::to_value(&problem).unwrap();
+    assert_eq!(shown, json!({ "kind": "untried", "found": "0.181.0" }));
+    assert!(talks.say(WINDOW, "a", "здравей").is_err());
+    assert!(!seat.record("client ").iter().any(|m| m["method"] == "account/read"));
+    assert!(!file.exists() && !file.with_extension("description").exists());
+
+    talks.let_in(WINDOW, "a").unwrap();
+    idle(&seat);
+    seat.panel.see(|s| {
+        assert_eq!((s.top.untried, s.top.version.as_deref()), (true, Some("0.181.0")));
+        assert_eq!(s.top.approves, Approves::Person);
+    });
+    assert!(talks.let_in(WINDOW, "a").is_err(), "nothing waits for it any more");
+    // Another conversation is not asked about it, also after a new start of the program.
+    for talks in [talks, letting_in(&file)] {
+        idle(&Seat::at(&talks, "b", &["new", DESCRIBED], a_home(ACCOUNT)));
+    }
+}
+
+#[test]
+fn a_newer_codex_that_speaks_otherwise_or_says_nothing_of_itself_is_not_offered() {
+    for modes in [&["new", DESCRIBED, "changed=auto_review"][..], &["new"]] {
+        let place = a_folder();
+        let talks = letting_in(&place.path().join("let-in"));
+        let seat = Seat::at(&talks, "a", modes, a_home(ACCOUNT));
+        let (found, checked) = (Some("0.181.0".into()), vec!["0.180".into()]);
+        assert_eq!(seat.problem(), Problem::Version { found, checked, differs: true });
+        assert!(talks.let_in(WINDOW, "a").is_err());
+    }
+}
+
+#[test]
+fn one_that_was_let_in_is_held_to_the_same_rules() {
+    let place = a_folder();
+    let talks = letting_in(&place.path().join("let-in"));
+    let seat = Seat::at(&talks, "a", &["new", "strict", DESCRIBED], a_home(ACCOUNT));
+    assert!(matches!(seat.problem(), Problem::Untried { .. }));
+    talks.let_in(WINDOW, "a").unwrap();
+    seat.panel
+        .until("the other reviewer", |s| (s.top.problem == Some(Problem::Reviewer)).then_some(()));
+    assert!(talks.say(WINDOW, "a", "здравей").is_err());
+}
+
+/// That `total` is the sum of the whole conversation is of the description of its messages.
+#[test]
+fn the_whole_of_a_conversation_is_told_after_each_turn() {
+    use desk_costs::{Otherwise, Says, Sum, Total};
+    let used = Arc::new(Mutex::new(vec![]));
+    let to = Arc::clone(&used);
+    let me =
+        Me { name: "project-desk".into(), title: "Project Desk".into(), version: "0.1.0".into() };
+    let talks = Talks::new(me).counting(move |place, says| {
+        assert_eq!(place, "a");
+        to.lock().unwrap().push(says);
+    });
+    let seat = Seat::at(&Arc::new(talks), "a", &["fill"], a_home(ACCOUNT));
+    seat.ready();
+    let open = seat.panel.see(|s| s.top.conversation.clone().unwrap());
+    let (conversation, model) = (open.id, open.model);
+    let sum = |input: u64, cached: u64| Sum {
+        sent: Some(input - cached),
+        answered: Some(0),
+        cached: Some(cached),
+        ..Sum::default()
+    };
+    let after = |tokens: u64| Says {
+        conversation: conversation.clone(),
+        new: true,
+        before: false,
+        all: vec![Total {
+            counter: String::new(),
+            model: model.clone(),
+            sum: sum(3 * tokens, 3 * tokens / 4),
+        }],
+        otherwise: Otherwise::Now(vec![(model.clone(), sum(tokens, tokens / 4))]),
+    };
+    let heard = || std::mem::take(&mut *used.lock().unwrap());
+    // The panel sees the end of a turn before the host does.
+    let turn = |text: &str| {
+        seat.say(text);
+        seat.quiet();
+        let end = Instant::now() + PATIENCE;
+        while used.lock().unwrap().is_empty() {
+            assert!(Instant::now() < end, "never told after {text}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    };
+    assert_eq!(heard(), [], "nothing was said in it yet");
+    turn("a");
+    assert_eq!(heard(), [after(41_000)]);
+    turn("b");
+    assert_eq!(heard(), [after(42_000)]);
+    seat.talks.close(WINDOW, "a");
+    assert_eq!(heard(), [], "what was told is not told again");
 }

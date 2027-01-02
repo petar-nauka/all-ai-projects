@@ -202,8 +202,42 @@ pub struct TurnEnd {
     pub usage: Value,
     /// An estimate that Claude Code makes for the whole run, not a bill.
     pub cost_usd: Option<f64>,
+    /// By model, everything that the conversation has used until now, with its helpers. Empty in a
+    /// version that does not say it. DOCUMENTED: `agent-sdk/cost-tracking`, "modelUsage".
+    pub all: Vec<(String, Tokens)>,
+    /// What this turn has used, without its helpers.
+    pub tokens: Option<Tokens>,
     pub line: Value,
 }
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Tokens {
+    /// New in the questions.
+    pub input: u64,
+    /// New too, and written into the memory of the service.
+    pub written: u64,
+    /// Read again from that memory.
+    pub read: u64,
+    pub output: u64,
+}
+
+impl Tokens {
+    /// By the names of its fields, in the order of the fields here. Without the first and the last it
+    /// says nothing.
+    fn of(value: &Value, [input, written, read, output]: [&str; 4]) -> Option<Self> {
+        Some(Self {
+            input: value[input].as_u64()?,
+            written: value[written].as_u64().unwrap_or(0),
+            read: value[read].as_u64().unwrap_or(0),
+            output: value[output].as_u64()?,
+        })
+    }
+}
+
+const BY_MODEL: [&str; 4] =
+    ["inputTokens", "cacheCreationInputTokens", "cacheReadInputTokens", "outputTokens"];
+const OF_THE_TURN: [&str; 4] =
+    ["input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens"];
 
 #[derive(Clone, PartialEq)]
 pub struct Notice {
@@ -429,6 +463,13 @@ impl TurnEnd {
             errors: texts(&line["errors"]),
             usage: line["usage"].clone(),
             cost_usd: line["total_cost_usd"].as_f64(),
+            all: line["modelUsage"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(model, used)| Some((model.clone(), Tokens::of(used, BY_MODEL)?)))
+                .collect(),
+            tokens: Tokens::of(&line["usage"], OF_THE_TURN),
             line: line.clone(),
         })
     }

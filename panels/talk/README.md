@@ -83,6 +83,7 @@ A list of entries, and above it how the conversation stands. A program tells wha
 | `head`, `headed` | The line above the conversation |
 | `own`, `whole` | An entry of the program's own kind; the class of one that is read from its beginning |
 | `notices` | What stops the conversation: a wrong version, no login, a changed account |
+| `wants` | The words for a request of a kind that only this program has: over its card, and for the line that stays. Without them the card says that the window does not know the kind |
 | `beside` | In the row of the buttons of each card that waits, and so under what is asked: what only this program has there, such as the words with a refusal |
 | `last` | A line after the last entry |
 | `choices`, `menus` | The buttons in the line for writing, and what their menus hold |

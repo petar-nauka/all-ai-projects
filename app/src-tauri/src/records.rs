@@ -83,7 +83,7 @@ fn over(
     became: Became,
     wrote: Option<Vec<PathBuf>>,
 ) -> Result<(), String> {
-    let (asked, project, own, way) = {
+    let (asked, project, own, way, in_copy) = {
         let projects = desk.projects()?;
         let known = projects.records().map_err(text)?;
         let asked = known
@@ -98,6 +98,7 @@ fn over(
             folder(projects.folder(project))?,
             projects.to_show(session).map_err(text)?.folder,
             projects.way_of(session).map_err(text)?,
+            projects.copy_of(session).map_err(text)?.is_some(),
         )
     };
     let since = UNIX_EPOCH + Duration::from_millis(asked.max(0) as u64);
@@ -107,7 +108,8 @@ fn over(
     };
     // Only a turn that ended well can have done what it was asked.
     let files = match became {
-        Became::Done => seen(&wrote, since, &project, &own),
+        // A file of a separate copy would be opened in the project, where it is another one or none.
+        Became::Done if !in_copy => seen(&wrote, since, &project, &own),
         _ => vec![],
     };
     let projects = desk.projects()?;

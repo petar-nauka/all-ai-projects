@@ -114,7 +114,7 @@ impl Helpers {
     }
 
     /// What cannot be read allows nothing.
-    fn choices(&self, project: &Project) -> Option<Choices> {
+    pub(crate) fn choices(&self, project: &Project) -> Option<Choices> {
         let _alone = lock(&self.alone);
         let kept = self.read().ok()?;
         let own = kept.projects.into_iter().find(|one| one.project == *project)?.choice;
@@ -400,6 +400,7 @@ impl HelpersNow {
             read: false,
             gone: matches!(what, HelperSays::Gone(_)),
             server: false,
+            names: false,
             helper: Some(HelperNote { session_name, what }),
         };
         match news {

@@ -516,6 +516,7 @@ dependencies = [
 name = "desk-changes"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "serde",
  "windows-sys 0.101.0",
@@ -541,6 +542,13 @@ dependencies = [
  "serde",
  "tauri",
  "tauri-build",
+]
+
+[[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

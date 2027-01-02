@@ -28,10 +28,12 @@
   let { project, end }: { project: Project; end: Snippet } = $props();
 
   /** A tab is never narrower, so whether all of them fit is known without a look at the page. */
-  const LEAST = 172;
+  const LEAST = 168;
+  /** Of the one in front: it has one more button, and its name is whole in each look. */
+  const FRONT = 172;
   /** Of a tab whose words are all seen, and of what stands after the tabs when it has its words. */
   const USUAL = 210;
-  const REST = 520;
+  const REST = 740;
 
   let row: HTMLElement;
   /** The room for the tabs together with the numbers at both ends. */
@@ -54,7 +56,7 @@
   const halves = $derived(room.seesTwo(project) ? room.halvesOf(project.id) : undefined);
   const sideOf = (place: string) => (halves?.left === place ? "left" : halves?.right === place ? "right" : null);
   const closed = $derived(project.sessions.filter((s) => s.closed));
-  const tight = $derived(tabs.length * LEAST > width);
+  const tight = $derived((tabs.length - 1) * LEAST + FRONT > width);
   /** By how many tabs there are and not by their width, so that the signs do not come and go. */
   const wordy = $derived(all - tabs.length * USUAL > REST);
   const last = $derived(room.lastProgram(project));
@@ -390,7 +392,7 @@
   const processOf = (s: Session) => (s.way === "conversation" ? talkStanding(talkOf(s)) : standing(room.terminals.get(s.id)));
 
   const signTitle = (p: (typeof PROGRAMS)[number]) => {
-    const words = p.id === "terminal" ? Q.newTerminal : Q.newWith(p.name);
+    const words = p.id === "terminal" ? Q.newTerminal : Q.newWith(p.id === "opencode" ? p.name.charAt(0).toLowerCase() + p.name.slice(1) : p.name);
     return p.id === last ? inForce.keys.title("sessions.new", words) : words;
   };
 
@@ -687,7 +689,7 @@
     /* As wide as its words. When there is no room, one that waits gives way last. */
     position: relative;
     flex: 0 1000 auto;
-    min-width: calc(172px - var(--f-session-gap));
+    min-width: calc(168px - var(--f-session-gap)); /* LEAST */
     max-width: 320px;
     display: flex;
     border-top: var(--f-session-line);
@@ -696,6 +698,9 @@
     corner-shape: var(--f-curve);
     background: var(--state-tab, var(--f-session-ground));
     color: var(--soft);
+  }
+  .tab.chosen {
+    min-width: calc(172px - var(--f-session-gap)); /* FRONT */
   }
   .tab.waits {
     flex-shrink: 1;
@@ -795,6 +800,20 @@
     min-width: 3ch;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  /* Why one waits is what has to be read: its account gives way whole, and its space with it. It is in the line under
+     the row too. */
+  .tab.waits .second {
+    gap: 0;
+  }
+  .tab.waits .account {
+    /* So many times more, that the reason does not lose even a part of a point: it would end in „…“ for that. */
+    flex-shrink: 1000000;
+    min-width: 0;
+  }
+  .tab.waits .account::after {
+    content: "";
+    padding-inline-start: 6px;
   }
   /* The hour stands in the line under the row. */
   .second :global(time) {

@@ -1,0 +1,32 @@
+[package]
+name = "desk-versions"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Versions of a project on this computer: kept, listed, compared and removed, for Project Desk"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+desk-changes = { path = "../desk-changes" }
+desk-keys-in-files = { path = "../desk-keys-in-files" }
+desk-parcel = { path = "../desk-parcel" }
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Only the speed of the tests, as in desk-parcel.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3

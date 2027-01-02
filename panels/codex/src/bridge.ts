@@ -8,7 +8,10 @@ import type { By, Decision, Drag, Found, Line, Named, Opening, Outcome, Person, 
 
 
 export type Problem =
-  | { kind: "version"; found: string | null; checked: string[] }
+  /** `differs`: a newer one, whose messages are not all known. */
+  | { kind: "version"; found: string | null; checked: string[]; differs?: boolean }
+  /** A newer one that was not tried. Its messages are known, and it waits for `letIn`. */
+  | { kind: "untried"; found: string }
   | { kind: "login" }
   | { kind: "reviewer" }
   | { kind: "return"; why: string }
@@ -27,6 +30,8 @@ export type Who =
 
 export type Top = Common.Top & {
   version: string | null;
+  /** The program was not tried with this version, and the person has let it in. */
+  untried?: boolean;
   problem: Problem | null;
   account: Who | null;
   /** What the project has set for Codex waits for the answer of the person, and nothing starts before it. */
@@ -270,6 +275,8 @@ export const reply = (place: string, number: number, answers: Record<string, str
 export const approves = (place: string, to: Approves, sure = false) => ask("approves", { place, to, sure });
 /** The answer to `Top.asksTrust`. `null` takes an earlier one back: Codex is started again, and asks. */
 export const trust = (place: string, yes: boolean | null) => ask("trust", { place, yes });
+/** The answer to the problem `untried`, for every conversation until Codex is updated. */
+export const letIn = (place: string) => ask("let_in", { place });
 export const accountSeen = (place: string) => ask("account_seen", { place });
 export const stop = (place: string) => ask("stop", { place });
 export const end = (place: string) => ask("end", { place });

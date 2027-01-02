@@ -37,6 +37,10 @@ const PATIENCE: Duration = Duration::from_secs(5);
 
 /// In signs.
 pub const LONGEST_NAME: usize = 80;
+/// In signs, as the name. Of the address and of the note, each.
+pub const LONGEST_NOTE: usize = 200;
+/// A shorter value may stand in a note by chance.
+const SHORTEST_SEEN: usize = 8;
 /// In bytes. A file with a key fits.
 pub const LONGEST_VALUE: usize = 64 * 1024;
 
@@ -98,6 +102,11 @@ pub struct Entry {
     /// Its own for ever: a number is not given again after a removal.
     pub number: i64,
     pub name: String,
+    /// Of the server that takes it, and what it is for, in his words: each session of its projects is
+    /// told both. They are no secret, and the lock does not prove them: 0.6.1 keeps them, but would lose
+    /// the value if that hung on them. Nothing holds the value to this address.
+    pub address: String,
+    pub note: String,
     pub projects: For,
     /// The user wants to be asked at each use, and not once in a session.
     pub ask: bool,
@@ -120,6 +129,8 @@ impl Entry {
 #[derive(Debug, Default)]
 pub struct Change {
     pub name: Option<String>,
+    pub address: Option<String>,
+    pub note: Option<String>,
     pub value: Option<Hidden>,
     pub projects: Option<For>,
     pub ask: Option<bool>,
@@ -150,6 +161,10 @@ struct Kept {
 struct Secret {
     number: i64,
     name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    address: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    note: String,
     /// Sealed, or with a lock closed under the key of the file, in hexadecimal digits.
     value: String,
     /// As [`For::written`] gives them.
@@ -209,7 +224,21 @@ impl Store {
         projects: impl Into<For>,
         ask: bool,
     ) -> Result<i64, SecretError> {
+        self.add_told(name, ("", ""), value, projects, ask)
+    }
+
+    /// The same, with the address and the note that sessions are told.
+    pub fn add_told(
+        &self,
+        name: &str,
+        (address, note): (&str, &str),
+        value: &Hidden,
+        projects: impl Into<For>,
+        ask: bool,
+    ) -> Result<i64, SecretError> {
         let (name, _) = (usable(name)?, keepable(value)?);
+        let (address, note) = (sayable(address)?, sayable(note)?);
+        [name, address, note].iter().try_for_each(|text| holds_no(text, value))?;
         let projects = projects.into().written();
         self.write(|kept, key| {
             free(kept, name, None)?;
@@ -218,6 +247,8 @@ impl Store {
             let mut secret = Secret {
                 number,
                 name: name.into(),
+                address: address.into(),
+                note: note.into(),
                 value: String::new(),
                 projects,
                 ask,
@@ -233,6 +264,8 @@ impl Store {
 
     pub fn change(&self, number: i64, change: Change) -> Result<Entry, SecretError> {
         let name = change.name.as_deref().map(usable).transpose()?;
+        let address = change.address.as_deref().map(sayable).transpose()?;
+        let note = change.note.as_deref().map(sayable).transpose()?;
         change.value.as_ref().map(keepable).transpose()?;
         let anew = change.value.is_some() && change.projects.is_some() && change.ask.is_some();
         self.write(|kept, key| {
@@ -247,7 +280,25 @@ impl Store {
                 Some(_) if !(anew && name.is_some()) => Some(shown(secret, key)?),
                 _ => None,
             };
+            // A value that does not open now is no reason to keep a note from him.
+            let now_kept = match &change.value {
+                None if name.is_some() || note.is_some() || address.is_some() => {
+                    shown(secret, key).ok()
+                }
+                _ => None,
+            };
+            if let Some(value) = change.value.as_ref().or(now_kept.as_ref()) {
+                holds_no(name.unwrap_or(&secret.name), value)?;
+                holds_no(address.unwrap_or(&secret.address), value)?;
+                holds_no(note.unwrap_or(&secret.note), value)?;
+            }
             secret.changed = now();
+            if let Some(address) = address {
+                secret.address = address.into();
+            }
+            if let Some(note) = note {
+                secret.note = note.into();
+            }
             if let Some(name) = name {
                 secret.name = name.into();
             }
@@ -673,6 +724,8 @@ fn entry(s: &Secret) -> Entry {
     Entry {
         number: s.number,
         name: s.name.clone(),
+        address: s.address.clone(),
+        note: s.note.clone(),
         projects: For::read(&s.projects),
         ask: s.ask,
         changed: s.changed,
@@ -689,6 +742,44 @@ fn usable(name: &str) -> Result<&str, SecretError> {
     } else {
         Ok(name)
     }
+}
+
+fn sayable(note: &str) -> Result<&str, SecretError> {
+    let note = note.trim();
+    if note.contains(char::is_control) {
+        Err(SecretError::BadNote)
+    } else if note.chars().count() > LONGEST_NOTE {
+        Err(SecretError::LongNote)
+    } else {
+        Ok(note)
+    }
+}
+
+/// He may paste the key into the wrong field, and the name, the address and the note go to the service of each
+/// model. A field of one line may have lost the line ends of a longer key, and in an address it can stand as `%2B`.
+fn holds_no(text: &str, value: &Hidden) -> Result<(), SecretError> {
+    let undone = percent_undone(text);
+    let holds = |line: &str| {
+        text.contains(line) || undone.windows(line.len()).any(|part| part == line.as_bytes())
+    };
+    let mut lines = value.expose().lines().map(str::trim);
+    if lines.any(|line| line.len() >= SHORTEST_SEEN && holds(line)) {
+        Err(SecretError::ValueInNote)
+    } else {
+        Ok(())
+    }
+}
+
+fn percent_undone(text: &str) -> Vec<u8> {
+    let (mut rest, mut whole) = (text.as_bytes(), Vec::new());
+    while let [first, after @ ..] = rest {
+        let digits = after.first_chunk::<2>().filter(|two| two.iter().all(u8::is_ascii_hexdigit));
+        let byte = digits.and_then(|two| u8::from_str_radix(str::from_utf8(two).ok()?, 16).ok());
+        let byte = byte.filter(|_| *first == b'%');
+        whole.push(byte.unwrap_or(*first));
+        rest = if byte.is_some() { &after[2..] } else { after };
+    }
+    whole
 }
 
 fn keepable(value: &Hidden) -> Result<(), SecretError> {
@@ -868,6 +959,7 @@ mod tests {
             value: Some(hidden("example-new-not-real")),
             projects: Some(For::All),
             ask: Some(true),
+            ..Change::default()
         };
         store.change(one, anew).unwrap();
         assert_eq!(store.value(one).unwrap().expose(), "example-new-not-real");

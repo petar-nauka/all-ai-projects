@@ -1,0 +1,21 @@
+[package]
+name = "desk-costs"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+description = "What each project costs: hours, tokens and money by day, without a name, a text or a path"
+
+# Its own workspace: it does not depend on the program in project-desk/app.
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+desk-day = { path = "../desk-day" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

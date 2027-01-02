@@ -525,6 +525,7 @@ name = "desk-claude-talk"
 version = "0.1.0"
 dependencies = [
  "desk-claude",
+ "desk-costs",
  "desk-talk",
  "desk-words",
  "serde",
@@ -545,9 +546,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-costs"
+version = "0.1.0"
+dependencies = [
+ "desk-day",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "desk-day"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "desk-talk"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "serde",
  "serde_json",

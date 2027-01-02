@@ -447,7 +447,7 @@
             {#if line.row.kind === "link"}<span class="soft">{W.tree.link}</span>{/if}
           </div>
         {:else}
-          <div class="row soft" style:transform={y} style:padding-left={indent}>
+          <div class="row soft" title={line.note} style:transform={y} style:padding-left={indent}>
             <span class="mark"></span><span class="name">{line.note}</span>
           </div>
         {/if}

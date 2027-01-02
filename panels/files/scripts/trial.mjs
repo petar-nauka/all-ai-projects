@@ -2200,8 +2200,44 @@ const parts = {
     await search("няма такава дума");
     await ended();
     check("nothing found is said", /^Няма такъв текст/.test(await w.js(says)));
+
+    // A portion of an answer that never comes. Of each list that is asked for meanwhile the first one is lost.
+    await w.js(`(()=>{const c=window.__TAURI_INTERNALS__.callbacks, set=c.set.bind(c);
+      window.lost=0; c.set=(id,f)=>set(id,(d)=>{ if(window.losing&&d&&d.index===0&&"message" in d){window.lost++;return} return f(d)})})()`);
+    const losing = (now) => w.js(`(()=>{window.losing=${now}; const n=window.lost; window.lost=0; return n})()`);
+    const notWhole = "Част от отговора не пристигна и списъкът може да не е пълен. Опитай отново.";
+    await losing(true);
+    await search("воДОрод");
+    await w.until(`${says}.includes(${JSON.stringify(notWhole)})`);
+    check("a lost portion ends the search inside files with words, and not with „no such text“", [(await losing(false)) > 0, (await w.js(says)).startsWith(notWhole), await w.js(`!!document.querySelector("[data-do=stop]")`)], [true, true, false]);
+    await w.picture("14-inside-lost");
+    await search("воДОрод");
+    await ended();
+    check("the next search is whole again", [(await w.js(hits)).length, (await w.js(says)).includes(notWhole)], [2, false]);
+
     await w.key("Escape", "Escape", 27);
     check("Escape goes back to the tree", [await w.js(`!!document.querySelector(".inside")`), (await w.js(rows)).includes("Статии")], [false, true]);
+
+    await w.key("KeyP", "п", 80, 2);
+    await w.until(`document.querySelector("dialog[open] input")`);
+    await losing(true);
+    await w.type("друга");
+    await w.until(`document.querySelector("dialog[open]").innerText.includes(${JSON.stringify(notWhole)})`);
+    check("a lost portion is told in the search by name", (await losing(false)) > 0);
+    await w.key("Escape", "Escape", 27);
+    await w.until(`!document.querySelector("dialog[open]")`);
+
+    const notes = `[...document.querySelectorAll(".list .row.soft")].map(r=>r.innerText.trim())`;
+    await losing(true);
+    await w.click("[data-do=refresh]");
+    const cut = "Може да не е всичко. Прочети отново.";
+    await w.until(`${notes}.includes(${JSON.stringify(cut)})`);
+    check("a lost portion is told in the tree", (await losing(false)) > 0);
+    check("and its words fit in the row", await w.js(`[...document.querySelectorAll(".list .row.soft .name")].every(n=>n.scrollWidth<=n.clientWidth)`));
+    await w.picture("14-tree-lost");
+    await w.click("[data-do=refresh]");
+    await w.until(`!${notes}.includes(${JSON.stringify(cut)}) && ${rows}.includes("Статии")`);
+    check("read again, the folder is whole", await w.js(notes), []);
     await w.close();
   },
 
@@ -2683,7 +2719,10 @@ const parts = {
     check("in a low window too, without scrolling", await w.js(`(()=>{const d=document.querySelector("dialog").getBoundingClientRect(); return [...document.querySelectorAll(".ways button")].every(b=>{const r=b.getBoundingClientRect(); return r.bottom<=d.bottom && document.elementFromPoint(r.x+9,r.y+9)===b})})()`));
     await w.picture("55-marks-low");
     await w.send("Emulation.clearDeviceMetricsOverride");
+    await w.until(`innerHeight!==520`);
+    await sleep(60);
     await w.click("[data-do=cancel]");
+    await w.until(`!document.querySelector("dialog")`);
 
     await w.open("бележка.md");
     await offer();
@@ -2845,9 +2884,10 @@ const parts = {
     const image = `document.querySelector("section .place img")`;
     const facts = async () => (await w.js(text("section [data-facts]")))?.replace(/\s+/g, " ");
     const says = text("section .says");
+    // The place of a picture is measured a frame after it is drawn first; until then the picture has no size.
     const see = async (path, wide) => {
       await w.pick(path);
-      await w.until(`document.querySelector(".tab.front")?.dataset.doc===${JSON.stringify(path)} && ${image}?.naturalWidth===${wide}`);
+      await w.until(`document.querySelector(".tab.front")?.dataset.doc===${JSON.stringify(path)} && ${image}?.naturalWidth===${wide} && ${image}.offsetWidth>0`);
     };
     for (const [name, wide, high, bytes] of [
       ["малка.png", 40, 20], ["снимка.jpg", 300, 200], ["уеб.webp", 300, 200], ["точка.gif", 1, 1, "42 байта"], ["стара.bmp", 16, 8, "438 байта"], ["знак.ico", 16, 16, "116 байта"], ["нова.avif", 16, 8, "313 байта"],
@@ -3290,6 +3330,8 @@ ${rows}<h2 id="долу">Долу</h2>${long}</body></html>`;
 
     await w.open("записан.md");
     await w.save();
+    // Its file goes a moment after the page says so.
+    for (let i = 0; i < 50 && kept().length >= names.length; i++) await sleep(100);
     check("a save removes the draft", [kept().length, on("записан.md"), await w.js(`!!${drafted}`)], [names.length - 1, `${BOM}${text0("записан.md").replaceAll("\n", "\r\n")}`, false]);
     writeFileSync(join(root, "записан.md"), first);
     await w.open("отказан.md");
@@ -3537,6 +3579,8 @@ ${rows}<h2 id="долу">Долу</h2>${long}</body></html>`;
     await w.open("проба.md");
     // The colours of the parts come a little after the text, and two pictures of one place are compared.
     await w.until(`[1,5,7].every(n=>document.querySelector(".text .cm-line:nth-child("+n+") span"))`);
+    // The cursor stands in the first line and blinks.
+    await w.js(`document.activeElement.blur()`);
     for (const [n, what] of [[1, "a heading"], [3, "a line"], [5, "a line that leans"], [7, "code"]]) await c.letters(`the editor, ${what}`, `.text .cm-line:nth-child(${n})`);
     await w.picture("letters-editor");
     await w.click("[data-do=preview]");
@@ -4107,13 +4151,25 @@ const measures = {
     const [first, all] = [[], []];
     for (let i = 0; i < 4; i++) {
       await w.js(`(()=>{const e=document.querySelector("[data-inside]"); e.value="## воДОрод 1"; e.dispatchEvent(new Event("input",{bubbles:true}))})()`);
-      const [a, b, lines] = await w.js(`(async()=>{
-        const frame=()=>new Promise(r=>requestAnimationFrame(()=>setTimeout(r)));
-        const t=performance.now(); document.querySelector(".inside form").requestSubmit(); await frame();
-        while(!document.querySelector("[data-hit]")) await frame();
-        const a=performance.now()-t;
-        while(document.querySelector("[data-do=stop]")) await frame();
-        return [a, performance.now()-t, document.querySelectorAll("[data-hit]").length]})()`);
+      // The page keeps the times, and is asked from outside: once in some twenty runs this was silent for ten minutes, and nobody knew who waited.
+      await w.js(`(()=>{
+        const mine=window.timed={frames:0}, t=performance.now();
+        const look=()=>{
+          mine.frames++;
+          if(!mine.first&&document.querySelector("[data-hit]")) mine.first=performance.now()-t;
+          if(mine.first&&!document.querySelector("[data-do=stop]")) mine.end=performance.now()-t;
+          else if(window.timed===mine) requestAnimationFrame(()=>setTimeout(look));
+        };
+        document.querySelector(".inside form").requestSubmit(); requestAnimationFrame(()=>setTimeout(look))})()`);
+      const state = () => w.js(`({...timed,lines:document.querySelectorAll("[data-hit]").length,runs:!!document.querySelector("[data-do=stop]"),says:document.querySelector(".inside [role=status]")?.innerText})`);
+      let now;
+      for (const from = Date.now(); !(now = await state()).end && Date.now() - from < 120_000; ) await sleep(50);
+      if (!now.end) {
+        const busy = used(w.pid);
+        await sleep(3000);
+        throw new Error(`search ${i + 1} did not end in two minutes: ${JSON.stringify([now, busy])}, three seconds later ${JSON.stringify([await state(), used(w.pid)])}`);
+      }
+      const [a, b, lines] = [now.first, now.end, now.lines];
       if (!i) {
         console.log(`     search inside 10,000 files that nobody has read since they were written, once: first answers ${Math.round(a)} ms, the end ${Math.round(b)} ms, ${lines} lines`);
         console.log(`     ${await w.js(text(".inside [role=status]"))}`);

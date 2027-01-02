@@ -10,7 +10,6 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameS
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { measureHere, SEVEN } from "./contrast.mjs";
-import { LINE } from "../../panels/secret-use/src/words.ts";
 import { began, built, check, family, left, open, place, prepare, screen, sleep, standing, text, trial } from "./window.mjs";
 
 const q = JSON.stringify;
@@ -78,6 +77,13 @@ await trial(async () => {
     }
     throw new Error(`no answer: ${file}`);
   };
+  /** What the program told a session at its start, by the arguments with which it was started. */
+  const toldAtStart = ({ arguments: all }) => {
+    const codex = all.find((one) => one.startsWith("developer_instructions="));
+    return codex ? JSON.parse(codex.slice(codex.indexOf("=") + 1)) : all[all.indexOf("--append-system-prompt") + 1];
+  };
+  /** Which of the keys it names, and whether it holds a value. */
+  const knows = (session) => [["Ключ за магазина", "Ключ за новините", COMMON].filter((name) => toldAtStart(session).includes(`\n- "${name}"`)), VALUES.filter((v) => JSON.stringify(session).includes(v))];
   const run = (name, ...command) => ["run", "--as", `KEY=${name}`, "--", ...command];
   const wants = (session, ...command) => order(session, { program: "desk-secret", arguments: run("Ключ за магазина", ...command) });
   const says = [shop, "say", "KEY"];
@@ -159,11 +165,9 @@ await trial(async () => {
   await press(".secrets [data-do=uses]");
   check("the page of the uses says why", (await words("[data-why]"))?.includes("tools\\desk-secret.exe"));
   await w.picture("01-without-it");
-  // The clipboard of Windows is that of the person, on this desktop too: the page gets another.
-  await w.js(`Object.defineProperty(navigator.clipboard,"writeText",{configurable:true,value:async t=>{window.copied=t}})`);
-  await press(".uses [data-do=copy]");
-  await w.until(`document.querySelector(".uses [data-news]").innerText`);
-  check("„Копирай“ gives the line for CLAUDE.md", [await w.js("window.copied"), await words(".uses [data-news]")], [LINE, "Редът е копиран."]);
+  await w.js(`document.querySelector(".uses [data-how]").open=true`);
+  await appears(".uses [data-told-nothing]");
+  check("and the session is told nothing of keys that it cannot use", await has(".uses [data-line]"), false);
   await w.click(".uses [data-do=back]");
   await appears(".secrets");
   check("its way back is „Тайни“, with the keyboard on the button that opened it", await w.js("document.activeElement?.dataset.do"), "uses");
@@ -175,6 +179,7 @@ await trial(async () => {
     await w.type(name);
     await w.click("dialog [data-field=value]");
     await w.type(value);
+    await w.click("dialog [data-whom=chosen]");
     await w.click(`dialog [data-project="${number}"]`);
     await w.click("dialog [data-do=act]");
     await goes("dialog");
@@ -188,6 +193,7 @@ await trial(async () => {
   await w.picture("01-for-all");
   await w.click("dialog [data-do=act]");
   await goes("dialog");
+  await w.until(`document.querySelector('[data-secret="3"] [data-for]')`);
   check("a key for all projects says so in the list", await words('[data-secret="3"] [data-for]'), "за всички проекти, и за новите");
   await byKey("T");
   await goes(".secrets");
@@ -219,6 +225,7 @@ await trial(async () => {
   let first = await comes();
   check("it runs in the folder of its project, and the program that asks is last on its PATH", [first.folder, first.path], [join(folders, "Магазин"), `${path};${join(data, "tools")}`]);
   check("it may use what is for its project, and no other", (await done(order(first, { program: "desk-secret", arguments: ["list"] }))).output.includes("Ключ за новините"), false);
+  check("it was told at its start of the same ones, by name alone", knows(first), [["Ключ за магазина", COMMON], []]);
   const names = await words(`[data-session="1"] .name`);
   let answer = wants(first, ...says);
   await appears(QUESTION);
@@ -350,6 +357,7 @@ await trial(async () => {
     const id = await w.make(account, way);
     await begins();
     const one = await comes();
+    check("it was told at its start which keys it may ask for, by name alone", knows(one), [["Ключ за магазина", COMMON], []]);
     check("it has a word of its own, in its folder", [one.folder, /plain (.*)/.exec((await done(order(one, { program: shop, arguments: ["say", WORD] }))).output)?.[1].trim() !== word], [join(folders, "Магазин"), true]);
     const other = await done(order(one, { program: "desk-secret", arguments: run("Ключ за магазина", ...says), variables: { [WORD]: word } }));
     check("with the word of another session it gets nothing, and nobody is asked", [other.code, await has(QUESTION)], [REFUSED, false]);
@@ -422,10 +430,10 @@ await trial(async () => {
   await w.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 400, y: 700 });
   await w.until(`document.querySelectorAll(".corner li").length===1`);
   await coversNothing("a terminal");
-  await w.click(".sessions-row [data-do=tasks]");
+  await w.beside("tasks");
   await w.until(`document.querySelectorAll(".places > section").length===3`);
   await coversNothing("a terminal and the tasks");
-  await w.click(".sessions-row [data-do=tasks]");
+  await w.beside("tasks");
   await w.until(`document.querySelectorAll(".places > section").length===2`);
   await w.choose(3);
   await coversNothing("a conversation");
@@ -497,7 +505,7 @@ await trial(async () => {
 
   console.log("Another key for it, from „Клавиши“");
   await go();
-  await w.click("#keys");
+  await w.page("#keys");
   const row = `section.keys [data-command="window.question"]`;
   // It lies over the rows of this page, as over any other. „Свий“ leaves one line of it.
   await press(`${QUESTION} [data-do=fold]`);
@@ -520,21 +528,11 @@ await trial(async () => {
   check("and Escape takes it back", await active(), "the terminal");
 
   console.log("The looks");
-  const opened = `document.querySelector("#look-choice")?.matches(":popover-open")`;
-  const choose = async (what, value) => {
-    if (!(await w.js(opened))) await w.click("[data-do=look]");
-    await w.until(opened);
-    await w.click(`#look-choice input[name=${what}][value="${value}"]`);
-    await w.until(`document.querySelector('#look-choice input[name=${what}][value="${value}"]').checked`);
-  };
   for (const look of ["modern", "2026", ...SEVEN])
     for (const theme of ["light", "dark"]) {
-      await go();
-      await choose("theme", theme);
-      await choose("colours", look);
-      await w.key("Escape", "Escape", 27);
-      await w.until(`!${opened}`);
+      // In a project: on the page of the settings the question lies over some of the choices.
       await go(1);
+      await w.wear({ theme, colours: look });
       await appears(QUESTION);
       await w.until(`${screen}.length`);
       const { least, window, panels } = await measureHere(w, "the question");

@@ -8,7 +8,7 @@ use common::{
 use desk_codex::{
     Account, Approvals, Asked, Cause, Codex, ConversationState, Decision, ENDED_BY_DESK, Error,
     Event, Found, Kind, Limit, Message, Named, Origin, PAST_PAGE, Piece, Review, Reviewer, Sandbox,
-    Settings, State, Target, TurnEnd,
+    Settings, State, Target, TurnEnd, is_known,
 };
 use serde_json::json;
 use std::os::windows::io::{AsHandle, OwnedHandle};
@@ -1210,4 +1210,74 @@ fn new_rules_with_a_reviewer_that_is_not_known_are_told_too() {
     let (events, _) = run.turn(&id, "anything");
     let of = |e: &Event| matches!(e, Event::Rules { reviewer: None, approvals, .. } if approvals == "never");
     assert!(events.iter().any(of), "{events:?}");
+}
+
+const DESCRIBED: &str =
+    concat!("describes=", env!("CARGO_MANIFEST_DIR"), "/tests/common/described-0.180.json");
+
+/// What the stand-in with these modes says of itself, held to the library. The folder is gone afterwards.
+fn known(modes: &[&str], patience: Duration) -> bool {
+    let home = a_folder();
+    let mut start = a_start(modes, home.path());
+    start.variables.push(("SOME_KEY".into(), "made up".into()));
+    let place = home.path().join("new/description");
+    let answer =
+        is_known(&start.program, &start.first_arguments, &start.variables, &place, patience);
+    assert!(!place.exists(), "the folder is left behind");
+    answer
+}
+
+#[test]
+fn a_description_with_all_that_is_used_is_known_and_any_change_in_it_is_not() {
+    assert!(known(&[DESCRIBED], PATIENCE));
+    for word in [
+        "auto_review",
+        "approvalsReviewer",
+        "on-request",
+        "readOnly",
+        "sandbox",
+        "expectedTurnId",
+        "item/commandExecution/requestApproval",
+        "thread/settings/updated",
+        "sandboxPolicy",
+        "decision",
+        "cancel",
+        "turn",
+        "commandExecution",
+    ] {
+        assert!(!known(&[DESCRIBED, &format!("changed={word}")], PATIENCE), "{word}");
+    }
+}
+
+#[test]
+fn without_a_description_in_time_and_of_a_sane_size_nothing_is_known() {
+    assert!(!known(&[], PATIENCE));
+    assert!(!known(&[DESCRIBED, "describes-much"], PATIENCE));
+    let begun = Instant::now();
+    assert!(!known(&[DESCRIBED, "describes-late"], Duration::from_secs(1)));
+    assert!(begun.elapsed() < Duration::from_secs(20), "{:?}", begun.elapsed());
+}
+
+#[test]
+fn whoever_writes_the_description_gets_no_key() {
+    let place = a_folder();
+    let file = place.path().join("names");
+    assert!(known(&[DESCRIBED, &format!("tells={}", file.display())], PATIENCE));
+    // Whoever started this test can have written the name of Windows in other letters.
+    let names = std::fs::read_to_string(file).unwrap().to_uppercase();
+    assert!(names.contains("CODEX_HOME") && names.contains("SYSTEMROOT"), "{names}");
+    assert!(!names.contains("SOME_KEY"), "{names}");
+}
+
+#[test]
+fn a_newer_codex_starts_only_when_it_is_let_in_and_an_older_one_never() {
+    let other = |found: &str| Some(Error::Version(Some(found.into())));
+    assert_eq!(Some(error_of(&["new"])), other("0.181.0"));
+    let home = a_folder();
+    let start = |mode| Codex::start_as(&a_start(&[mode], home.path()), &me(), true);
+    let (codex, _events) = start("new").unwrap();
+    assert_eq!((codex.version(), codex.is_tried()), ((0, 181, 0), false));
+    assert_eq!(start("old").err(), other("0.130.0"));
+    assert_eq!(start("nameless").err(), Some(Error::Version(None)));
+    assert!(start("slow-start").unwrap().0.is_tried());
 }

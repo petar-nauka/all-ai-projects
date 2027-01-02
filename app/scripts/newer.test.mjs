@@ -30,8 +30,8 @@ after(async () => {
 });
 
 const found = (more = {}) => ({ version: "0.6.0", news: { bg: "По-бързо.", en: "Faster." }, hidden: false, ...more });
-const stands = (more = {}) => ({ lets: true, own: "0.5.0", newer: null, end: null, told: null, ...more });
-const state = (now, more = {}) => ({ stands: now, checking: false, pressed: false, fault: null, choose() {}, check() {}, open() {}, hide() {}, ...more });
+const stands = (more = {}) => ({ lets: true, npm: true, opencode: null, own: "0.5.0", newer: null, end: null, told: null, ...more });
+const state = (now, more = {}) => ({ stands: now, checking: false, pressed: false, fault: null, choose() {}, chooseNpm() {}, check() {}, open() {}, hide() {}, ...more });
 const draw = (what, now, more, language = "bg") => {
   said = language;
   try {
@@ -51,9 +51,22 @@ test("where there is nobody to ask nothing is drawn", () => {
 test("the question stands until it is answered, and neither answer is ahead of the other", () => {
   const asks = draw(Strip, stands({ lets: null }));
   assert.match(asks, /Да проверявам ли за нова версия\?/);
-  assert.match(asks, /GitHub вижда интернет адреса ти/);
+  assert.match(asks, /GitHub и npm виждат интернет адреса ти/);
   assert.deepEqual([...asks.matchAll(/data-control="(\w+)"/g)].map(([, kind]) => kind), ["quiet", "quiet"]);
   for (const lets of [true, false]) assert.equal(draw(Strip, stands({ lets })), "");
+});
+
+test("who allowed GitHub before npm was named is asked once more", () => {
+  const asks = draw(Strip, stands({ npm: null }));
+  assert.match(asks, /Да питам ли и npm за OpenCode\?.*data-do="newer-npm-yes".*data-do="newer-npm-no"/);
+  for (const now of [stands(), stands({ npm: false }), stands({ lets: false, npm: null }), stands({ lets: null, npm: null })]) assert.doesNotMatch(draw(Strip, now), /newer-ask-npm/);
+  assert.match(draw(Field, stands({ npm: false })), /data-do="newer-npm"/);
+  assert.doesNotMatch(draw(Field, stands({ lets: false, npm: null })), /data-do="newer-npm"/);
+});
+
+test("a newer OpenCode is named, and that it was not tried here", () => {
+  assert.match(draw(Field, stands({ opencode: "2.7.0" })), /OpenCode: има 2\.7\.0, още не е изпитана тук\./);
+  assert.doesNotMatch(draw(Field, stands()), /още не е изпитана/);
 });
 
 test("a notice only to who has let it, and not after it was put away", () => {
@@ -77,7 +90,7 @@ test("what others wrote is a text and never a page", () => {
 });
 
 test("in English there is not one Bulgarian letter", () => {
-  for (const now of [stands({ lets: null }), stands({ newer: found() }), stands()])
+  for (const now of [stands({ lets: null }), stands({ npm: null, opencode: "2.7.0" }), stands({ newer: found() }), stands()])
     for (const what of [Strip, Field]) assert.doesNotMatch(draw(what, now, { fault: "notKept" }, "en"), /[Ѐ-ӿ]/);
 });
 
@@ -96,7 +109,7 @@ test("a failure is told only to who has pressed", () => {
 test("the page and Rust call the same things by the same names", () => {
   const rust = readFileSync(join(app, "src-tauri/src/newer.rs"), "utf8");
   const page = readFileSync(join(app, "src/lib/newer.svelte.ts"), "utf8");
-  for (const name of ["newer_stands", "newer_choose", "newer_check", "newer_hide", "newer_open"]) {
+  for (const name of ["newer_stands", "newer_choose", "newer_choose_npm", "newer_check", "newer_hide", "newer_open"]) {
     assert.match(rust, new RegExp(`pub fn ${name}\\(`));
     assert.match(page, new RegExp(`"${name}"`));
   }

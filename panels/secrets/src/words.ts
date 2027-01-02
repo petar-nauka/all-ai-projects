@@ -21,8 +21,8 @@ export const W = inBoth(
     asks: "пита всеки път",
     forNone: "за никой проект",
     forAll: "за всички проекти, и за новите",
-    notKnown: "Сесия не знае за тези тайни, докато в CLAUDE.md на проекта (при Codex: в AGENTS.md) няма един ред за тях.",
-    toLine: "Към реда",
+    told: "Нова сесия научава при старта си имената, адресите и бележките на тайните за своя проект. За тайна, добавена след това, кажи на сесията да пусне „desk-secret list“.",
+    toTold: "Виж какво ѝ се казва",
     clear: "Изчисти сега",
     cleared: "Тайната вече не е в копираното.",
     late: "Друга програма държи копираното и то още не е изчистено. Опитвам всяка секунда.",
@@ -41,6 +41,11 @@ export const W = inBoth(
     sameHint: "Остави празно, ако стойността е същата",
     edges: "В началото или в края на стойността има празен знак или нов ред.",
     trim: "Махни го",
+    address: "Адрес на сървъра",
+    addressHint: "Например https://n8n.example.com",
+    note: "За какво е",
+    noteHint: "Например: чете изпълненията, заглавка X-N8N-API-KEY",
+    noteWho: "Името, адресът и бележката не са тайна: вижда ги всяка сесия в избраните проекти, а ако тя работи с модел на друга фирма, и тази фирма. Стойността не им се показва. Адресът само подсказва на сесията къде е сървърът и не спира команда към друго място.",
     projects: "За кои проекти е",
     chosen: "За избрани проекти",
     all: "За всички проекти, и за новите",
@@ -70,6 +75,10 @@ export const W = inBoth(
     trouble: {
       noName: "Напиши име.",
       longName: "Името е твърде дълго.",
+      longNote: "Адресът или бележката е твърде дълга: най-много 200 знака.",
+      badNote: "В адреса или в бележката има нов ред или друг знак, който не се вижда.",
+      valueInNote: "Самата стойност стои в името, в адреса или в бележката. Махни я оттам: сесиите ги виждат.",
+      looksLikeKey: "Това прилича на ключ или парола, а сесиите виждат името, адреса и бележката. Ако е така, премести го в „Стойност“. Ако не е, натисни „Запази“ още веднъж.",
       nameTaken: "Вече има тайна с това име.",
       noValue: "Постави или напиши стойността.",
       longValue: "Стойността е твърде дълга: най-много 64 KB.",
@@ -104,8 +113,8 @@ export const W = inBoth(
     asks: "asks every time",
     forNone: "for no project",
     forAll: "for all projects, new ones too",
-    notKnown: "A session does not know about these secrets until the project’s CLAUDE.md (with Codex: AGENTS.md) has one line about them.",
-    toLine: "To the line",
+    told: "A new session learns at its start the names, addresses and notes of the secrets for its project. For a secret that you add later, tell the session to run “desk-secret list”.",
+    toTold: "See what it is told",
     clear: "Clear now",
     cleared: "The secret is no longer on the clipboard.",
     late: "Another program is using the clipboard, and it has not been cleared yet. Trying every second.",
@@ -124,14 +133,19 @@ export const W = inBoth(
     sameHint: "Leave empty if the value is the same",
     edges: "At the beginning or at the end of the value there is a space or a new line.",
     trim: "Remove it",
+    address: "Address of the server",
+    addressHint: "For example https://n8n.example.com",
+    note: "What it is for",
+    noteHint: "For example: reads the executions, header X-N8N-API-KEY",
+    noteWho: "The name, the address and the note are not secret: every session in the chosen projects sees them, and if it works with another company’s model, that company does too. The value is not shown to them. The address only tells the session where the server is, and does not stop a command to another place.",
     projects: "Which projects it is for",
     chosen: "For chosen projects",
     all: "For all projects, new ones too",
-    allHint: "A session in any project may ask for it, also in those that you add later. The program still asks you and says which project the session is from.",
+    allHint: "A session in any project may ask for it, also in those that you add later. The app still asks you and says which project the session is from.",
     noProjects: "No projects yet.",
     gone: "no longer in the list",
     ask: "Ask me every time a session wants to use it",
-    askHint: "If this is ticked, the program asks about every command. If it is not, the program asks too, but the question also has “Until the end of the session”: if you choose that, this session no longer asks about the secret, except when the command is written code.",
+    askHint: "If this is ticked, the app asks about every command. If it is not, the app asks too, but the question also has “Until the end of the session”: if you choose that, this session no longer asks about the secret, except when the command is written code.",
     save: "Save",
     stays: "Saved. The copy from which you pasted the value is still in Windows: copy something else over it, and if you use Win+V, delete it from there too.",
 
@@ -153,6 +167,10 @@ export const W = inBoth(
     trouble: {
       noName: "Type a name.",
       longName: "The name is too long.",
+      longNote: "The address or the note is too long: at most 200 characters.",
+      badNote: "The address or the note holds a new line or another sign that cannot be seen.",
+      valueInNote: "The value itself stands in the name, the address or the note. Take it out: the sessions see them.",
+      looksLikeKey: "This looks like a key or a password, and the sessions see the name, the address and the note. If it is one, move it to “Value”. If it is not, press “Save” once more.",
       nameTaken: "There is a secret with this name already.",
       noValue: "Paste or type the value.",
       longValue: "The value is too long: at most 64 KB.",
@@ -184,6 +202,14 @@ export const troubleWords = (why: unknown, nameOf?: (number: number) => string |
   const words = Object.hasOwn(T, kind) ? T[kind as keyof typeof T] : W.didNotWork;
   return lockTrouble(kind, more, nameOf) ?? [words, more && `(${more})`].filter(Boolean).join(" ");
 };
+
+/** So do the keys of the services that he is likely to have begin. */
+const BEGINS = /^(sk-|pk-|hf_|gh[pousr]_|github_pat_|glpat-|xox[a-z]-|AKIA|AIza|eyJ|nvapi-|gsk_)/;
+/** Whether something in this text looks like a key that was pasted into the wrong field. It can be wrong both ways, so
+ * he is asked and not refused. A long name of a server has dots, and a header has no digit next to so many letters. */
+export const looksLikeKey = (text: string) =>
+  /:\/\/[^/\s@]*:[^/\s@]+@/.test(text) ||
+  text.split(/[\s/?#&="'„“”,;]+/).some((word) => (BEGINS.test(word) && word.length >= 16) || (word.length >= 24 && !word.includes(".") && /\p{L}/u.test(word) && /\d/.test(word)));
 
 /** The accounts that are paid with it stop, and that is said before the removal and before another value. */
 export const paysWords = ({ accounts }: Secret, change: boolean) =>

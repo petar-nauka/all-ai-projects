@@ -9,14 +9,19 @@ pub enum DeskError {
     UnknownProfile,
     /// Of another maker, and it does not say which, or which key.
     OtherModelNotChosen,
+    /// The session came in the file of a project, and nobody has said here which model answers in it.
+    OtherModelOfFile,
     /// It would send the login elsewhere.
     OtherModelWithLogin,
     UnknownService,
     /// The settings that a start has already cannot be read, so nothing can be added to them.
     BadSettings,
     BadModelName,
-    /// OpenCode works only with one whose price is known.
-    ModelWithoutPrice,
+    /// Since the button was drawn.
+    OtherModelChanged,
+    /// By the word of its place.
+    ModelWithoutTools,
+    ModelTooShort,
     /// OpenCode has only the conversation in the window.
     OnlyAConversation,
     BadFolderName,
@@ -65,6 +70,8 @@ pub enum DeskError {
     UnknownSession,
     ClosedSession,
     AlreadyStarted,
+    CopyGone,
+    NotInACopy,
     BadSessionName,
     BadTabs,
     BadPanels,
@@ -91,6 +98,10 @@ impl fmt::Display for DeskError {
                 "Отказано: акаунтът е за друг модел, но не е избрано кой е и с кой ключ.",
                 "Refused: the account is for another model, but it is not chosen which one and with which key.",
             ),
+            Self::OtherModelOfFile => text(
+                "Тази сесия дойде от файл. Избери от списъка кой модел да отговаря в нея, и тогава я пусни.",
+                "This session came from a file. Choose from the list which model answers in it, and then start it.",
+            ),
             Self::OtherModelWithLogin => text(
                 "Отказано: акаунт с официален вход не може да работи с друг модел, защото входът би отишъл там.",
                 "Refused: an account with an official login cannot work with another model, because the login would be sent there.",
@@ -111,9 +122,17 @@ impl fmt::Display for DeskError {
                 "Името на модела е от 1 до 80 знака: латински букви, цифри и . : _ / -",
                 "The name of a model has 1 to 80 characters: Latin letters, digits and . : _ / -",
             ),
-            Self::ModelWithoutPrice => text(
-                "Цената на този модел не е известна тук, затова OpenCode не се пуска с него. Избери друг от списъка.",
-                "The price of this model is not known here, so OpenCode does not start with it. Choose another one from the list.",
+            Self::OtherModelChanged => text(
+                "Моделът на сесията е сменен, докато гледаше бутона. Нищо не е пуснато. Виж какво пише до него и натисни пак.",
+                "The model of the session was changed while you were looking at the button. Nothing was started. Read what stands beside it and press again.",
+            ),
+            Self::ModelWithoutTools => text(
+                "Този модел не става за сесия: не чете файлове и не пуска команди. Избери друг от списъка.",
+                "This model cannot do a session: it does not read files or run commands. Choose another one from the list.",
+            ),
+            Self::ModelTooShort => text(
+                "Този модел не става за сесия: побира твърде кратък разговор. Избери друг от списъка.",
+                "This model cannot do a session: it takes too short a conversation. Choose another one from the list.",
             ),
             Self::OnlyAConversation => text(
                 "OpenCode работи тук само като разговор. Терминал за него още няма.",
@@ -130,7 +149,7 @@ impl fmt::Display for DeskError {
             ),
             Self::ProgramMissing => text(
                 "Тестовият клиент липсва до програмата.",
-                "The test client is missing beside the program.",
+                "The test client is missing beside the app.",
             ),
             Self::TooSlow => text(
                 "Програмата не отговори навреме и беше спряна.",
@@ -236,6 +255,14 @@ impl fmt::Display for DeskError {
             Self::ClosedSession => text(
                 "Сесията е затворена. Отвори я отново от списъка „Затворени“.",
                 "The session is closed. Open it again from the list “Closed”.",
+            ),
+            Self::CopyGone => text(
+                "Отделното копие на тази сесия го няма и тя не може да работи. В папката на проекта не се пуска сама: за нея направи нова сесия.",
+                "The separate copy of this session is gone, so it cannot work. It does not start in the folder of the project by itself: for that, make a new session.",
+            ),
+            Self::NotInACopy => text(
+                "Сесия в отделно копие не може да води задачите на проекта.",
+                "A session in a separate copy cannot lead the tasks of the project.",
             ),
             Self::AlreadyStarted => text(
                 "Сесията вече е пускана и остава с акаунта, с който е започнала. За друг акаунт направи нова сесия.",

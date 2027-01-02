@@ -90,6 +90,24 @@ test("where a command works", () => {
   assert.equal(keys.find(press("KeyK", "c"), { terminal: false, panel: "tree" }), "quick");
 });
 
+test("+, - and 0 are the same in both places, and the 0 that is Insert is not", () => {
+  const list = [["up", "Equal"], ["down", "Minus"], ["back", "Digit0"]].map(([id, code]) => ({ id, words: id, group: "Прозорец", first: `Ctrl+${code}`, where: "everywhere" }));
+  const keys = keysOf(list, {});
+  const lock = { getModifierState: (what) => what === "NumLock" };
+  // By the place on the keyboard: in the Bulgarian layout these keys write other signs.
+  for (const [id, ...presses] of [
+    ["up", press("Equal", "c", { key: "." }), press("Equal", "cs", { key: "+" }), press("NumpadAdd", "c")],
+    ["down", press("Minus", "c"), press("NumpadSubtract", "c")],
+    ["back", press("Digit0", "c"), press("Numpad0", "c", lock)],
+  ])
+    for (const one of presses) assert.equal(keys.find(one, IN), id, one.code);
+  // It copies.
+  assert.equal(keys.find(press("Numpad0", "c", { key: "Insert" }), IN), undefined);
+  // Ctrl+_ is a key of the program in the terminal.
+  assert.equal(keys.find(press("Minus", "cs"), IN), undefined);
+  assert.equal(keysOf([...list, LIST[0]], { [LIST[0].id]: "Ctrl+NumpadAdd" }).find(press("NumpadAdd", "c"), IN), LIST[0].id);
+});
+
 test("the Enter of the number pad is Enter, until a command has it for itself", () => {
   const list = [...LIST, { id: "queue", words: "На опашка", group: "Разговори", first: "Ctrl+Enter", where: { panel: "talk", words: "в разговор" } }];
   const [talk, pad] = [{ terminal: false, panel: "talk" }, press("NumpadEnter", "c")];

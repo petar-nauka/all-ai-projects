@@ -119,7 +119,7 @@ await trial(async () => {
     check(what, [chats().length - until, held.size], [0, 0]);
   };
   const table = async () => {
-    if (!(await has(".tables"))) await press(".wide [data-do=table]");
+    if (!(await has(".tables"))) await w.beside("table");
     await appears(".tables");
     if (await has(".tables [data-do=back]")) await press(".tables [data-do=back]");
   };
@@ -155,15 +155,16 @@ await trial(async () => {
   check("without a ticked model the page says how one can take part", [await has("[data-model]"), (await words(".tables fieldset:has([data-seat])")).includes("Може да участва и модел на Ollama")], [false, true]);
   await press(".tables [data-do=cancel]");
   await go();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=add]");
   await type("dialog [data-field=name]", "Ключ за помощници");
   await type("dialog [data-field=value]", KEY);
+  await w.click("dialog [data-whom=chosen]");
   await w.click('dialog [data-project="1"]');
   await w.click("dialog [data-do=act]");
   await goes("dialog");
   await w.click(".secrets [data-do=back]");
-  await press('li[data-project="1"] [data-do=helpers]');
+  await w.ofProject(1, "helpers");
   await appears(".helpers [data-form=choice]");
   await w.click(`[data-model="${FLASH}"] input`);
   await w.js(`(s=>{s.selectedIndex=1;s.dispatchEvent(new Event("change",{bubbles:true}))})(document.querySelector("[name=key]"))`);

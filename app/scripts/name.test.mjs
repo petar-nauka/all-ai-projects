@@ -43,11 +43,13 @@ const STAYS = {
   "app/src-tauri/src/main.rs": ['.join("Project Desk")'],
   "portable/README-BG.txt": ["%LOCALAPPDATA%\\Project Desk"],
   "portable/README-EN.txt": ["%LOCALAPPDATA%\\Project Desk"],
+  "portable/help-bg.txt": ["%LOCALAPPDATA%\\Project Desk"],
+  "portable/help-en.txt": ["%LOCALAPPDATA%\\Project Desk"],
   "portable/installer-bg.nsh": ["$LOCALAPPDATA\\Project Desk"],
   "portable/installer-en.nsh": ["$LOCALAPPDATA\\Project Desk"],
   "portable/installer.mjs": ["LOCALAPPDATA\\\\Project Desk", "%LOCALAPPDATA%\\\\Project Desk"],
-  "portable/back-to-051.cmd": ["%LOCALAPPDATA%\\Project Desk", "$env:LOCALAPPDATA 'Project Desk'"],
-  "portable/back-to-051.txt": ["%LOCALAPPDATA%\\Project Desk"],
+  "portable/back-to-061.cmd": ["%LOCALAPPDATA%\\Project Desk", "$env:LOCALAPPDATA 'Project Desk'"],
+  "portable/back-to-061.txt": ["%LOCALAPPDATA%\\Project Desk"],
   // The shortcut of the versions before.
   "app/src-tauri/src/named.rs": ['EARLIER: [&str; 1] = ["Project Desk"]'],
   // With another sentence „Тайни“ would not open, and a file of a project would not be known.

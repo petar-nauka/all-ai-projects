@@ -96,10 +96,10 @@ pub fn keep_open_files(desk: State<'_, Arc<Desk>>, project: i64, open: OpenFiles
 /// How many texts of a project are kept as drafts. Its tab may be closed.
 #[tauri::command(async)]
 pub fn count_drafts(desk: State<'_, Arc<Desk>>, project: i64) -> usize {
-    count(&desk.launcher.store.drafts(project))
+    drafts_in(&desk.launcher.store.drafts(project))
 }
 
-fn count(folder: &Path) -> usize {
+pub fn drafts_in(folder: &Path) -> usize {
     let entries = folder.read_dir().into_iter().flatten().flatten();
     entries
         .filter(|e| e.path().extension().is_some_and(|x| x == "draft"))
@@ -240,7 +240,7 @@ mod tests {
         let second = folders.give(&files, 2, &other, &of_other).unwrap();
         write(&files, second).unwrap();
         folders.forget(&files, |p| p == 1);
-        assert_eq!(count(&drafts), 1, "a closed tab keeps it");
+        assert_eq!(drafts_in(&drafts), 1, "a closed tab keeps it");
 
         // The next start of the program.
         let (folders, files) = (Folders::default(), Files::default());
@@ -252,8 +252,8 @@ mod tests {
 
         assert_eq!(remove_drafts(&drafts), None);
         assert!(!drafts.exists());
-        assert_eq!(count(&drafts), 0);
-        assert_eq!(count(&of_other), 1, "those of the other project stay");
+        assert_eq!(drafts_in(&drafts), 0);
+        assert_eq!(drafts_in(&of_other), 1, "those of the other project stay");
     }
 
     #[test]

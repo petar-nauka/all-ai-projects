@@ -12,6 +12,7 @@ tauri-plugin = { version = "2", default-features = false, features = ["build"] }
 
 [dependencies]
 desk-files = { path = "../../../crates/desk-files" }
+desk-keys-in-files = { path = "../../../crates/desk-keys-in-files" }
 serde = { version = "1", features = ["derive"] }
 tauri = { version = "2.13", default-features = false }
 # The versions that Tauri brings: no package of its own.

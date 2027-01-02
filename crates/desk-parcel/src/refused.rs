@@ -136,7 +136,7 @@ impl fmt::Display for Refused {
             Self::NoAccount(a) => f.write_str(&say!("Тук няма „{} · {}“. Избери с кой акаунт да са сесиите му.", "There is no “{} · {}” here. Choose which account its sessions should use.", 
                 a.program, a.name)),
             Self::Unfinished => f.write_str(
-                text("Предишното вземане прекъсна и още не е довършено. Пусни програмата наново.", "The previous import was interrupted and is not finished yet. Start the program again."),
+                text("Предишното вземане прекъсна и още не е довършено. Пусни програмата наново.", "The previous import was interrupted and is not finished yet. Start the app again."),
             ),
             Self::Rows(why) => f.write_str(why),
             Self::Stopped => f.write_str(text("Спряно е. Нищо не е променено.", "It has been stopped. Nothing has been changed.")),

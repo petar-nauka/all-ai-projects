@@ -173,7 +173,8 @@ await trial(async () => {
   await notices("before the eyes: no notice", 0, []);
   await go(0);
   check("both wait on top, the older one first", await rows(), [["waits", ["s1", "Чака те: разрешение за Bash"], ["s2", "Чака те: искане от Codex"]]]);
-  check("what Codex asks is with its row", (await words("[data-row='s2'] .question")).includes(QUESTION));
+  // Since „Веднъж“ stands there, the whole command is below the row and not in it.
+  check("what Codex asks is with its row", (await w.js(`document.querySelector('[data-below="s2"] [data-is=command]')?.textContent`))?.includes(QUESTION) ?? false);
   check("in the list of projects the same numbers", [await numbers("li[data-project='1']"), await numbers("li[data-project='2']")], [["0", "1", "waits"], ["0", "1", "waits"]]);
   await w.picture("4-overview");
   await w.picture("4-overview-dark", true);
@@ -222,7 +223,7 @@ await trial(async () => {
   await waiting();
   await w.until(`document.activeElement?.dataset?.row==="s1"`);
   check("from the editor", true);
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=heard]");
   await waiting();
   await w.until(`document.activeElement?.dataset?.row==="s1"`);
@@ -307,7 +308,7 @@ await trial(async () => {
   await visible();
   await w.line("answer");
   await says(1, "Работи");
-  await go(0);
+  await w.page("#settings");
   await w.click("[data-do=notices]");
   await w.until(`!document.querySelector("[data-do=notices]").checked`);
   await go(1);
@@ -316,7 +317,7 @@ await trial(async () => {
   await go(2);
   await w.until(`document.querySelector('[data-tab="1"] [data-waits="1"]')`);
   await notices("off: the mark comes, the notice does not", 0, []);
-  await go(0);
+  await w.page("#settings");
   await w.click("[data-do=notices]");
   await w.until(`document.querySelector("[data-do=notices]").checked`);
   await notices("on again: nothing is told of what was before", 0, []);
@@ -341,7 +342,7 @@ await trial(async () => {
   await w.picture("5-account");
 
   console.log("Диагностика");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-diagnostic]");
   await sleep(2500);
   const living = agents().length;
@@ -351,7 +352,7 @@ await trial(async () => {
   await w.picture("6-diagnostics");
 
   console.log("A session that the window ends, and one that falls");
-  await w.click(".page > header button");
+  await w.click("#tab-overview");
   await go(1);
   await choose(3);
   await visible();
@@ -475,11 +476,11 @@ await trial(async () => {
   await sleep(500);
   check("and its mark says that nothing is known", (await mark(1))[0], UNKNOWN);
   await go(0);
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=heard]");
   check("Диагностика says why, and has no buttons for the test client", [await words("[data-what=heard]"), await has("#one"), await has("#four")], [`Не се чува: до програмата го няма файла ${EVENT}. Сесиите му работят, но знакът им остава „Още не се знае“.`, false, false]);
   await w.picture("8-deaf");
-  await w.click(".page > header button");
+  await w.click("#tab-overview");
   await go(1);
   await visible();
   await w.line("exit 0");

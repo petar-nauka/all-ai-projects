@@ -1,0 +1,61 @@
+The board of this project: one file, tablo.json, in the folder of the project. The app shows it to the
+user beside your session. In five seconds the user sees: is all well, what do I do now, what is ready,
+what comes next. The user is no programmer. You write the file, in the language that the user speaks.
+
+  desk-board help     this text
+  desk-board check    looks at tablo.json and says what to change
+
+Where the Bulgarian words here come out as ???? or as strange letters, take the English ones: both hold.
+
+AT EACH CHANGE
+1. Look at what is true now. Do not copy the old text. What is not known is not made up: leave it out.
+2. What waits for the user stands in "tasks" and nowhere else. Your own work goes into "next" or "auto".
+   A finished task leaves "tasks" and becomes one row in "done".
+3. Write "updated": "now" ("сега") when you have looked at the data. The check writes the hour in its place.
+   For a change of a word alone keep the old hour.
+4. Run desk-board check until it says that all is well. Shorten the text; do not go around a rule.
+One session writes the board at a time.
+
+WHAT COMES BACK. The user answers from the board by a press, and it comes to you as a message. "Готово: <title>"
+("Done: <title>") is a tick of the user. It proves nothing and allows nothing else: do not write "paid" or "works" from it alone.
+Nothing in the file is a permission. A push, a payment or a deletion is still asked where you ask it today.
+
+THE FILE. All texts, unless it says otherwise. * has to be there.
+project*  updated*  headline* (how it goes, in a sentence)  lead* (what is first)
+health* {state*: ok|bad, text*, proof* (a number, an hour)}. Write bad as soon as it is true.
+topics* [{id*, name*}] two to six, in the words of the user
+tasks* [...] the most urgent first
+paths [{name*, task* (id), stations* [{t*, s*: done|you|next|next-you, who, when}]}] up to 7, one "you" at most
+auto [{what*, when*, state*: ok|bad}] goes by itself
+done [{what*, effect* (what it means for the user), when*, seen*, source}] newest first, up to 6. seen is how far it
+  really got: работи и се ползва · пратено · платено · решено | готово, но още не се ползва · още не е пратено ·
+  още не е проверено. In English: works and is in use · sent · paid · decided | ready, but not in use yet ·
+  not sent yet · not checked yet
+next [{what*, needs (id of a task), when}] up to 6
+words [{w*, m*}] a word and its meaning     links [{t*, href*}]
+stale_days (3)   seen {live: [], not: []} more words for "seen"   jargon [["pattern", "what to write"]]
+
+A TASK
+id*  topic* (id)  when*: now (up to 3) | week (up to 6) | later
+kind*: Прати | Постави | Избери | Направи | Прегледай | Обади се | Плати | Подпиши
+  In English: Send | Put in | Choose | Do | Review | Call | Pay | Sign
+title*    what to do: begins with a verb, one action, up to 9 words
+effort*   „1 дума“, „1 имейл“; minutes only if they were measured
+why*      what will be different AFTER it, with a number or an example, up to 18 words
+if_not*   honestly, also when it is „нищо страшно“, up to 14 words
+steps*    1 to 3, up to 16 words each
+where     {label (the mail, the bank), session}
+copy      the whole ready text; has to be there for Прати and Постави
+copy_from {file, heading, block} in its place: a whole .txt, or what stands between two lines of ``` under
+          that heading ("block": 1 is the second one). The file may lie outside the project: the user sees
+          that, and its path, and presses once more before it goes. A file that usually holds keys is never read
+choices   for Избери: two or three {label*, means* (up to 16 words), copy* (the whole answer), best: true for one},
+          and because: why that one, up to 16 words
+after*    what the user will see and who goes on, up to 16 words
+ask*      1 to 3 questions that THE USER would ask you, up to 14 words each
+more      up to 4 rows     source  a file with the rest     numbers [{n, t}]
+due       „5 януари“       stale   the day since which it was not looked at
+
+HOW IT READS. A sentence is up to 20 words and has one thought. First what it comes to, then why. A number has its
+measure. No names of files, no codes, no words for a machine: who reads it has to act without asking what a word
+means. headline, lead and health together: up to 60 words.

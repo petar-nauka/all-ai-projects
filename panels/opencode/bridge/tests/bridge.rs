@@ -5,9 +5,10 @@
 #[path = "common/service.rs"]
 mod service;
 
+use desk_costs::{Otherwise, Says, Sum, Total};
 use desk_opencode_talk::{
-    Decision, Keep, LastTurn, Let, Letter, Mark, Model, Opening, Patience, Price, Server, Standing,
-    Talks, To, Top, Update, What,
+    Decision, Glance, Goal, Keep, LastTurn, Let, Letter, Mark, Model, Opening, Patience, Price,
+    Server, Service, Standing, Talks, To, Top, Update, What,
 };
 use serde_json::{Value, json};
 use std::path::PathBuf;
@@ -87,6 +88,9 @@ struct Desk {
     allowed: Arc<AtomicBool>,
     /// As the host has it now.
     price: Arc<AtomicU32>,
+    search: Option<PathBuf>,
+    /// What the host heard of the tokens.
+    used: Arc<Mutex<Vec<Says>>>,
 }
 
 impl Desk {
@@ -95,7 +99,8 @@ impl Desk {
         for name in ["проект", "data", "kept"] {
             std::fs::create_dir(root.path().join(name)).unwrap();
         }
-        let talks = Arc::new(Self::talks(root.path().join("kept")));
+        let used = Arc::default();
+        let talks = Arc::new(Self::talks(root.path().join("kept"), &used));
         let port = service::begin().unwrap();
         Self {
             root,
@@ -107,11 +112,18 @@ impl Desk {
             held: Arc::default(),
             allowed: Arc::new(true.into()),
             price: Arc::new(150.into()),
+            search: None,
+            used,
         }
     }
 
-    fn talks(folder: PathBuf) -> Talks {
-        Talks::new().keeping(move |_, _| {
+    fn talks(folder: PathBuf, used: &Arc<Mutex<Vec<Says>>>) -> Talks {
+        let used = Arc::clone(used);
+        let talks = Talks::new().counting(move |place, says| {
+            assert_eq!(place, PLACE);
+            used.lock().unwrap().push(says);
+        });
+        talks.keeping(move |_, _| {
             Some(Keep {
                 folder: folder.clone(),
                 account: "ollama".into(),
@@ -123,7 +135,7 @@ impl Desk {
     /// As after the program was closed and opened.
     fn again(&mut self) {
         self.talks.close_all();
-        self.talks = Arc::new(Self::talks(self.root.path().join("kept")));
+        self.talks = Arc::new(Self::talks(self.root.path().join("kept"), &self.used));
         self.page = Arc::default();
     }
 
@@ -137,20 +149,25 @@ impl Desk {
             project: self.root.path().join("проект"),
             data: self.root.path().join("data"),
             variables,
-            to: To::Here(self.port),
+            to: Service::new(
+                "Ollama",
+                Goal::Known(To::Here(self.port), "/v1/chat/completions".into()),
+            ),
+            here: false,
+            servers: serde_json::Map::new(),
             model: Model {
                 id: "made-up".into(),
-                price: Price { input: 150, output: 500 },
+                price: Some(Price { input: 150, output: 500 }),
                 context: 200_000,
                 output: 32_000,
             },
-            service: "Ollama".into(),
             priced: "31.12".into(),
             key: Arc::new(move || {
                 let until_over = Box::new(Arc::clone(&held));
-                Some(Let { key: key?.into(), until_over })
+                Some(Let { key: Some(key?.into()), until_over })
             }),
-            begun: None,
+            before: None,
+            search: self.search.clone(),
             may_send: Arc::new(move || {
                 allowed.load(Ordering::SeqCst).then_some(()).ok_or_else(|| "не е разрешено".into())
             }),
@@ -160,7 +177,7 @@ impl Desk {
         };
         let find = move || {
             let mut what = what.clone();
-            what.model.price.input = price.load(Ordering::SeqCst);
+            what.model.price = Some(Price { input: price.load(Ordering::SeqCst), output: 500 });
             Some(what)
         };
         let page = Arc::clone(&self.page);
@@ -246,6 +263,21 @@ fn nothing_starts_by_itself_and_the_cost_stays_with_the_conversation() {
 }
 
 #[test]
+fn that_it_cannot_search_is_said_in_a_new_conversation_and_in_one_that_comes_back() {
+    let mut desk = Desk::new();
+    desk.search = Some(desk.root.path().join("not-there.exe"));
+    desk.open();
+    desk.start();
+    assert!(desk.page().top.no_search);
+    desk.say("здравей").unwrap();
+    desk.until("the end", |p| p.over(LastTurn::Done));
+    desk.again();
+    desk.open();
+    desk.start();
+    assert!(desk.page().top.no_search);
+}
+
+#[test]
 fn a_command_waits_for_the_person_and_a_no_ends_the_turn() {
     let desk = Desk::new();
     desk.open();
@@ -254,7 +286,7 @@ fn a_command_waits_for_the_person_and_a_no_ends_the_turn() {
     let page = desk.until("a request", |p| p.waits().is_some());
     let request = page.waits().unwrap();
     assert_eq!(request["what"], "command");
-    assert_eq!(request["command"], "Get-ChildItem -Force | Sort-Object Name");
+    assert_eq!(request["command"], "Get-ChildItem -Force");
     assert_eq!(desk.standing().waiting, 1);
     desk.decide(Decision::Accept);
     let page = desk.until("the end", |p| p.over(LastTurn::Done));
@@ -267,6 +299,116 @@ fn a_command_waits_for_the_person_and_a_no_ends_the_turn() {
     let page = desk.until("the end", |p| p.over(LastTurn::Interrupted));
     assert_eq!(page.of("command")[1]["status"], "declined");
     assert!(page.of("turnEnded")[0]["why"].as_str().unwrap().contains("Откажи"));
+}
+
+#[test]
+fn a_command_read_on_its_row_is_answered_once() {
+    let desk = Desk::new();
+    desk.open();
+    desk.start();
+    let glance = || desk.talks.glance(WINDOW, PLACE);
+    let press = |seen: &Glance, allows| desk.talks.decide_seen(WINDOW, PLACE, seen, allows);
+    assert_eq!(glance(), None);
+    desk.say("команда").unwrap();
+    desk.until("a request", |p| p.waits().is_some());
+    let first = glance().unwrap();
+    assert!(first.may() && first.ends, "{first:#?}");
+    assert_eq!(first.command.as_deref(), Some("Get-ChildItem -Force"));
+    assert_eq!(first.reason.as_deref(), Some("Показва файловете"));
+    let good = thread::scope(|s| {
+        let all = [(); 3].map(|()| s.spawn(|| press(&first, true)));
+        all.into_iter().map(|one| one.join().unwrap()).filter(Result::is_ok).count()
+    });
+    assert_eq!(good, 1, "three presses are one answer");
+    let page = desk.until("the end", |p| p.over(LastTurn::Done));
+    assert_eq!(page.of("command")[0]["status"], "completed");
+
+    // The same words again are another request.
+    desk.say("команда").unwrap();
+    desk.until("a request", |p| p.waits().is_some());
+    assert!(press(&first, true).is_err() && press(&first, false).is_err());
+    assert_eq!(desk.standing().waiting, 1);
+    press(&glance().unwrap(), false).unwrap();
+    desk.until("the end", |p| p.over(LastTurn::Interrupted));
+}
+
+#[test]
+fn only_a_command_gets_a_yes_on_the_row() {
+    let desk = Desk::new();
+    desk.open();
+    desk.start();
+    desk.say("промяна").unwrap();
+    desk.until("a request", |p| p.waits().is_some());
+    let files = desk.talks.glance(WINDOW, PLACE).unwrap();
+    assert!(!files.may() && files.files[0].ends_with("план.md"), "{files:#?}");
+    assert!(desk.talks.decide_seen(WINDOW, PLACE, &files, true).is_err());
+    desk.talks.decide_seen(WINDOW, PLACE, &files, false).unwrap();
+    desk.until("the end", |p| p.over(LastTurn::Interrupted));
+    // In the place of a command the card has here the words of the search and the code of the script.
+    for what in ["търси", "скрипт"] {
+        desk.say(what).unwrap();
+        desk.until("a request", |p| p.waits().is_some());
+        assert_eq!(desk.talks.glance(WINDOW, PLACE), None, "{what}");
+        desk.decide(Decision::Accept);
+        if what == "скрипт" {
+            desk.decide(Decision::Accept);
+        }
+        desk.until("the end", |p| p.over(LastTurn::Done));
+    }
+}
+
+#[test]
+fn what_is_allowed_until_the_end_of_the_session_asks_no_more_and_can_be_taken_back() {
+    let desk = Desk::new();
+    desk.open();
+    desk.start();
+    let runs = |n: usize| {
+        desk.say("команда").unwrap();
+        let page = desk.until("the end", |p| p.over(LastTurn::Done) && p.of("command").len() == n);
+        assert_eq!(page.of("command")[n - 1]["status"], "completed");
+        page
+    };
+    desk.say("команда").unwrap();
+    desk.decide(Decision::AcceptSession);
+    let page = desk.until("the end", |p| p.over(LastTurn::Done));
+    assert_eq!(page.top.allowed.len(), 1);
+    let asked = page.of("request").len();
+    // The same words: no card, and the step stands in the conversation.
+    let page = runs(2);
+    assert_eq!((page.of("request").len(), page.top.about.len()), (asked, 0));
+
+    // Another thing asks as before, and what is not offered cannot be allowed so.
+    desk.say("промяна").unwrap();
+    let page = desk.until("a request", |p| p.waits().is_some());
+    assert_eq!(page.top.about.values().next().unwrap().session, None);
+    let number = page.waits().unwrap()["number"].as_u64().unwrap() as u32;
+    assert!(desk.talks.decide(WINDOW, PLACE, number, Decision::AcceptSession).is_err());
+    assert!(desk.page().waits().is_some());
+    desk.decide(Decision::Accept);
+    desk.until("the end", |p| p.over(LastTurn::Done));
+
+    let one = desk.page().top.allowed[0].clone();
+    desk.talks.take_back(WINDOW, PLACE, &one).unwrap();
+    assert!(desk.until("nothing", |p| p.top.allowed.is_empty()).waits().is_none());
+    desk.say("команда").unwrap();
+    desk.decide(Decision::AcceptSession);
+    desk.until("the end", |p| p.over(LastTurn::Done) && !p.top.allowed.is_empty());
+
+    // The end of the session is the end of it, also when OpenCode ends by itself or a lock ends it.
+    for end in ["by a press", "падни", "друг"] {
+        if end == "by a press" {
+            desk.talks.end(WINDOW, PLACE).unwrap();
+        } else {
+            desk.say(end).unwrap();
+        }
+        desk.until(end, |p| {
+            p.top.allowed.is_empty() && matches!(p.top.server, Server::Ended { .. })
+        });
+        desk.start();
+        desk.say("команда").unwrap();
+        desk.decide(Decision::AcceptSession);
+        desk.until("the end", |p| p.over(LastTurn::Done) && !p.top.allowed.is_empty());
+    }
 }
 
 #[test]
@@ -495,9 +637,9 @@ fn the_host_is_asked_at_each_start_and_before_each_message() {
         assert!(begun.elapsed() < PATIENCE, "it is over, and is still held");
         thread::sleep(Duration::from_millis(10));
     }
-    assert_eq!(desk.page.lock().unwrap().top.paid.input, 150);
+    assert_eq!(desk.page.lock().unwrap().top.paid.price, Some([150, 500]));
     desk.start();
-    assert_eq!(desk.page.lock().unwrap().top.paid.input, 1400);
+    assert_eq!(desk.page.lock().unwrap().top.paid.price, Some([1400, 500]));
     // That end was no stop of a turn: OpenCode runs, and does not have to be woken.
     desk.say("здравей").unwrap();
     let page = desk.until("the end", |p| p.over(LastTurn::Done));
@@ -592,7 +734,10 @@ fn after_a_sudden_end_the_cost_is_not_said_as_whole() {
             // One that is being written is not whole yet.
             let _ = std::fs::copy(one.path(), there.join(one.file_name()));
         }
-        let now = std::mem::replace(&mut desk.talks, Arc::new(Desk::talks(there.clone())));
+        let now = std::mem::replace(
+            &mut desk.talks,
+            Arc::new(Desk::talks(there.clone(), &Arc::default())),
+        );
         let page = std::mem::take(&mut desk.page);
         desk.open();
         let later = desk.page();
@@ -680,4 +825,76 @@ fn a_message_in_the_middle_of_a_stop_is_not_taken_for_stopped() {
         }
     }
     panic!("no message came in the middle of a stop: {later}");
+}
+
+#[test]
+fn what_a_conversation_has_used_is_told_from_its_beginning() {
+    let mut desk = Desk::new();
+    desk.open();
+    desk.start();
+    let totals = |conversation: &str, new, turns: u64| Says {
+        conversation: conversation.into(),
+        new,
+        before: false,
+        all: vec![Total {
+            counter: String::new(),
+            model: "made-up".into(),
+            sum: Sum {
+                whole: Some(12_000 * turns),
+                answered: Some(900 * turns),
+                cost: Some((12_000 * 150 + 900 * 500) * turns),
+                unknown: Some(0),
+                most: Some(0),
+                ..Sum::default()
+            },
+        }],
+        otherwise: Otherwise::Undated,
+    };
+    // A count can come a moment after the turn, so only the last word is sure.
+    let heard = |used: &Mutex<Vec<Says>>, last: Says| {
+        let end = Instant::now() + PATIENCE;
+        while used.lock().unwrap().last() != Some(&last) {
+            assert!(Instant::now() < end, "{:?}", used.lock().unwrap());
+            thread::sleep(Duration::from_millis(10));
+        }
+        std::mem::take(&mut *used.lock().unwrap())
+    };
+    assert!(desk.used.lock().unwrap().is_empty(), "nothing was said in it yet");
+    desk.say("здравей, свят").unwrap();
+    desk.until("the end", |p| p.over(LastTurn::Done));
+    let id = desk.page().top.conversation.unwrap().id;
+    heard(&desk.used, totals(&id, true, 1));
+
+    desk.again();
+    desk.used.lock().unwrap().clear();
+    desk.open();
+    desk.start();
+    desk.say("още").unwrap();
+    desk.until("the end", |p| p.over(LastTurn::Done));
+    heard(&desk.used, totals(&id, false, 2));
+}
+
+/// The last word of it, once nothing more can come.
+#[test]
+fn what_was_counted_before_an_end_is_told_and_what_was_on_its_way_is_not_known() {
+    let last = |text: &str, falls| {
+        let desk = Desk::new();
+        desk.open();
+        desk.start();
+        desk.say(text).unwrap();
+        if falls {
+            desk.until("its end", |p| matches!(p.top.server, Server::Ended { .. }));
+        } else {
+            desk.until("a question", |p| p.top.works.asks == 1);
+        }
+        desk.talks.close(WINDOW, PLACE);
+        desk.used.lock().unwrap().last().expect("it was told").all[0].sum
+    };
+    let counted = last("падни", true);
+    assert_eq!((counted.whole, counted.unknown), (Some(12_000), Some(0)));
+    for (text, falls) in [("падни бавно", true), ("бавно", false)] {
+        let sum = last(text, falls);
+        assert_eq!(sum.unknown, Some(1), "{text}: {sum:?}");
+        assert!(sum.most.unwrap() > 32_000 * 500, "{text}: {sum:?}");
+    }
 }

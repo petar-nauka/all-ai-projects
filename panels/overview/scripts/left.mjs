@@ -260,7 +260,7 @@ export async function leftSide(w, check, { event, choose, appears, has, text }) 
   const from = tree.find((n) => n.role?.value === "region" && n.name?.value === "Сесии, които те чакат или работят");
   const inside = [];
   const walk = (n) => {
-    if (n.role?.value === "button") inside.push([n.name?.value.replace(/\d\d:\d\d/, "14:05"), n.properties?.find((p) => p.name === "expanded")?.value.value ?? null]);
+    if (n.role?.value === "button") inside.push([n.name?.value.replace(/(?:\d+ \p{L}+, )?\d+:\d\d/u, "14:05"), n.properties?.find((p) => p.name === "expanded")?.value.value ?? null]);
     for (const id of n.childIds ?? []) {
       const child = tree.find((one) => one.nodeId === id);
       if (child) walk(child);

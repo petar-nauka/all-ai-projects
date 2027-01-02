@@ -6,17 +6,11 @@ import { W } from "./words";
 /** A client with an account, or the plain terminal, which has none. */
 export type Program = Client | "terminal";
 
-/** What a new session can be begun with. „Друг модел“ works inside Claude Code, with an account of its own.
- * OpenCode works only with a model that is paid with a key. */
-export type Kind = Client | "other-model";
-/** In which program the model of another maker answers; null when he logs in with an account. */
-export const paidIn = (kind: Kind): Client | null => (kind === "other-model" ? "claude-code" : kind === "opencode" ? kind : null);
-
 /** `stored` is the name under which the database keeps what was used last. */
 export const PROGRAMS: { id: Program; sign: SignName; name: string; stored: string }[] = [
   { id: "claude-code", sign: "claude-code", name: "Claude Code", stored: "Claude Code" },
   { id: "codex", sign: "codex", name: "Codex", stored: "Codex" },
-  { id: "opencode", sign: "opencode", name: "OpenCode", stored: "OpenCode" },
+  { id: "opencode", sign: "other-model", get name() { return W.otherModel; }, stored: "OpenCode" },
   { id: "terminal", sign: "terminal", get name() { return W.terminal; }, stored: "PowerShell" },
 ];
 

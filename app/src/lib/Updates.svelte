@@ -6,23 +6,24 @@
   import { U } from "./updatesWords";
 
   /** `asks` starts the program to say its version. Without it only a version that is known is shown. */
-  let { client, asks }: { client: Client; asks?: () => Promise<Pick<Look, "version">> } = $props();
+  let { client, asks }: { client: Client; asks?: () => Promise<Pick<Look, "version" | "tried">> } = $props();
   const tool = $derived(TOOLS.find((one) => one.id === client)!);
   let version = $state.raw<string | null>(null);
+  let tried = $state.raw<string | null>(null);
   let asking = $state(false);
   let problem = $state("");
 
   $effect(() => {
     let last = true;
-    const answer = asks ? asks().then((look) => look.version) : knownVersion(client);
-    [version, asking] = [null, !!asks];
-    answer.catch(() => null).then((now) => last && ([version, asking] = [now, false]));
+    const answer = asks ? asks() : knownVersion(client).then((known) => ({ version: known, tried: null }));
+    [version, tried, asking] = [null, null, !!asks];
+    answer.catch(() => ({ version: null, tried: null })).then((now) => last && ([version, tried, asking] = [now.version, now.tried, false]));
     return () => (last = false);
   });
 </script>
 
 <p data-what="updates" data-client={client}>
-  <span role="status">{asking ? U.asking(tool.name) : U.line(tool.name, version)}</span>
+  <span role="status">{asking ? U.asking(tool.name) : U.line(tool.name, version)}{tried && !asking ? ` ${U.tried(tried)}` : ""}</span>
   <button type="button" data-control="quiet" data-do="how-update" aria-label={U.howOf(tool.name)} onclick={() => openAddress(tool.page).catch((e) => (problem = String(e)))}
     >{U.how} <span aria-hidden="true">↗</span></button>
   {#if problem}<span class="bad" role="alert">{problem}</span>{/if}

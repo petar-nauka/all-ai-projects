@@ -1,6 +1,6 @@
 # The question for a secret
 
-A session of Claude Code or Codex can run one command with a key in it and does not see the key. This panel is what the user sees of that: the question with its three answers, a quiet line for each command that runs, what was refused, and the page „Ползване на тайните“ with the list of the uses. The rules are in [desk-secret-use](../../crates/desk-secret-use/README.md); the secrets themselves are kept by [„Тайни“](../secrets/README.md). The panel depends on nothing in `project-desk/app/`.
+A session of Claude Code, Codex or OpenCode can run one command with a key in it and does not see the key. This panel is what the user sees of that: the question with its three answers, a quiet line for each command that runs, what was refused, and the page „Ползване на тайните“ with the list of the uses. The rules are in [desk-secret-use](../../crates/desk-secret-use/README.md); the secrets themselves are kept by [„Тайни“](../secrets/README.md). The panel depends on nothing in `project-desk/app/`.
 
 | Path | Holds |
 |---|---|
@@ -87,10 +87,10 @@ desk.end_of(&word);
 
 <!-- `into`: the open session of that project, if it runs; `ownOf(number).take(text)` before it brings a text for his own task -->
 <HelperPage project={{ number, folder, name }} back={…} copy={…} toSecrets={…} into={{ name, helped, put }} />
-<SecretUsesPage back={{ words: "← Тайни", go: leave }} copy={(text) => writeText(text)} />
+<SecretUsesPage back={{ words: "← Тайни", go: leave }} sessions={[{ id, name }]} tells={(id) => toldAtStart(id)} />
 ```
 
-- **`line` on the page of the uses** opens the part with the line for `CLAUDE.md`: he came for it.
+- **`line` on the page of the uses** opens the part with the text that a session gets at its start: he came for it. `tells` gives that text, made by the same function as for the start (`desk_secret_use::told`), or nothing for a session that cannot ask.
 - **`secretUses.now.running` is what works now,** for the question at closing: which session, and the names of its keys.
 - **`desk.store_changed()` after each change in „Тайни“:** a yes until the end goes at once where the key is not for that project any more.
 - **`end_of` and not `end`** where a session can be started again in the same place. The end of its earlier program can be heard after the later one runs, and `end`, which goes by `id`, would take the word of both.
@@ -103,7 +103,7 @@ desk.end_of(&word);
 - **The permission is `desk-secret-use:default`, and only for the page of the main window.** Who has the command `answer` can say yes in the place of the user. A page from outside, a preview and a terminal must not have it.
 - **When the program ends, the plugin ends the commands** at `RunEvent::Exit` and that is written down. A program that ends in another way must call `UseDesk::close` first. After one that is ended by force Windows ends the commands, and in the list the use has no end: „Не се знае как е свършила“.
 - `id` is the name of the session in the window; `rename` changes only the words.
-- The clipboard is given by the window: `copy` gets the line for `CLAUDE.md` or `AGENTS.md`. **The program writes it nowhere by itself.**
+- The clipboard is given by the window: on the page of the helpers `copy` gets the line for a session that runs already. **The program writes nothing into a project.**
 
 ## What the page is told
 

@@ -330,7 +330,7 @@ fn unseen(text: &str) -> Option<char> {
 
 /// Unicode 16: all of Cc, Cf, Zl and Zp, each space but the common one, and what is drawn as
 /// nothing or as a box: fillers, selectors, tags and the signs that everybody makes for himself.
-fn is_unseen(sign: char) -> bool {
+pub(crate) fn is_unseen(sign: char) -> bool {
     sign.is_control()
         || (sign.is_whitespace() && sign != ' ')
         || matches!(sign as u32,

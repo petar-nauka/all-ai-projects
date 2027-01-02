@@ -124,12 +124,12 @@ impl Mark {
             None => self.state.words(),
             Some(Class::Works) => text(
                 "Още не се знае. Преди затварянето работеше",
-                "Not known yet. Before the program was closed it was working",
+                "Not known yet. Before the app was closed it was working",
             )
             .into(),
             Some(Class::Waits) => text(
                 "Още не се знае. Преди затварянето те чакаше",
-                "Not known yet. Before the program was closed it was waiting for you",
+                "Not known yet. Before the app was closed it was waiting for you",
             )
             .into(),
             Some(Class::Open | Class::NotKnown) => text("Още не се знае", "Not known yet").into(),
@@ -164,7 +164,7 @@ impl Entry {
             }
             What::TaskInterrupted => text(
                 "Задачата беше прекъсната при затварянето",
-                "The task was interrupted when the program was closed",
+                "The task was interrupted when the app was closed",
             )
             .into(),
         }

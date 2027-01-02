@@ -2,6 +2,7 @@
 //! each in the text and reads the file itself; nothing here opens one.
 
 use crate::view::{Found, Named, Place, Search, is_hidden_sign};
+use desk_keys_in_files::in_env;
 use desk_words::{say, text};
 use std::path::{Component, Path, PathBuf};
 
@@ -44,9 +45,8 @@ fn inside(project: &Path, root: &Path, within: &Path) -> Option<PathBuf> {
     // A link can lead out of the project, or to the keys under another name.
     let real = path.canonicalize().ok()?;
     let good = real.is_file()
-        && real.strip_prefix(root).is_ok_and(|p| !of_git(p))
-        && !holds_keys(&path)
-        && !holds_keys(&real);
+        && real.strip_prefix(root).is_ok_and(|p| !of_git(p) && !is_env(p))
+        && !is_env(within);
     good.then_some(path)
 }
 
@@ -92,7 +92,7 @@ pub fn pointed(project: &Path, given: &str) -> Result<(Found, PathBuf), &'static
             "This is a link to a place outside the project folder.",
         ));
     };
-    Err(if holds_keys(&path) || holds_keys(&real) {
+    Err(if is_env(&within) || is_env(below_root) {
         text(
             "Файловете .env пазят ключове и не се дават на сесия.",
             "The .env files hold keys and are not given to a session.",
@@ -166,10 +166,10 @@ fn below(folder: &Path, path: &Path) -> Option<PathBuf> {
     Some(parts.collect())
 }
 
-/// The same rule as the one by which the files panel keeps no draft.
-fn holds_keys(path: &Path) -> bool {
-    let name = path.file_name().unwrap_or_default().to_string_lossy().to_lowercase();
-    (name == ".env" || name.starts_with(".env.")) && name != ".env.example"
+/// `.env` and its kin, by the one list. Another file with keys is his to give: the window warns of it where it
+/// gives a file, and the program that reads it has its own question. `path` is in the folder of the project.
+fn is_env(path: &Path) -> bool {
+    in_env(&path.to_string_lossy())
 }
 
 /// The whole paths of the files of a message, looked for again: a file can be gone since it
@@ -292,11 +292,12 @@ mod tests {
 
     #[test]
     fn keys_are_known_by_their_name() {
-        for keys in ["C:\\a\\.env", "C:\\a\\.ENV", "C:\\a\\.env.local", "C:\\a\\.Env.Production"] {
-            assert!(holds_keys(Path::new(keys)), "{keys}");
+        for keys in [".env", "a\\.ENV", "a/.env.local", ".Env.Production", "prod.env", ".env\\a.md"]
+        {
+            assert!(is_env(Path::new(keys)), "{keys}");
         }
-        for other in ["C:\\a\\.env.example", "C:\\a\\env", "C:\\a\\.envrc", "C:\\.env\\a.md"] {
-            assert!(!holds_keys(Path::new(other)), "{other}");
+        for other in [".env.example", "a\\env", "a\\.envrc", "server.pem"] {
+            assert!(!is_env(Path::new(other)), "{other}");
         }
     }
 }

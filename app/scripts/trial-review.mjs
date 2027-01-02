@@ -44,7 +44,8 @@ await trial(async () => {
     return Number(id);
   };
   const begin = async (account, way) => {
-    const id = await w.make(account, way);
+    // A new one with Codex begins as the last one that was chosen, so it is always said.
+    const id = await w.make(account, way ?? (account.startsWith("codex") ? "conversation" : undefined));
     await w.click(START);
     await (account.startsWith("codex") && way !== "terminal" ? w.until(READY) : account.startsWith("codex") ? w.until(`${screen}.includes("[ready]")`) : works());
     return id;
@@ -55,6 +56,9 @@ await trial(async () => {
     w.js(`(()=>{for(let e=document.querySelector(${JSON.stringify(selector)}),r=e.getBoundingClientRect(),n=e;n&&!n.matches(".sessions-row");n=n.parentElement){
       if(n.scrollWidth>n.clientWidth+1&&getComputedStyle(n).overflowX!=="visible"&&n.clientWidth)return false;
       const b=n.getBoundingClientRect();if(r.right>b.right+1||r.left<b.left-1)return false}return true})()`);
+  /** Whether no „…“ stands at its end: for a part of a point too, which the numbers above leave out. */
+  const unended = (selector) =>
+    w.js(`(()=>{const e=document.querySelector(${JSON.stringify(selector)}),r=document.createRange();r.selectNodeContents(e);return e.getBoundingClientRect().width>=r.getBoundingClientRect().width-.01})()`);
   /** The two ends of a row: how many are hidden there, and how many of them wait. */
   const ends = (row) =>
     w.js(`[...document.querySelectorAll(${JSON.stringify(`${row} [data-end]`)})].map(e=>[Number(e.querySelector("[data-what=count]")?.innerText??0),e.querySelector("[data-what=waits]")?.innerText??""])`);
@@ -102,7 +106,7 @@ await trial(async () => {
   const OVER = "Приключила, програмата още работи";
   await says(asks, OVER);
   check("the conversation is over and the program runs: the tab and the line say the same", [await both(asks), await w.js(`document.querySelector(".sessions .line").innerText.includes("Пусната")`)], [[OVER, OVER], false]);
-  const fresh = await w.make("codex-work");
+  const fresh = await w.make("codex-work", "conversation");
   check("a tab that was never started says so", await both(fresh), ["Не е пускана", "Не е пускана"]);
   await w.click(START);
   await w.until(READY);
@@ -148,7 +152,7 @@ await trial(async () => {
   await w.menu("close");
   await w.click(".ask [data-do=yes]");
   await w.until(`${plains}.length===0`);
-  check("with room: a plus, and words beside them", [await signs(), await words(".signs .plus")], [["Claude Code", "Codex", "OpenCode", "Терминал"], "+"]);
+  check("with room: a plus, and words beside them", [await signs(), await words(".signs .plus")], [["Claude Code", "Codex", "Друг модел", "Терминал"], "+"]);
   for (let n = 0; n < 3; n++) await w.make("claude-personal");
   await sleep(300);
   check("five tabs: the signs alone, with their names in the tip", [await signs(), await w.js(`[...document.querySelectorAll(".signs [data-new]")].every(b=>b.title&&b.getAttribute("aria-label"))`)], [["", "", "", ""], true]);
@@ -159,8 +163,16 @@ await trial(async () => {
   await w.line("ask");
   await says(asks, "Чака те: разрешение за Bash");
   await sleep(800);
-  check("five tabs at 1280 are all in sight, and the reason is still read whole", [await w.js(`(()=>{const r=document.querySelector(".sessions-row .row").getBoundingClientRect();return [...document.querySelectorAll(".sessions-row .tab")].filter(t=>{const b=t.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1}).length})()`), await whole(`${at(asks)} .mark > span`)], [5, true]);
+  check("five tabs at 1280 are all in sight, and the reason is still read whole", [await w.js(`(()=>{const r=document.querySelector(".sessions-row .row").getBoundingClientRect();return [...document.querySelectorAll(".sessions-row .tab")].filter(t=>{const b=t.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1}).length})()`), await whole(`${at(asks)} .mark > span`), await unended(`${at(asks)} .mark > span`)], [5, true, true]);
   await w.picture("1-five-tabs");
+  // „Табло“ is wider by its number when something waits on the board, and that is when he looks at both.
+  await w.js(`(()=>{const b=document.querySelector(".wide"),n=document.createElement("span");n.className=b.className.replace("wide","count");n.textContent="2";b.querySelector("[data-do=board]").append(n)})()`);
+  await sleep(200);
+  check("with a number at „Табло“ too", [await w.js(`document.querySelector(".wide .count").getBoundingClientRect().width>=16`), await whole(`${at(asks)} .mark > span`), await unended(`${at(asks)} .mark > span`)], [true, true, true]);
+  await w.choose(fresh);
+  check("and when another session is in front", [await whole(`${at(asks)} .mark > span`), await unended(`${at(asks)} .mark > span`)], [true, true]);
+  await w.choose(asks);
+  await w.js(`document.querySelector(".wide .count").remove()`);
   // A word that changes must not move what the mouse is about to press, however late it comes: the mouse stands still
   // for longer than anything here takes. Then the same for a number in the row of the projects.
   const mouse = (x, y) => w.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
@@ -247,7 +259,7 @@ await trial(async () => {
   await w.picture("12-held");
   await w.click("[data-do=to-accounts]");
   await appears("[data-what=accounts]");
-  check("the box of a held account leads to the page, and to its account", [await words("[data-what=accounts] h1"), await w.js(`document.activeElement.dataset.accountOf`)], ["Акаунти", "codex-work"]);
+  check("the box of a held account leads to the page, and to its account", [await words("[data-what=accounts] h1"), await w.js(`document.activeElement.dataset.accountOf`)], ["Акаунти и лимити", "codex-work"]);
   check("no line breaks a name in two", await w.js(`[...document.querySelectorAll("[data-account-of] dd, [data-account-of] h2")].filter(d=>{const r=document.createRange();r.selectNodeContents(d);return new Set([...r.getClientRects()].map(b=>Math.round(b.bottom/8))).size>2||d.offsetHeight>32}).map(d=>d.innerText)`), []);
   await w.js(`document.querySelector("[data-what=accounts]").scrollIntoView()`);
   await w.picture("12-accounts");
@@ -256,17 +268,17 @@ await trial(async () => {
   check("forgetting asks first", await w.js(`window.__TAURI_INTERNALS__.invoke("accounts").then(a=>!!a.find(x=>x.profile==="codex-work").confirmed)`));
   await w.click("[data-account-of=codex-work] [data-do=forget-no]");
   await w.click("#tab-overview");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=heard]");
   check("Диагностика keeps the tests and has no accounts", [await has("#four"), await has("[data-do=forget-account]")], [true, false]);
 
   console.log("13. The names of the tasks");
   await project("Архив");
-  check("the button of the row", await words("[data-do=tasks]"), "Задачи");
-  await w.click("[data-do=tasks]");
+  check("the button of the row", await words("[data-do=together]"), "Заедно ▾");
+  await w.beside("tasks");
   await appears(".tasks");
   check("the pane", await w.js(`[...document.querySelectorAll(".places h2")].map(h=>h.innerText).includes("Задачи")`));
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   await w.choose(asks);
   await w.menu("lead");
   await appears("[data-do=create-tasks]");

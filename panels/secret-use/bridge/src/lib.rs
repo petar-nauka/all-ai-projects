@@ -15,6 +15,7 @@ pub use desk_secret_use::{BeforeStart, KeySaid, Starting};
 pub use desk_secret_use::{
     ForClaude, ForCodex, McpLook, McpSeen, McpTrouble, RunningServer, StartMark,
 };
+pub use desk_secret_use::{Gives, told};
 pub use desk_secret_use::{Group, PATIENCE, Server, Session, Setup, VARIABLE, Word};
 pub use desk_secret_use::{Look, NoHelp, OwnAnswer, OwnTask};
 pub use desk_secrets::{Hidden, Project, SecretError, Store};

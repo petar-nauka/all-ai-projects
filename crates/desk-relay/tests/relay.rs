@@ -2,7 +2,7 @@
 //! is this test itself; the stranger is `curl.exe` of Windows, with everything right but who it is.
 #![cfg(windows)]
 
-use desk_relay::{Count, Held, Patience, Price, Relay, Rules, Server};
+use desk_relay::{Address, Count, Goal, Held, Patience, Price, Relay, Rules, Server, Service};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::process::Command;
@@ -58,16 +58,23 @@ fn answer(status: u32, body: &'static str) -> impl Fn(&mut TcpStream) + Send + S
     }
 }
 
+fn ollama(port: u16) -> Service {
+    Service::new("Ollama", Goal::Known(Server::Here(port), "/v1/chat/completions".into()))
+}
+
 fn relay_to(port: u16) -> Relay {
+    relay_by(ollama(port), Some(KEY), Some(Price { input: 150, output: 500 }))
+}
+
+fn relay_by(to: Service, key: Option<&str>, price: Option<Price>) -> Relay {
     let relay = Relay::start(
         Rules {
-            to: Server::Here(port),
-            start: "/v1",
+            to,
             name: "Project-Desk",
-            key: KEY.into(),
+            key: key.map(String::from),
             model: "ours".into(),
             most: 1_000,
-            price: Price { input: 150, output: 500 },
+            price,
             patience: Patience { step: LONG, all: LONG },
             drive: None,
         },
@@ -192,13 +199,12 @@ fn a_stranger_with_the_right_word_is_refused() {
 fn before_its_processes_are_named_nobody_is_answered() {
     let (port, heard) = service(answer(200, GOOD));
     let rules = Rules {
-        to: Server::Here(port),
-        start: "/v1",
+        to: ollama(port),
         name: "Project-Desk",
-        key: KEY.into(),
+        key: Some(KEY.into()),
         model: "ours".into(),
         most: 10,
-        price: Price { input: 1, output: 1 },
+        price: Some(Price { input: 1, output: 1 }),
         patience: Patience { step: LONG, all: LONG },
         drive: None,
     };
@@ -579,4 +585,46 @@ fn what_is_on_its_way_has_a_most() {
     relay.close();
     let after = until(&relay, |c| c.running == 0);
     assert_eq!((after.running_at_most, after.unknown_at_most), (0, count.running_at_most));
+}
+
+/// A model on this computer, and a platform that the user typed: another way out, and no line for a key
+/// where there is none.
+#[test]
+fn a_written_address_is_asked_and_without_a_key_none_is_sent() {
+    for key in [None, Some(KEY)] {
+        let (port, heard) = service(answer(200, GOOD));
+        let address = format!("http://127.0.0.1:{port}/api/v1/chat/completions");
+        let to = Service::new("Моя", Goal::Written(Address::of(&address).unwrap()));
+        let relay = relay_by(to, key, None);
+        assert!(good(&relay).contains("[DONE]"));
+        let (head, body) = heard.recv_timeout(LONG).unwrap();
+        assert!(head.starts_with("POST /api/v1/chat/completions "), "{head}");
+        let sent = head.to_ascii_lowercase().contains("authorization:");
+        assert_eq!((sent, head.contains(KEY)), (key.is_some(), key.is_some()), "{head}");
+        assert!(!head.contains(relay.word()) && !body.contains(relay.word()));
+        // The tokens are known and the price is not: nothing is said to be free.
+        let count = relay.count();
+        assert!(count.counted == 1 && count.into > 0 && count.cost == 0);
+        assert_eq!((count.unknown_at_most, count.running_at_most), (0, 0));
+    }
+}
+
+/// OpenRouter says so when a company breaks off: the status was good.
+#[test]
+fn an_error_inside_a_good_answer_is_a_refusal_and_none_of_its_calls_goes_on() {
+    const BROKEN: &str = concat!(
+        r#"data: {"choices":[{"index":0,"delta":{"content":"до тук"}}]}"#,
+        "\n\n",
+        r#"data: {"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"a","function":{"name":"shell","arguments":"{}"}}]}}]}"#,
+        "\n\n",
+        r#"data: {"error":{"code":429,"message":"too much sk-made"},"choices":[{"index":0,"delta":{"content":""},"finish_reason":"error"}]}"#,
+        "\n\n",
+    );
+    let (port, _heard) = service(answer(200, BROKEN));
+    let relay = relay_to(port);
+    let said = good(&relay);
+    assert!(said.contains("до тук") && said.contains(r#""error":{"message":"too much"#), "{said}");
+    assert!(!said.contains("shell") && !said.contains("finish_reason"), "{said}");
+    let count = relay.count();
+    assert_eq!((count.refused, count.last_refusal, count.unknown), (1, Some(429), 0));
 }

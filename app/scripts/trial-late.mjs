@@ -310,7 +310,7 @@ await trial(async () => {
     await w.click(selector);
   };
   await w.size(1700, 1250);
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await press(".tables [data-do=new]");
   await w.click("[data-field=question]");
   await w.type("Откъде да започнем?");
@@ -346,7 +346,7 @@ await trial(async () => {
   console.log("A task is handed over, and one goes on in another session");
   await w.choose(4);
   await w.menu("lead");
-  await press(".wide [data-do=tasks]");
+  await w.beside("tasks");
   await press("[data-view=create]");
   await w.click("[data-field=proposal]");
   await w.type(readFileSync(join(import.meta.dirname, "../../panels/tasks/trial/example.txt"), "utf8").replaceAll("\r", ""));
@@ -448,13 +448,13 @@ await trial(async () => {
   check("until then it is kept", inKept("бухал-31"), [`codex-${talks}.kept`]);
   await w.click(plain);
   await hold("|close");
-  await press("[data-do=look]");
-  await press("#look-choice input[name=keep-texts]");
-  await press("#look-choice [data-do=texts-off]");
+  await w.page("#settings");
+  await press(".settings input[name=keep-texts]");
+  await press(".settings [data-do=texts-off]");
   await sleep(200);
-  await w.key("Escape", "Escape", 27);
+  await w.until(`document.querySelector(".settings input[name=keep-texts]").checked===false`);
+  await w.click(".settings [data-do=back]");
   await w.click(`[data-at="${talks}"] [role=tab]`);
-  await w.until(`document.querySelector("#look-choice input[name=keep-texts]").checked===false`);
   await hold();
   await later();
   check("at the answer the text is gone, from the disk and from the page", [inKept("бухал-31"), await w.js(`document.querySelector("article .panel")?.innerText.includes("бухал-31")`)], [[], false]);

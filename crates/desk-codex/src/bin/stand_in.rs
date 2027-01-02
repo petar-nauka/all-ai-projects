@@ -3,7 +3,7 @@
 //! compares every line.
 //!
 //! `stand-in [mode...] app-server`. The modes: `slow` answers `account/read` after four seconds, `slow-start` the first call,
-//! `mute` never answers it, `mute-again` only the first time, `old` names another version, `nameless` names none, `strict`
+//! `mute` never answers it, `mute-again` only the first time, `old` names an earlier version, `new` a later one, `nameless` names none, `describes=<file>` has for `generate-json-schema` what stands in this file, `changed=<word>` with this word spoiled everywhere, `describes-late` after a minute, `describes-much` without an end, `strict`
 //! always has Codex as reviewer, `no-sandbox` gives only reading for all but full access, as
 //! Codex does on a Windows where its sandbox is not set up, `wide-sandbox` gives no limit at all, `forbids`
 //! takes neither its own reviewer nor `never` nor full access, as where an organisation says no,
@@ -112,6 +112,10 @@ fn main() {
     if modes.first().is_some_and(|m| m == "sleep") {
         return std::thread::sleep(Duration::from_secs(60));
     }
+    if let Some(at) = modes.iter().position(|m| m == "generate-json-schema") {
+        assert_eq!((&*modes[at - 1], &*modes[at + 1]), ("app-server", "--out"));
+        return describe(&modes[..at - 1], Path::new(&modes[at + 2]));
+    }
     assert_eq!(modes.pop().as_deref(), Some("app-server"));
     let (to_me, inbox) = channel();
     std::thread::spawn(move || {
@@ -167,6 +171,35 @@ fn main() {
     }
     if me.is("lingers") {
         std::thread::sleep(Duration::from_secs(3));
+    }
+}
+
+/// Writes its description of itself, as `codex app-server generate-json-schema` does. The file holds all of
+/// them, by name: see `tests/common/shorten.py`.
+fn describe(modes: &[String], out: &Path) {
+    let given = |word: &str| modes.iter().find_map(|m| m.strip_prefix(word));
+    if let Some(tells) = given("tells=") {
+        let names: Vec<_> = std::env::vars_os().map(|(n, _)| n.into_string().unwrap()).collect();
+        fs::write(tells, names.join("\n")).unwrap();
+    }
+    if modes.iter().any(|m| m == "describes-late") {
+        std::thread::sleep(Duration::from_secs(60));
+    }
+    if modes.iter().any(|m| m == "describes-much") {
+        for n in 0.. {
+            fs::write(out.join(n.to_string()), vec![b' '; 1024 * 1024]).unwrap();
+        }
+    }
+    let Some(file) = given("describes=") else { std::process::exit(2) };
+    let mut text = fs::read_to_string(file).unwrap();
+    if let Some(word) = given("changed=") {
+        text = text.replace(&format!("\"{word}\""), &format!("\"{word}-2\""));
+    }
+    let all: BTreeMap<String, Value> = serde_json::from_str(&text).unwrap();
+    for (name, schema) in all {
+        let file = out.join(name).with_extension("json");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, schema.to_string()).unwrap();
     }
 }
 
@@ -266,7 +299,11 @@ impl StandIn {
                 if self.is("slow-start") {
                     std::thread::sleep(Duration::from_secs(1));
                 }
-                let version = if self.is("old") { "0.130.0" } else { "0.180.0" };
+                let version = match (self.is("old"), self.is("new")) {
+                    (true, _) => "0.130.0",
+                    (_, true) => "0.181.0",
+                    _ => "0.180.0",
+                };
                 let name = params["clientInfo"]["name"].as_str().unwrap();
                 let presents = match self.is("nameless") {
                     true => "somebody".into(),
@@ -781,7 +818,7 @@ impl StandIn {
     }
 
     fn fill(&self, conversation: &str, turn: &str, tokens: u64) {
-        let count = |tokens: u64| json!({ "cachedInputTokens": 0, "inputTokens": tokens, "outputTokens": 0, "reasoningOutputTokens": 0, "totalTokens": tokens });
+        let count = |tokens: u64| json!({ "cachedInputTokens": tokens / 4, "inputTokens": tokens, "outputTokens": 0, "reasoningOutputTokens": 0, "totalTokens": tokens });
         // All questions to the model together are always more than the last one.
         let usage = json!({ "last": count(tokens), "total": count(tokens * 3), "modelContextWindow": 200_000 });
         self.tell(

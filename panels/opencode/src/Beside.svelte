@@ -19,6 +19,9 @@
 <div class="about" data-is="about-request" {@attach says}>
   {#if about?.helper}<p>{W.asks.helper(visible(about.helper))}</p>{/if}
   {#if about?.outside}<p class="warn" data-is="outside">{W.asks.outside}</p>{/if}
+  {#if one.kind === "request" && one.what === "read"}<p class="warn" data-is="reads">{top.paid.here ? W.asks.readsHere : W.asks.reads(top.paid.service)}</p>{/if}
+  {#if one.kind === "request" && one.what === "grep"}<p class="soft" data-is="leaves-out">{W.asks.leavesOut}</p>{/if}
+  {#if about?.session?.kind === "command"}<p class="soft" data-is="same-words">{W.untilEnd.sameWords}</p>{/if}
   {#if about?.background}<p class="warn" data-is="background">{W.asks.background}</p>{/if}
   <p class="soft">{about?.inScript ? W.asks.inScript : W.asks.endsTurn}</p>
 </div>

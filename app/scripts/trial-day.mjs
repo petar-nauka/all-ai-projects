@@ -63,7 +63,7 @@ await trial(async () => {
   const page = async () => {
     await w.click("#tab-overview");
     if (await has(".day")) await w.click(".day [data-do=back]");
-    await w.click("#day");
+    await w.page("#day");
     await appears(".day [data-what=record]");
   };
   const project = async (n) => {

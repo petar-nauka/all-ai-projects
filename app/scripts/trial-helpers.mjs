@@ -126,10 +126,9 @@ await trial(async () => {
     await w.js(`document.querySelector(${q(selector)}).select()`);
     await w.type(value);
   };
-  const HELPERS = 'li[data-project="1"] [data-do=helpers]';
   const toPage = async () => {
     await go();
-    if (!(await has(".helpers"))) await press(HELPERS);
+    if (!(await has(".helpers"))) await w.ofProject(1, "helpers");
     await appears(".helpers [data-form=choice]");
   };
   const said = (of) => w.until(`document.querySelector("[data-said=${of}]")?.innerText`).then(() => words(`[data-said=${of}]`));
@@ -142,13 +141,14 @@ await trial(async () => {
 
   console.log("Nothing is chosen: no session gets a helper");
   w = await openIt();
-  await w.click("#secrets");
+  await w.page("#secrets");
   for (const [name, value, number] of [["Ключ за помощници", KEY, 1], ["Ключ за магазина", SHOP, 2]]) {
     await press(".secrets [data-do=add]");
     await w.click("dialog [data-field=name]");
     await w.type(name);
     await w.click("dialog [data-field=value]");
     await w.type(value);
+    await w.click("dialog [data-whom=chosen]");
     await w.click(`dialog [data-project="${number}"]`);
     await w.click("dialog [data-do=act]");
     await goes("dialog");
@@ -201,7 +201,7 @@ await trial(async () => {
   await w.size();
   await w.click(".helpers [data-do=back]");
   await goes(".helpers");
-  check("back in the overview, with the keyboard on the button that opened it", await w.js("document.activeElement?.dataset.do"), "helpers");
+  check("back in the overview, with the keyboard on the sign of the menu that led there", await w.js("document.activeElement?.dataset.do"), "more");
 
   console.log("A session asks");
   got = await done(order(first, "list"));

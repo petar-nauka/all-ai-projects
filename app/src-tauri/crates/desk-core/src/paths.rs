@@ -1,6 +1,9 @@
 use crate::error::DeskError;
 use std::path::{Component, Path, PathBuf};
 
+/// In the data folder: the separate copies of projects.
+pub const COPIES: &str = "copies";
+
 /// The real folder behind `root\name`. Refuses anything but the name of a folder that
 /// lies directly in `root`: `..`, a full path, and a junction or link that leads away.
 pub fn folder_in(root: &Path, name: &str) -> Result<PathBuf, DeskError> {
@@ -38,6 +41,21 @@ pub fn project_folder(folder: &Path, data_folder: &Path) -> Result<PathBuf, Desk
     Ok(found)
 }
 
+/// The folder in which a session works: that of its project, or one copy of it. Of the data folder only what
+/// lies directly in `copies` is such a folder, and no link that stands there.
+pub fn session_folder(folder: &Path, data_folder: &Path) -> Result<PathBuf, DeskError> {
+    let copies = real(data_folder)?.join(COPIES);
+    let ours = data_folder.join(COPIES);
+    if !folder.parent().is_some_and(|at| at == copies || at == ours) {
+        return project_folder(folder, data_folder);
+    }
+    match real(folder) {
+        Ok(found) if found.parent() == Some(&*copies) && found.is_dir() => Ok(found),
+        Ok(_) | Err(DeskError::FolderMissing) => Err(DeskError::CopyGone),
+        Err(why) => Err(why),
+    }
+}
+
 /// Follows links and junctions to the end, and gives the path in the form that other
 /// programs understand, without the `\\?\` that Windows puts in front.
 pub fn real(path: &Path) -> Result<PathBuf, DeskError> {
@@ -60,6 +78,47 @@ pub fn real(path: &Path) -> Result<PathBuf, DeskError> {
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn of_the_data_folder_only_one_copy_is_open_to_a_session() {
+        let t = tempfile::tempdir().unwrap();
+        let data = real(t.path()).unwrap().join("данни");
+        let project = real(t.path()).unwrap().join("Проект");
+        for folder in ["copies/abc-site/src", "accounts", "versions"] {
+            fs::create_dir_all(data.join(folder)).unwrap();
+        }
+        fs::create_dir(&project).unwrap();
+        let link = data.join(COPIES).join("link");
+        let made = std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .args([&link, &data.join("accounts")])
+            .output();
+        assert!(made.unwrap().status.success());
+
+        let copy = data.join(COPIES).join("abc-site");
+        assert_eq!(session_folder(&copy, &data), Ok(copy.clone()));
+        assert_eq!(session_folder(&project, &data), Ok(project.clone()));
+        assert_eq!(
+            project_folder(&copy, &data),
+            Err(DeskError::FolderOfTheProgram)
+        );
+        for other in [
+            data.clone(),
+            data.join("accounts"),
+            data.join(COPIES),
+            copy.join("src"),
+        ] {
+            let why = session_folder(&other, &data);
+            assert_eq!(why, Err(DeskError::FolderOfTheProgram), "{other:?}");
+        }
+        for gone in [link, data.join(COPIES).join("няма")] {
+            assert_eq!(
+                session_folder(&gone, &data),
+                Err(DeskError::CopyGone),
+                "{gone:?}"
+            );
+        }
+    }
 
     #[test]
     fn a_folder_directly_in_the_root_is_found() {

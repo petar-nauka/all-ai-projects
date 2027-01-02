@@ -126,13 +126,15 @@ export class Tree {
     const put = (level: Level) => (this.#levels = new Map(this.#levels).set(folder, level));
     let rows: Row[] = [];
     try {
-      const stamp = await bridge.list(this.root, folder, (part) => {
+      const { stamp, whole } = await bridge.list(this.root, folder, (part) => {
         const first = rows.length === 0;
         rows = rows.concat(part);
         // The first rows are shown at once, the rest together. An older list stays until then.
         if (first && current() && !this.#levels.get(folder)?.rows.length) put({ rows, stamp: "" });
       });
       if (!current()) return;
+      // With no stamp the next word of the watch reads it again.
+      if (!whole) return put({ rows, stamp: "", problem: W.tree.notWhole });
       put({ rows, stamp });
       // What was chosen and is gone is not chosen any more.
       const { selected } = this;

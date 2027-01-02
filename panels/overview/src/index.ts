@@ -6,6 +6,6 @@ export { default as OverviewPanel } from "./OverviewPanel.svelte";
 export { default as ProjectNumbers } from "./ProjectNumbers.svelte";
 export { default as SessionMark } from "./SessionMark.svelte";
 export { default as WaitingSessions } from "./WaitingSessions.svelte";
-export type { Colour, Mark, Where } from "./bridge";
+export type { Colour, Mark, Row, Where } from "./bridge";
 export { showWaiting } from "./place.svelte";
 export { colourOf, numbersOf, projectColour, waitingInAll, whenNoticePressed } from "./picture.svelte";

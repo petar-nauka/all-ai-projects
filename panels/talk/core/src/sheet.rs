@@ -2,9 +2,14 @@
 //! conversation tells what happens; nothing here speaks with a program, and nothing here answers
 //! a request: only [`Sheet::settled`] takes one away, with what the person or the program did.
 
-use crate::view::{By, Entry, Waits};
+use crate::glance::{Beside, Glance};
+use crate::view::{By, Entry, Request, Waits};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::hash::Hash;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+/// How many sheets were made since the start of the program.
+static MADE: AtomicU64 = AtomicU64::new(0);
 
 /// `O` are the kinds of entry that only this program has. `K` names a message or a use of a tool
 /// that comes in parts, by the words of the program. `R` is what the maker needs to answer a
@@ -21,6 +26,8 @@ pub struct Sheet<O, K, R> {
     asked: BTreeMap<u32, Asked<R>>,
     /// How many were asked since the beginning: no number is given twice.
     requests: u32,
+    /// No other sheet has this number, also not the next one of the same conversation.
+    made: u64,
 }
 
 #[derive(Debug)]
@@ -48,6 +55,7 @@ impl<O, K, R> Default for Sheet<O, K, R> {
             items: HashMap::new(),
             asked: BTreeMap::new(),
             requests: 0,
+            made: MADE.fetch_add(1, Ordering::Relaxed),
         }
     }
 }
@@ -152,6 +160,14 @@ impl<O: Clone, K: Eq + Hash, R> Sheet<O, K, R> {
     /// The first that waits: its number, and in one short line what it is about.
     pub fn first(&self) -> Option<(u32, Option<String>)> {
         self.asked().next().map(|(number, _, entry)| (number, entry.asks()))
+    }
+
+    /// The first that waits, for an answer without opening the conversation. `beside` says what only the
+    /// maker knows of it. Nothing when that one is no command and no change of files.
+    pub fn glance(&self, beside: impl FnOnce(&R, &Request) -> Beside) -> Option<Glance> {
+        let (_, of, entry) = self.asked().next()?;
+        let Entry::Request(request) = entry else { return None };
+        Glance::of(self.made, request, self.waiting() - 1, beside(of, request))
     }
 
     /// Nobody waits for any of these any more: the turn that asked is over, or the program.

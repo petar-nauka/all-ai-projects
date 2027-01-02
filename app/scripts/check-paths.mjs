@@ -6,7 +6,7 @@ import { basename, resolve } from "node:path";
 
 const folder = resolve(import.meta.dirname, "../src-tauri/target/release");
 const programs = process.argv.slice(2);
-if (!programs.length) programs.push(...["project-desk", "desk-claude-event", "desk-claude-limits", "desk-secret", "desk-helper", "desk-mcp", "desk-test-client"].map((name) => `${folder}/${name}.exe`));
+if (!programs.length) programs.push(...["project-desk", "desk-claude-event", "desk-claude-limits", "desk-secret", "desk-helper", "desk-mcp", "desk-opencode-search", "desk-board", "desk-test-client"].map((name) => `${folder}/${name}.exe`));
 
 const user = userInfo().username;
 const wanted = [homedir(), resolve(import.meta.dirname, "../.."), `\\${user}\\`, `/${user}/`].flatMap((p) => [

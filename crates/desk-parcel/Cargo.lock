@@ -77,10 +77,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "desk-parcel"
 version = "0.1.0"
 dependencies = [
  "desk-files",
+ "desk-keys-in-files",
  "desk-talk",
  "desk-words",
  "flate2",
@@ -95,6 +103,7 @@ dependencies = [
 name = "desk-talk"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "serde",
  "serde_json",

@@ -5,6 +5,8 @@
   import { inForce } from "../../../panels/keys/src/force.svelte";
   import Sign from "../../../theme/signs/Sign.svelte";
   import type { Recipient, Session as Taker, TreeFile } from "../../../panels/files/src";
+  import BoardPlace from "./board/BoardPlace.svelte";
+  import { boards } from "./board/boards.svelte";
   import ChangesPlace from "./ChangesPlace.svelte";
   import { accountName, type Project, type Three } from "./desk";
   import EditorPlace from "./EditorPlace.svelte";
@@ -24,13 +26,14 @@
   import TablePlace from "./TablePlace.svelte";
   import TasksPlace from "./TasksPlace.svelte";
   import { placeOf } from "./terminals";
+  import Together from "./Together.svelte";
   import { W } from "./words";
 
-  let { project }: { project: Project } = $props();
+  let { project, newIdea }: { project: Project; newIdea: (project: number | null) => void } = $props();
 
   const TREE = 0;
   const SESSIONS = 1;
-  /** The editor, or the tasks, the changes or the shared tables in its room. */
+  /** The editor, or the tasks, the changes, the shared tables or the board in its room. */
   const EDITOR = 2;
   const NARROWEST = 140;
 
@@ -284,9 +287,12 @@
   <SessionTabs {project}>
     {#snippet end()}
       <span class="wide">
+        <button data-control="quiet" data-do="board" aria-pressed={room.seesBeside(project, "board")} title={W.project.boardHint} onclick={() => turn("board")}>{W.project.beside.board}{#if boards.waits(project.id)}<span class="count">{boards.waits(project.id)}</span>{/if}</button>
         <button data-control="quiet" data-do="changes" aria-pressed={room.seesBeside(project, "changes")} title={inForce.keys.title("window.changes", W.project.changesHint)} onclick={() => turn("changes")}>{W.project.beside.changes}</button>
-        <button data-control="quiet" data-do="tasks" aria-pressed={room.seesBeside(project, "tasks")} title={W.project.tasksHint} onclick={() => turn("tasks")}>{W.project.beside.tasks}</button>
-        <button data-control="quiet" data-do="table" aria-pressed={room.seesBeside(project, "table")} title={W.project.tableHint} onclick={() => turn("table")}>{W.project.beside.table}</button>
+        <Together
+          seen={(["tasks", "table"] as const).find((what) => room.seesBeside(project, what))}
+          choose={(way) => (way === "opinions" ? room.toOpinions(project.id) : turn(way))}
+        />
       </span>
     {/snippet}
   </SessionTabs>
@@ -346,7 +352,9 @@
           {#if i === TREE}
             <FilesPlace project={project.id} sessions={recipients} {inFront} {give} />
           {:else if beside === "changes"}
-            <ChangesPlace {project} />
+            <ChangesPlace {project} {recipients} {send} />
+          {:else if beside === "board"}
+            {#key project.id}<BoardPlace {project} {newIdea} />{/key}
           {:else if beside === "table"}
             <TablePlace {project} keyboard={giveKeyboard} />
           {:else if beside}
@@ -470,6 +478,14 @@
   .buttons {
     display: flex;
     gap: var(--control-space);
+  }
+  .count {
+    padding: 0 6px;
+    border: 1px solid var(--wait);
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--wait);
   }
   .wide {
     display: flex;

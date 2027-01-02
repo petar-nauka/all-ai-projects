@@ -4,6 +4,8 @@
 
 use crate::environment;
 use crate::error::DeskError;
+use crate::other_model::{OtherModel, name_alone, of_a_file};
+use crate::paths::COPIES;
 use crate::profile::Profile;
 use crate::programs::{Installed, find, now_ms};
 use crate::projects::{Projects, is_a_name};
@@ -39,6 +41,8 @@ pub struct Session {
     pub closed: bool,
     /// When it was made, chosen or started last, in milliseconds.
     pub used: i64,
+    /// The folder of its separate copy, by its name in `copies`. `None`: it works in the project.
+    pub copy: Option<String>,
 }
 
 /// The sessions of one project, in the order they were made and with the lead one first.
@@ -78,6 +82,14 @@ pub struct ToStart {
     pub conversation: Conversation,
 }
 
+impl ToStart {
+    /// Whether it came in the file of a project and he has not chosen its model yet.
+    fn is_of_a_file(&self) -> bool {
+        let other = self.profile.other.as_ref();
+        other.is_some_and(OtherModel::is_of_a_file)
+    }
+}
+
 impl Projects {
     pub fn sessions(&self, project: i64) -> Result<Sessions, DeskError> {
         let (lead, chosen): (Option<i64>, Option<i64>) = self
@@ -93,7 +105,7 @@ impl Projects {
             .db
             .prepare(
                 "SELECT id, name, program, profile, conversation IS NOT NULL,
-                        started_at IS NOT NULL, closed, used_at, way
+                        started_at IS NOT NULL, closed, used_at, way, copy
                  FROM sessions WHERE project_id = ?1 ORDER BY id",
             )?
             .query_map([project], |row| {
@@ -114,6 +126,7 @@ impl Projects {
                     lead: lead == Some(id),
                     closed: row.get(6)?,
                     used: row.get(7)?,
+                    copy: row.get(9)?,
                 })
             })?
             .collect::<Result<_, _>>()?;
@@ -199,6 +212,10 @@ impl Projects {
         }
         let project = self.project_of(id)?;
         self.must_allow(project, &profile.id)?;
+        if profile.other.is_some() {
+            // Only together with its model: `choose_other`.
+            return Err(DeskError::OtherModelNotChosen);
+        }
         let changed = self.db.execute(
             // Each account has its own list of models.
             "UPDATE sessions SET program = ?2, profile = ?3, way = ?4, first_account = NULL,
@@ -210,6 +227,102 @@ impl Projects {
             return Err(DeskError::AlreadyStarted);
         }
         self.sessions(project)
+    }
+
+    /// Before its first start: from here on it works in this separate copy, and never leaves it. `folder` is
+    /// the name of its folder in `copies`.
+    pub fn give_copy(&self, id: i64, folder: &str) -> Result<Sessions, DeskError> {
+        self.may_get_copy(id)?;
+        let changed = self.db.execute(
+            "UPDATE sessions SET copy = ?2
+             WHERE id = ?1 AND started_at IS NULL AND conversation IS NULL AND copy IS NULL",
+            params![id, folder],
+        )?;
+        if changed == 0 {
+            return Err(DeskError::AlreadyStarted);
+        }
+        self.sessions(self.project_of(id)?)
+    }
+
+    /// The same question before the copy is made. Gives the project and the name of the session.
+    pub fn may_get_copy(&self, id: i64) -> Result<(i64, String), DeskError> {
+        let project = self.project_of(id)?;
+        let all = self.sessions(project)?.sessions;
+        let one = all.into_iter().find(|s| s.id == id);
+        let one = one.ok_or(DeskError::UnknownSession)?;
+        if one.closed {
+            return Err(DeskError::ClosedSession);
+        }
+        if one.lead {
+            return Err(DeskError::NotInACopy);
+        }
+        if one.conversation != Kept::None || one.copy.is_some() {
+            return Err(DeskError::AlreadyStarted);
+        }
+        Ok((project, one.name))
+    }
+
+    /// Which model of another maker answers in this session, and by which account: his choice from the
+    /// list. What was said with one account is not with another, so a conversation that has begun
+    /// stays with its own.
+    pub fn choose_other(
+        &self,
+        id: i64,
+        profile: &str,
+        model: &str,
+        way: Way,
+    ) -> Result<Sessions, DeskError> {
+        let (project, was) = self.stands(id)?;
+        self.must_allow(project, profile)?;
+        let profile = self.profile(profile)?;
+        let other = profile.other.ok_or(DeskError::OtherModelNotChosen)?;
+        let other = OtherModel {
+            model: model.into(),
+            ..other
+        };
+        other.check()?;
+        if was.profile.id == profile.id {
+            self.db.execute(
+                "UPDATE sessions SET model = ?2, effort = NULL WHERE id = ?1",
+                params![id, other.model],
+            )?;
+            return self.sessions(project);
+        }
+        // The one from a file waits for this choice: its text stays here to be read, and the program
+        // begins anew.
+        if was.conversation != Conversation::New && !was.is_of_a_file() {
+            return Err(DeskError::AlreadyStarted);
+        }
+        self.db.execute(
+            "UPDATE sessions SET program = ?2, profile = ?3, way = ?4, model = ?5, effort = NULL,
+                    first_account = NULL, conversation = NULL, started_at = NULL
+             WHERE id = ?1",
+            params![
+                id,
+                profile.client.facts().name,
+                profile.id,
+                way.name(),
+                other.model
+            ],
+        )?;
+        self.sessions(project)
+    }
+
+    /// The accounts with a key and the models that answered in sessions, the last one first, and those of this
+    /// project before all others. Not what only a file of a project named.
+    pub fn models_used(&self, project: i64) -> Result<Vec<(String, String)>, DeskError> {
+        Ok(self
+            .db
+            .prepare(
+                "SELECT s.profile, coalesce(s.model, o.model) AS used
+                 FROM sessions s JOIN other_models o ON o.profile = s.profile
+                 WHERE s.started_at IS NOT NULL AND used NOT LIKE ?2 || '%'
+                 ORDER BY s.project_id = ?1 DESC, s.used_at DESC, s.id DESC LIMIT 50",
+            )?
+            .query_map(params![project, of_a_file(None)], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })?
+            .collect::<Result<_, _>>()?)
     }
 
     /// The same session in the other way. The number of its conversation, if there is one,
@@ -239,6 +352,9 @@ impl Projects {
     /// A project has one place for its lead session, so a new one takes it from the other.
     pub fn set_lead(&self, id: i64, lead: bool) -> Result<Sessions, DeskError> {
         let project = self.project_of(id)?;
+        if lead && self.copy_of(id)?.is_some() {
+            return Err(DeskError::NotInACopy);
+        }
         if lead {
             self.db
                 .execute("UPDATE projects SET lead = ?2 WHERE id = ?1", [project, id])?;
@@ -299,6 +415,9 @@ impl Projects {
     /// stopped allowing the account after the session was made.
     pub fn to_start(&self, id: i64) -> Result<ToStart, DeskError> {
         let (project, what) = self.stands(id)?;
+        if what.is_of_a_file() {
+            return Err(DeskError::OtherModelOfFile);
+        }
         self.must_allow(project, &what.profile.id)?;
         Ok(what)
     }
@@ -310,12 +429,21 @@ impl Projects {
     }
 
     fn stands(&self, id: i64) -> Result<(i64, ToStart), DeskError> {
-        type Row = (i64, String, String, Option<String>, bool, bool, String);
-        let (project, profile, folder, conversation, started, closed, way): Row = self
+        type Row = (
+            i64,
+            String,
+            String,
+            Option<String>,
+            bool,
+            bool,
+            String,
+            Option<String>,
+        );
+        let (project, profile, folder, conversation, started, closed, way, copy): Row = self
             .db
             .query_row(
                 "SELECT project_id, profile, folder, conversation, started_at IS NOT NULL,
-                        closed, way
+                        closed, way, copy
                  FROM sessions WHERE id = ?1",
                 [id],
                 |r| {
@@ -327,6 +455,7 @@ impl Projects {
                         r.get(4)?,
                         r.get(5)?,
                         r.get(6)?,
+                        r.get(7)?,
                     ))
                 },
             )
@@ -344,7 +473,11 @@ impl Projects {
         }
         let what = ToStart {
             profile,
-            folder: folder.into(),
+            // Never that of the project for a session of a copy, also when the copy is gone.
+            folder: copy.map_or_else(
+                || folder.into(),
+                |copy| self.data_folder.join(COPIES).join(copy),
+            ),
             way,
             conversation: match conversation {
                 Some(id) => Conversation::Return(id),
@@ -427,6 +560,11 @@ impl Projects {
     }
 
     pub fn keep_model(&self, id: i64, chosen: &ChosenModel) -> Result<(), DeskError> {
+        // By `choose_other` alone: a panel that says which model it has is not his choice.
+        let was = self.model(id)?.model;
+        if was.is_some_and(|was| was != name_alone(&was)) {
+            return Err(DeskError::OtherModelOfFile);
+        }
         let rows = self.db.execute(
             "UPDATE sessions SET model = ?2, effort = ?3 WHERE id = ?1",
             params![id, chosen.model, chosen.effort],
@@ -489,6 +627,16 @@ impl Projects {
             .ok_or(DeskError::UnknownSession)
     }
 
+    /// The name of the folder of its separate copy.
+    pub fn copy_of(&self, session: i64) -> Result<Option<String>, DeskError> {
+        self.db
+            .query_row("SELECT copy FROM sessions WHERE id = ?1", [session], |r| {
+                r.get(0)
+            })
+            .optional()?
+            .ok_or(DeskError::UnknownSession)
+    }
+
     fn must_allow(&self, project: i64, profile: &str) -> Result<(), DeskError> {
         let account = self.profile(profile)?;
         if account.off_since.is_some() {
@@ -518,6 +666,8 @@ pub struct Plan {
     pub servers_stay: Vec<String>,
     /// Those that Codex gets only in „Разговор“, when it starts in a terminal.
     pub servers_only_in_talk: Vec<String>,
+    /// Of a session in a separate copy: those that do not go, since they would work in the project itself.
+    pub servers_in_project: Vec<String>,
     /// Those of `.mcp.json`, which Claude Code may start by itself, and whether such a file cannot be read.
     pub servers_of_files: Vec<String>,
     /// So many more of them.
@@ -582,6 +732,7 @@ pub fn plan(
         servers: vec![],
         servers_stay: vec![],
         servers_only_in_talk: vec![],
+        servers_in_project: vec![],
         servers_of_files: vec![],
         servers_of_files_more: 0,
         servers_unread: false,
@@ -873,6 +1024,81 @@ mod tests {
             p.projects.keep_model(99, &chosen),
             Err(DeskError::UnknownSession)
         );
+    }
+
+    /// A session with a separate copy, whose folder is there.
+    fn in_a_copy(p: &mut Place, folder: &str) -> i64 {
+        let id = p.make(p.a, "claude-work");
+        fs::create_dir_all(p.store().root.join(COPIES).join(folder)).unwrap();
+        p.projects.give_copy(id, folder).unwrap();
+        id
+    }
+
+    #[test]
+    fn a_session_of_a_copy_starts_in_it_and_never_in_the_project() {
+        let mut p = Place::new();
+        let id = in_a_copy(&mut p, "abc-site");
+        let copy = p.store().root.join(COPIES).join("abc-site");
+        let what = p.projects.to_start(id).unwrap();
+        assert_eq!(what.folder, copy);
+        assert_eq!(p.projects.copy_of(id).unwrap().as_deref(), Some("abc-site"));
+
+        fs::remove_dir(&copy).unwrap();
+        let what = p.projects.to_start(id).unwrap();
+        assert_eq!(what.folder, copy, "also when it is gone");
+        let why = plan(&p.store(), &what, &p.path(), vec![]).unwrap_err();
+        assert_eq!(why, DeskError::CopyGone);
+
+        let plain = p.make(p.a, "claude-work");
+        assert_eq!(p.projects.copy_of(plain), Ok(None));
+        let what = p.projects.to_start(plain).unwrap();
+        assert_eq!(what.folder, p.projects.folder(p.a).unwrap());
+    }
+
+    #[test]
+    fn a_session_of_a_copy_does_not_lead() {
+        let mut p = Place::new();
+        let id = in_a_copy(&mut p, "abc-site");
+        assert_eq!(p.projects.set_lead(id, true), Err(DeskError::NotInACopy));
+        let plain = p.make(p.a, "claude-work");
+        assert!(p.projects.set_lead(plain, true).is_ok());
+    }
+
+    #[test]
+    fn a_copy_is_given_once_and_only_before_the_first_start() {
+        let mut p = Place::new();
+        let id = in_a_copy(&mut p, "abc-site");
+        let again = p.projects.give_copy(id, "abd-site");
+        assert_eq!(again, Err(DeskError::AlreadyStarted));
+        let begun = p.make(p.a, "claude-work");
+        p.projects.started(begun, None).unwrap();
+        let lead = p.make(p.a, "claude-work");
+        p.projects.set_lead(lead, true).unwrap();
+        for (one, why) in [
+            (begun, DeskError::AlreadyStarted),
+            (lead, DeskError::NotInACopy),
+            (99, DeskError::UnknownSession),
+        ] {
+            assert_eq!(p.projects.may_get_copy(one), Err(why.clone()));
+            assert_eq!(p.projects.give_copy(one, "abe-site"), Err(why));
+        }
+        assert_eq!(p.projects.copy_of(begun), Ok(None));
+    }
+
+    #[test]
+    fn copies_are_off_until_he_switches_them_on_for_one_project() {
+        use crate::projects::CopyChoice;
+        let p = Place::new();
+        assert_eq!(p.projects.copies(p.a), Ok(CopyChoice::default()));
+        let choice = CopyChoice {
+            on: true,
+            with: vec![".env".into()],
+        };
+        p.projects.set_copies(p.a, &choice).unwrap();
+        assert_eq!(p.projects.copies(p.a), Ok(choice.clone()));
+        assert!(!p.projects.copies(p.b).unwrap().on);
+        let gone = p.projects.set_copies(99, &choice);
+        assert_eq!(gone, Err(DeskError::UnknownProject));
     }
 
     #[test]

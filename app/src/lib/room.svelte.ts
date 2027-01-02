@@ -1,9 +1,12 @@
 import { tick } from "svelte";
+import { K } from "./copies/words";
 import * as desk from "./desk";
 import * as accounts from "./accounts";
 import { First } from "./first.svelte";
 import type { Moment, Seen } from "./accounts";
+import { changeNotes } from "./changeNotes";
 import { canTalk, wayOfNew } from "./firstSteps";
+import { type FoundPage, nameOfPage, type PageName } from "./pageNames";
 import { handOver, takeBack } from "desk-claude-panel";
 import { forTerminal, type TreeFile } from "../../../panels/files/src";
 import { showWaiting, type Where } from "desk-overview-panel";
@@ -20,10 +23,11 @@ import { everyPanel, isBusy, isClaude, type Panel, panelOf, runs, type Standing,
 import { ownOf, secretUses } from "../../../panels/secret-use/src";
 import { behindOf } from "./behind";
 import { begin as beginTasks, showTask, tasks, troubleWords, unapproved } from "./tasks";
-import { keepTables } from "./tables";
+import { keepTables, newOpinions } from "./tables";
 import { isLive, isPlainLive, placeOf, type Plain, type Terminal, terminalOf } from "./terminals";
-import { paidTo, type Service, services } from "./otherModels";
-import { type Kind, PROGRAMS, type Program } from "./programs";
+import { paidTo, serviceId, type Service, services } from "./otherModels";
+import { choosePlaceModel, modelPlaces, type Place } from "./modelPlaces";
+import { PROGRAMS, type Program } from "./programs";
 import { Q } from "./sessionWords";
 import type { Client, Panels, Profile, Project, Session, Sessions, Way } from "./desk";
 
@@ -58,7 +62,7 @@ const EQUAL = 500;
 export type Halves = { left: string; right: string };
 
 /** What may stand on the right in the room of the editor. */
-export type Beside = "tasks" | "changes" | "table";
+export type Beside = "tasks" | "changes" | "table" | "board";
 
 /** The client, open so that the user logs in or looks who is logged in, and what was known
  * when it was opened. The Rust side decides by the same answer which of the two it is. */
@@ -83,19 +87,22 @@ const noAccount = (client: Client, listed: Profile[]) =>
     ? Q.room.noneListed(desk.clients[client])
     : Q.room.noneAllowed(desk.clients[client]);
 
-/** What „Друг модел“ means. A model in OpenCode goes by the name of its program. */
-const inClaude = (p: Profile) => !!p.other && p.client === "claude-code";
-
-const noOtherModel = (listed: Profile[]) =>
-  listed.every((p) => !inClaude(p))
-    ? Q.room.noModel
-    : Q.room.modelNotAllowed(listed.filter(inClaude).map((p) => Q.page.name(p.label)).join(", "));
-
 /**
  * What the window shows: the projects, the row of tabs and what is in front. A change is
  * drawn at once and written after it, one write at a time and in order, so that the last
  * one written is the last one made.
  */
+/** A place where he was: a page under the first tab, or a project that was in front. `at`: the button
+ * there that led on. */
+interface Stood {
+  page: PageName;
+  project: number | null;
+  at?: string;
+}
+
+/** Pages that show one project and go with it. */
+const OF_A_PROJECT: ReadonlySet<PageName> = new Set(["helpers", "versions", "copies"]);
+
 class Room {
   ready = $state(false);
   projects = $state.raw<Project[]>([]);
@@ -109,7 +116,13 @@ class Room {
   listed = $derived(this.profiles.filter((p) => p.offSince === null));
   /** From which another model can come. */
   services = $state.raw<Service[]>([]);
+  /** The places of „Други модели“, by what is on this computer. Nobody is asked for them. */
+  places = $state.raw<Place[]>([]);
+  /** New sessions in which he pressed „Друг модел“ and has chosen none yet. */
+  wantsOther = $state.raw<ReadonlySet<number>>(new Set());
   profilesFolder = $state("");
+  /** The number of this program. */
+  version = $state("");
   missing = $state.raw<ReadonlySet<number>>(new Set());
   problem = $state("");
   /** The project added last, to be shown in the list. */
@@ -119,7 +132,21 @@ class Room {
   /** Why it did not, when the data is of a newer program. */
   older = $state.raw<desk.Older | null>(null);
   /** What stands under the first tab. */
-  page = $state<"projects" | "first-steps" | "accounts" | "limits" | "secrets" | "secret-uses" | "servers" | "helpers" | "ideas" | "day" | "ending" | "keys" | "messages" | "diagnostics">("projects");
+  page = $state<PageName>("projects");
+  /** Where he was before each page that was opened over another, the last one at the end. */
+  #trail = $state.raw<readonly Stood[]>([]);
+  /** The nearest of them that is still there, or the overview. */
+  #nearest = $derived(this.#trail.findLastIndex(({ page, project }) =>
+    project !== null ? this.tabs.includes(project) : !OF_A_PROJECT.has(page) || this.projects.some((p) => p.id === (page === "helpers" ? this.helpersOf : page === "copies" ? this.copiesOf : this.versionsOf)),
+  ));
+  /** The way back of every page: to where he came from, by its name. */
+  back = $derived.by(() => {
+    const to = this.#trail[this.#nearest];
+    const project = this.projects.find((p) => p.id === to?.project);
+    return { words: `← ${project?.name ?? nameOfPage(to?.page ?? "projects")}`, go: this.goBack };
+  });
+  /** The last project on that way, or null. */
+  cameFrom = $derived(this.#trail.findLast(({ project }) => project !== null)?.project ?? null);
   /** The sessions that were begun in a terminal because of the version of their Codex, with that version. */
   otherCodex = $state.raw<ReadonlyMap<number, string>>(new Map());
   /** What Codex said last. A new session goes by it at once, and by the answer when that is another. */
@@ -130,14 +157,16 @@ class Room {
   );
   /** By session, the answer after a login that was made from here: „Твоят ли е?“ is asked of it alone. */
   #ownLogins = $state.raw<ReadonlyMap<number, number>>(new Map());
-  /** The project that the page of the helpers is of, and whether it was opened from its tab. */
-  helpersOf = $state<{ project: number; fromTab: boolean } | null>(null);
+  /** The project that the page of the helpers is of. */
+  helpersOf = $state<number | null>(null);
+  /** And that of the versions. */
+  versionsOf = $state<number | null>(null);
+  /** And that of the separate copies. */
+  copiesOf = $state<number | null>(null);
   /** The page of the uses was opened for the line there. */
   toLine = false;
   /** Whose ideas the page of them shows; `undefined` is all, null is those for no project. */
   ideasOf = $state<number | null | undefined>();
-  /** The project that was in front when „Тайни“, „Лимити“ or „Идеи“ was opened: the way back goes there. */
-  cameFrom = $state<number | null>(null);
   /** The account that the page of the accounts was opened for. */
   account = $state<string | null>(null);
   /** The session that was being started when a new account was asked for: the page of the accounts
@@ -149,8 +178,8 @@ class Room {
     const session = project?.sessions.find((s) => s.id === this.#asks?.session && !s.closed);
     return project && session ? { project, session } : null;
   });
-  /** The project whose settings are asked for from another place. */
-  wantsSettings = $state<number | null>(null);
+  /** The project whose settings are asked for from another place, and whether they lead back to it. */
+  wantsSettings = $state.raw<{ project: number; leadsBack: boolean } | null>(null);
   /** The terminals of the started sessions, by session. They go on when nobody sees them. */
   terminals = $state.raw<ReadonlyMap<number, Terminal>>(new Map());
   /** The conversations outside a terminal that were opened, by session. They too go on. */
@@ -260,7 +289,7 @@ class Room {
   sessionPlaces = $state(0);
   leaving = $state.raw<Leaving | null>(null);
   /** The left edge, as it is kept. The Rust side has the first one. */
-  edge = $state.raw<desk.Edge>({ shown: false, width: 240, waiting: true, worksOpen: false, folded: [], row: [] });
+  edge = $state.raw<desk.Edge>({ shown: false, width: 240, waiting: true, worksOpen: false, folded: [], row: [], ways: {} });
   /** How wide the window is. */
   width = $state(innerWidth);
   narrow = $derived(this.width < NARROW);
@@ -350,8 +379,20 @@ class Room {
 
   /** The service that an account is paid at; null for a login. */
   serviceOf(profile: string): Service | null {
-    const id = this.profiles.find((p) => p.id === profile)?.other?.service;
-    return this.services.find((s) => s.id === id) ?? null;
+    const own = this.profiles.find((p) => p.id === profile);
+    if (!own?.other) return null;
+    const id = serviceId(own.other.service);
+    const service = this.services.find((s) => s.id === id);
+    // A platform that he wrote has only the name that he gave it.
+    return service ? { ...service, name: service.name || own.name } : null;
+  }
+
+  placeOfAccount = (profile: string): Place | null => this.places.find((one) => one.accounts.includes(profile)) ?? null;
+
+  /** Again after an account came or went. */
+  async readPlaces() {
+    // Without them the page of the places says itself what is wrong.
+    this.places = await modelPlaces().catch(() => this.places);
   }
 
   /** It works with the login that is set in Windows, which is paid at each start. */
@@ -378,7 +419,7 @@ class Room {
 
   async load() {
     try {
-      const [{ profiles, profilesFolder, older }, a, offered] = await Promise.all([
+      const [{ profiles, profilesFolder, older, version }, a, offered] = await Promise.all([
         desk.overview(),
         desk.arrangement().catch((e) => {
           this.problem = String(e);
@@ -388,9 +429,11 @@ class Room {
         services(),
       ]);
       this.services = offered;
+      void this.readPlaces();
       this.profiles = profiles;
       this.profilesFolder = profilesFolder;
       this.older = older;
+      this.version = version;
       this.projects = a.projects;
       this.tabs = a.tabs;
       this.front = a.front;
@@ -419,7 +462,7 @@ class Room {
     ]);
     this.beside = new Map([
       ...this.beside,
-      ...projects.flatMap(({ id, left }) => (["tasks", "changes", "table"] as const).filter((what) => left[what]).map((what): [number, Beside] => [id, what])),
+      ...projects.flatMap(({ id, left }) => (["tasks", "changes", "table", "board"] as const).filter((what) => left[what]).map((what): [number, Beside] => [id, what])),
     ]);
     this.#parts = new Map([...this.#parts, ...projects.map(({ id, left }): [number, number] => [id, left.part])]);
     this.#halves = new Map([
@@ -450,6 +493,7 @@ class Room {
       tasks: this.beside.get(id) === "tasks",
       changes: this.beside.get(id) === "changes",
       table: this.beside.get(id) === "table",
+      board: this.beside.get(id) === "board",
       halves: halves ? { left: tab(halves.left), right: tab(halves.right) } : null,
       part: this.partOf(id),
     };
@@ -493,14 +537,18 @@ class Room {
     this.#keepFirstSteps();
     this.projects = projects;
     this.added = id;
-    this.#arrange([...this.tabs, id], this.front);
+    // „Първи стъпки“ has the next step on it, so there he stays.
+    if (this.front === null && this.page === "first-steps") this.#arrange([...this.tabs, id], null);
+    else this.show(id);
     void harness.ask();
     void this.lookAtTasks();
   }
 
   /** With the first project the page stays: the session is still to come. */
   #keepFirstSteps() {
-    if (!this.projects.length && this.front === null && this.page === "projects") this.page = "first-steps";
+    if (this.projects.length || this.front !== null || this.page !== "projects") return;
+    this.page = "first-steps";
+    this.#trail = [];
   }
 
   /** The first session, from „Първи стъпки“. Of a client nothing starts but the question for the version
@@ -666,6 +714,13 @@ class Room {
     this.#write(() => desk.setEdge(edge)).catch((e) => (this.problem = String(e)));
   }
 
+  /** After a place with models was connected or removed: its account came or went with it, in every project. */
+  async readProfiles() {
+    const [{ profiles }, { projects }] = await Promise.all([desk.overview(), desk.arrangement(), this.readPlaces()]);
+    this.profiles = profiles;
+    this.projects = projects;
+  }
+
   /** One more account, another name, off the list or back on it. Answers with the id of the
    * account, and throws what is wrong. */
   async changeAccounts(work: () => Promise<accounts.Listed>): Promise<string> {
@@ -718,6 +773,7 @@ class Room {
     this.tabs = this.tabs.filter((t) => t !== id);
     if (this.front === id) this.front = null;
     this.#dropFiles(id);
+    changeNotes.forget(id).catch((e) => (this.problem = String(e)));
     for (const t of this.plain) if (t.project === id) closeTerminal(t.place);
     this.plain = this.plain.filter((t) => t.project !== id);
     try {
@@ -810,6 +866,20 @@ class Room {
     void this.#keyboardTo(".table-place");
   }
 
+  /** The board of a project, with the keyboard at it. */
+  toBoard(id: number) {
+    this.show(id);
+    this.showBeside(id, "board");
+    this.inSession.delete(id);
+    void this.#keyboardTo(".board-place");
+  }
+
+  /** A new question for independent opinions, which stand on the page of the tables. */
+  toOpinions(id: number) {
+    newOpinions(id);
+    this.toTables(id);
+  }
+
   /** Shows it, or puts it away and goes back to the session. */
   changesByKey(project: Project) {
     if (!this.seesBeside(project, "changes")) return this.toChanges(project.id);
@@ -818,10 +888,13 @@ class Room {
   }
 
   /** After a box over the window, if there is one, is gone. */
-  async #keyboardTo(place: string) {
+  async #keyboardTo(...places: string[]) {
     do await new Promise((r) => setTimeout(r));
     while (document.querySelector("dialog[open]"));
-    document.querySelector<HTMLElement>(place)?.focus();
+    for (const place of places.filter(Boolean)) {
+      const found = document.querySelector<HTMLElement>(place);
+      if (found) return found.focus();
+    }
   }
 
   /** The overview, with the keyboard on the first decision that waits. */
@@ -832,15 +905,80 @@ class Room {
 
   toOverview() {
     this.page = "projects";
+    this.#trail = [];
     this.show(null);
+  }
+
+  #isAt = (page: PageName) => this.front === null && this.page === page;
+
+  /** Opens a page under the first tab and keeps where he was. `keyboard`: where it goes there, `at`: where
+   * it goes when he comes back here. One that is open further back is gone back to. */
+  #open(page: PageName, keyboard?: string, at?: string) {
+    const isOpen = this.#isAt(page);
+    const before = this.front === null && this.page !== "projects" ? this.#trail : [];
+    const again = before.findIndex((one) => one.project === null && one.page === page);
+    if (page === "projects" || (!isOpen && again < 0)) this.#trail = [...before, { page: this.page, project: this.front, at }];
+    else if (!isOpen) this.#trail = before.slice(0, again);
+    this.page = page;
+    this.show(null);
+    if (keyboard) void this.#keyboardTo(keyboard);
+  }
+
+  goBack = () => {
+    const to = this.#trail[this.#nearest];
+    this.#trail = this.#trail.slice(0, Math.max(this.#nearest, 0));
+    this.page = to?.project == null ? (to?.page ?? "projects") : "projects";
+    if (to?.project != null) return this.show(to.project);
+    void this.#keyboardTo(to?.at ?? "", "#front [data-do=back]");
+  };
+
+  /** A page by its name, for the quick choice. */
+  toPage(page: FoundPage) {
+    // In a narrow window the column lies over the page: a press in its menu shows the page, also the same one.
+    if (this.front === null && this.page === page) return this.closeEdge();
+    const to: Record<FoundPage, () => void> = {
+      projects: () => this.toOverview(),
+      "first-steps": this.toFirstSteps,
+      accounts: () => this.toAccounts(null),
+      limits: () => this.toLimits(),
+      costs: () => this.toCosts(),
+      models: () => this.toModels(),
+      secrets: () => this.toSecrets(),
+      "secret-uses": () => this.toSecretUses(false),
+      servers: this.toServers,
+      ideas: () => this.toIdeas(),
+      day: () => this.toDay(),
+      "start-day": () => this.toStartDay(),
+      ending: () => this.toEnding(),
+      settings: this.toOwnSettings,
+      keys: this.toKeys,
+      messages: () => this.toMessages(),
+      diagnostics: this.toDiagnostics,
+      help: () => this.toHelp(),
+    };
+    to[page]();
+  }
+
+  toFirstSteps = () => this.#open("first-steps", "#front [data-do=back]");
+  toKeys = () => this.#open("keys", undefined, "#keys");
+  toDiagnostics = () => this.#open("diagnostics", "#front [data-do=back]", "#diagnostics");
+  /** Those of the window. The ones of a project: `toSettings`. */
+  toOwnSettings = () => this.#open("settings", "#front [data-do=back]");
+
+  /** The question of „Помощ“ whose answer is open: it is still open when one comes back. */
+  helpOn = $state<string | null>(null);
+  toHelp(question?: string) {
+    if (question) this.helpOn = question;
+    if (this.front === null && this.page === "help") return;
+    this.#open("help", question ? `.help [data-question="${question}"] button` : ".help [data-field=search]");
   }
 
   /** Who is confirmed for each account, with this one in sight. */
   toAccounts(profile: string | null) {
     this.#asks = null;
     this.account = profile;
-    this.page = "accounts";
-    this.show(null);
+    if (this.#isAt("limits") || this.#isAt("costs")) return this.toPart("accounts");
+    this.#open("accounts");
   }
 
   /** The form for a new account, from the page on which this session is started. */
@@ -860,7 +998,7 @@ class Room {
       if (problem) throw problem;
     }
     // Another program has another way that comes first, as when it is chosen on that page.
-    const way = client === before ? (now()?.sessions.find((s) => s.id === session.id)?.way ?? session.way) : wayOfNew(client ?? "claude-code", this.#codex);
+    const way = client === before ? (now()?.sessions.find((s) => s.id === session.id)?.way ?? session.way) : this.#wayOfNew(client ?? "claude-code");
     const problem = await this.changeAccount(now() ?? project, session, account, way);
     if (problem) throw problem;
     if (client === "codex" && client !== before) void this.#byCodex(project.id, session.id, way);
@@ -872,6 +1010,7 @@ class Room {
     const back = this.asksFor;
     this.#asks = null;
     if (this.page !== "accounts") return;
+    if (!back && this.front === null) return this.goBack();
     this.page = "projects";
     if (!back || this.front !== null) return;
     const { project, session } = back;
@@ -883,54 +1022,45 @@ class Room {
 
   /** The settings of a project, which stand in its row of the overview. */
   toSettings(project: number) {
-    this.toOverview();
-    this.wantsSettings = project;
+    const leadsBack = this.front !== null || this.page !== "projects";
+    if (leadsBack) this.#open("projects");
+    this.wantsSettings = { project, leadsBack };
   }
 
   /** The ready messages, from their list over a session. */
   toMessages() {
-    this.cameFrom = this.front;
-    this.page = "messages";
-    this.show(null);
-    void this.#keyboardTo(".messages [data-do=back]");
+    this.#open("messages", ".messages [data-do=back]");
   }
 
   /** The keys and passwords. The key that opens them goes back too. */
   toSecrets() {
     if (this.shut) return;
-    if (this.front === null && this.page === "secrets") return this.fromSecrets();
-    // Behind these two pages stands „Тайни“ still, with its own way back.
-    if (this.front !== null || (this.page !== "secret-uses" && this.page !== "servers")) this.cameFrom = this.front;
-    this.page = "secrets";
-    this.show(null);
-    void this.#keyboardTo(".secrets [data-do=back]");
+    if (this.front === null && this.page === "secrets") return this.goBack();
+    this.#open("secrets", ".secrets [data-do=back]");
   }
 
   /** The ideas of all, of a project, or of none. */
   toIdeas(of?: number | null) {
     if (this.shut) return;
-    this.cameFrom = this.front;
     this.ideasOf = of;
-    this.page = "ideas";
-    this.show(null);
-    void this.#keyboardTo(".ideas [data-do=back]");
+    this.#open("ideas", ".ideas [data-do=back]");
   }
 
-  toDay() {
+  /** „Денят“ opens at what was done; „Започни деня“ and „Край на деня“ are its other parts. */
+  toDay = () => this.#toDayPart("day", ".day [data-do=back]");
+  toStartDay = () => this.#toDayPart("start-day", ".start [data-do=back]");
+  toEnding = () => this.#toDayPart("ending", ".ending [data-do=back]");
+  #toDayPart(part: PageName, keyboard: string) {
     if (this.shut) return;
-    this.cameFrom = this.front;
-    this.page = "day";
-    this.show(null);
-    void this.#keyboardTo(".day [data-do=back]");
+    if ((["day", "start-day", "ending"] as const).some((one) => one !== part && this.#isAt(one))) return this.toPart(part);
+    this.#open(part, keyboard);
   }
 
-  /** „Край на деня“, also from „Денят“: the way back leads past it. */
-  toEnding() {
-    if (this.shut) return;
-    if (this.front !== null || this.page === "projects") this.cameFrom = this.front;
-    this.page = "ending";
-    this.show(null);
-    void this.#keyboardTo(".ending [data-do=back]");
+  /** From one part to the other: the way back stays, and the keyboard is on the same press. */
+  toPart(part: PageName) {
+    this.closeEdge();
+    this.page = part;
+    void this.#keyboardTo(`#front [data-part-of="${part}"]`);
   }
 
   /** A text in the field of a session that runs, whichever project it is in. He sends it. */
@@ -943,67 +1073,64 @@ class Room {
     void this.#keyboardTo(FRONT_LINE);
   };
 
-  /** What the sessions used, from „Тайни“, and back to the button that opened it. */
+  /** What the sessions used, and back to the button in „Тайни“ that opened it. */
   toSecretUses = (line: boolean) => {
     this.toLine = line;
-    this.page = "secret-uses";
-    void this.#keyboardTo(line ? ".uses [data-how] summary" : ".uses [data-do=back]");
-  };
-  fromSecretUses = () => {
-    this.page = "secrets";
     // „Към реда“ is there only when the list has come; this one always is, and leads to the same page.
-    void this.#keyboardTo(".secrets [data-do=uses]");
+    this.#open("secret-uses", line ? ".uses [data-how] summary" : ".uses [data-do=back]", ".secrets [data-do=uses]");
   };
 
-  /** The MCP servers, from „Тайни“ and back to the button that opened them. Or from over a session: then
-   * „Тайни“ leads back to it. */
-  toServers = () => {
-    if (this.front !== null) this.cameFrom = this.front;
-    this.page = "servers";
-    this.show(null);
-    void this.#keyboardTo(".servers [data-do=back]");
-  };
-  fromServers = () => {
-    this.page = "secrets";
-    void this.#keyboardTo(".secrets [data-do=servers]");
-  };
+  /** The MCP servers, from „Тайни“ and back to the button that opened them, or from over a session. */
+  toServers = () => this.#open("servers", ".servers [data-do=back]", ".secrets [data-do=servers]");
 
-  /** The limits of all accounts, and back to where he was. */
+  /** The limits of all accounts. */
   toLimits() {
     if (this.shut) return;
-    if (this.front === null && this.page === "limits") return this.fromSecrets();
-    this.cameFrom = this.front;
-    this.page = "limits";
-    this.show(null);
-    void this.#keyboardTo(".all-limits [data-do=back]");
+    if (this.front === null && this.page === "limits") return this.goBack();
+    if (this.#isAt("accounts") || this.#isAt("costs")) return this.toPart("limits");
+    this.#open("limits", ".all-limits [data-do=back]");
+  }
+
+  /** What each project costs. */
+  toCosts() {
+    if (this.shut) return;
+    if (this.#isAt("accounts") || this.#isAt("limits")) return this.toPart("costs");
+    this.#open("costs", ".costs [data-do=back]");
+  }
+
+  /** „Други модели“. */
+  toModels() {
+    if (this.shut) return;
+    if (this.front === null && this.page === "models") return this.goBack();
+    this.#open("models", ".model-places [data-do=back]");
   }
 
   /** Which cheaper models the sessions of a project may ask: from its row, or from over a session. `task`:
    * he wants to ask one himself, with this text, which can be empty. */
   toHelpers(project: number, task?: string) {
     if (this.shut) return;
-    this.helpersOf = { project, fromTab: this.front !== null };
-    this.page = "helpers";
-    this.show(null);
+    this.helpersOf = project;
     // The field is drawn only when the page has read what is chosen, and takes the keyboard itself.
     if (task !== undefined) ownOf(project).take(task);
-    else void this.#keyboardTo(".helpers [data-do=back]");
+    this.#open("helpers", task === undefined ? ".helpers [data-do=back]" : undefined, `li[data-project="${project}"] [data-do=more]`);
   }
-  fromHelpers = () => {
-    const from = this.helpersOf;
-    this.helpersOf = null;
-    this.page = "projects";
-    if (from?.fromTab && this.tabs.includes(from.project)) this.show(from.project);
-    else if (from) void this.#keyboardTo(`[data-project="${from.project}"] [data-do=helpers]`);
-  };
 
-  /** To where he was: the project, if its tab is still there, or the overview. */
-  fromSecrets() {
-    const id = this.cameFrom;
-    this.cameFrom = null;
-    this.page = "projects";
-    if (id !== null && this.tabs.includes(id)) this.show(id);
+  /** What was kept of the files of a project, and the way back to it. */
+  toVersions(project: number) {
+    if (this.shut) return;
+    this.versionsOf = project;
+    this.#open("versions", ".versions [data-do=back]", `li[data-project="${project}"] [data-do=more]`);
   }
+
+  /** The separate copies for the sessions of a project. */
+  toCopies(project: number) {
+    if (this.shut) return;
+    this.copiesOf = project;
+    this.#open("copies", ".copies [data-do=back]", `li[data-project="${project}"] [data-do=more]`);
+  }
+
+  /** A session of it has got its copy. */
+  gotCopy = (project: number, sessions: Sessions) => this.#merge(project, sessions);
 
   /** Brings a project to the front, and opens its tab if it has none. */
   show(id: number | null) {
@@ -1011,6 +1138,11 @@ class Room {
     if (id === this.front) return;
     const tabs = id === null || this.tabs.includes(id) ? this.tabs : [...this.tabs, id];
     this.#arrange(tabs, id);
+  }
+
+  /** Opens its tab, if it has none, and leaves in front what is there. */
+  openBehind(id: number) {
+    if (!this.tabs.includes(id)) this.#arrange([...this.tabs, id], this.front);
   }
 
   /** Closes a tab, or asks first, when something in the project is not saved or not finished. */
@@ -1370,20 +1502,20 @@ class Room {
   lastAccount = (project: Project, client: Client) => project.used.find((u) => u.program === desk.clients[client])?.profile;
 
   /** The accounts that a project allows for a program: the one used last, the default one, the rest.
-   * One that is paid with a key is never among them: it is chosen by itself. OpenCode has only such. */
+   * One of a model with a key is never among them: it is chosen by its model. */
   accountsFor(project: Project, client: Client): Profile[] {
     const last = this.lastAccount(project, client);
     const first = (p: Profile) => (p.id === last ? 0 : p.id === project.profile ? 1 : 2);
     return this.listed
-      .filter((p) => p.client === client && !inClaude(p) && project.allowed.includes(p.id))
+      .filter((p) => p.client === client && !p.other && project.allowed.includes(p.id))
       .sort((a, b) => first(a) - first(b));
   }
 
-  otherModelsFor = (project: Project): Profile[] => this.listed.filter((p) => inClaude(p) && project.allowed.includes(p.id));
-
-  /** The program started last in a project, or that of its default account. */
+  /** The program started last in a project, or that of its default account. A new session never begins with a
+   * model of a key by itself: he chooses it each time. */
   lastProgram(project: Project): Program {
-    const last = PROGRAMS.find((p) => p.stored === project.used[0]?.program)?.id;
+    const used = project.used.find((one) => one.program !== desk.clients.opencode);
+    const last = PROGRAMS.find((p) => p.stored === used?.program)?.id;
     return last ?? this.profiles.find((p) => p.id === project.profile)?.client ?? "claude-code";
   }
 
@@ -1401,11 +1533,14 @@ class Room {
     const now = this.#byId.get(project.id) ?? project;
     const program = wanted ?? this.lastProgram(now);
     if (program === "terminal") return this.#openPlain(now, may);
-    const account = this.accountsFor(now, program)[0];
-    if (!account) return noAccount(program, this.listed);
-    const way = how ?? wayOfNew(program, this.#codex);
+    const other = program === "opencode";
+    // Until he chooses a model the session has a login of his, and nothing of it starts.
+    const account = other ? (this.accountsFor(now, "claude-code")[0] ?? this.accountsFor(now, "codex")[0] ?? this.listed.find((p) => p.client === "opencode" && p.other && now.allowed.includes(p.id))) : this.accountsFor(now, program)[0];
+    if (!account) return noAccount(other ? "claude-code" : program, this.listed);
+    const way = how ?? this.#wayOfNew(program);
     const wrong = await this.#showNew(now.id, () => desk.addSession(now.id, account.id, way), may);
     const made = this.#byId.get(now.id)?.chosen;
+    if (!wrong && other && made) this.wantsOther = new Set(this.wantsOther).add(made);
     if (!wrong && !how && program === "codex" && made) void this.#byCodex(now.id, made, way);
     return wrong;
   }
@@ -1418,6 +1553,9 @@ class Room {
     this.otherCodex = new Map([...this.otherCodex].filter(([one]) => one !== session));
   }
 
+  /** As he chose last for this program, where that can be. */
+  #wayOfNew = (client: Client): Way => wayOfNew(client, this.#codex, this.edge.ways[client]);
+
   /** The version of Codex is asked when its tab is there, and the tab does not wait for it: after an
    * update the first answer takes seconds. By it the way is put right, unless he has chosen one or
    * started the session meanwhile. */
@@ -1425,14 +1563,15 @@ class Room {
     const version = await this.lookFor("codex").then((look) => look.version, () => null);
     if (!version) return;
     this.#codex = version;
-    const way = wayOfNew("codex", version);
+    const way = this.#wayOfNew("codex");
     // After an update what was said of the earlier one holds for no session.
     if (canTalk(version)) this.otherCodex = new Map();
     const session = this.#byId.get(project)?.sessions.find((s) => s.id === id);
     const begun = !session || session.conversation !== "none" || this.waiting.has(id) || this.pressedTalks.has(id) || this.terminals.has(id) || this.talks.has(id);
     if (begun || session.way !== given || !this.isCodex(session)) return;
     if (way !== given && (await this.#sessions(project, () => desk.setWay(id, way)))) return;
-    if (way === "terminal") this.#sayOther(id, version);
+    // Whoever chose a terminal is given no other reason for it.
+    if (!canTalk(version) && this.edge.ways.codex !== "terminal") this.#sayOther(id, version);
   }
 
   isCodex = (session: Session) => this.profiles.find((p) => p.id === session.profile)?.client === "codex";
@@ -1469,15 +1608,31 @@ class Room {
     return "";
   }
 
-  /** Another client for a session that was never started. */
-  async changeClient(project: Project, session: Session, client: Kind): Promise<string> {
-    if (client === "other-model") {
-      const other = this.otherModelsFor(project)[0];
-      return other ? this.changeAccount(project, session, other.id, "terminal") : noOtherModel(this.listed);
+  /** His choice from the list „Друг модел“. Answers with what is wrong, or with nothing. */
+  async chooseModel(session: Session, place: string, model: string, client: Client): Promise<string> {
+    try {
+      await this.changeAccounts(async () => (await choosePlaceModel(session.id, place, model, client)).listed);
+    } catch (why) {
+      return String(why);
     }
+    const rest = new Map(this.seen);
+    rest.delete(session.id);
+    this.seen = rest;
+    // The first choice of a model on this computer makes its account.
+    void this.readPlaces();
+    return "";
+  }
+
+  /** Another client for a session that was never started. */
+  async changeClient(project: Project, session: Session, client: Client): Promise<string> {
+    if (client === "opencode") {
+      this.wantsOther = new Set(this.wantsOther).add(session.id);
+      return "";
+    }
+    this.wantsOther = new Set([...this.wantsOther].filter((one) => one !== session.id));
     const account = this.accountsFor(project, client)[0];
     if (!account) return noAccount(client, this.listed);
-    const way = wayOfNew(client, this.#codex);
+    const way = this.#wayOfNew(client);
     const problem = await this.changeAccount(project, session, account.id, way);
     if (!problem && client === "codex") void this.#byCodex(project.id, session.id, way);
     return problem;
@@ -1513,6 +1668,9 @@ class Room {
     }
     this.#crossing.delete(id);
     if (this.problem) return;
+    // Chosen for a new session, it is for the next ones too. One that has begun is only carried over.
+    const client = session?.conversation === "none" && this.profiles.find((p) => p.id === session.profile)?.client;
+    if (client && client !== "opencode") this.keepEdge({ ways: { ...this.edge.ways, [client]: way } });
     this.#dropVisit(id);
     if (way === "conversation") this.endTerminal(id);
     else await this.#endTalk(id);
@@ -1748,6 +1906,15 @@ class Room {
   pressTalk(id: number) {
     this.pressedTalks = new Set(this.pressedTalks).add(id);
   }
+  /** „Започни деня“ asks for the press of „Продължи“ in this session. Its view makes it, once what stands in the
+   * way is known, and tells what came of it. `wanted`: nobody waits for it any more when it says no. */
+  goesOn = $state.raw<{ session: number; wanted: () => boolean; tell: (answer: { go: boolean; why: string }) => void } | null>(null);
+  /** A press of „Започни деня“ that took too long: nothing starts by it later. While no view has taken it, what waits
+   * there is his own press, and it stays. */
+  takeBack(id: number) {
+    if (this.goesOn?.session === id) this.goesOn = null;
+    else this.#forgetPress(id);
+  }
   /** From the view of the session, as soon as it is there. */
   takePressedTalk(id: number) {
     if (!this.pressedTalks.has(id)) return;
@@ -1964,6 +2131,8 @@ class Room {
   /** The same for a file of the tree: a terminal gets its path, a conversation its name or, of a
    * picture, the picture itself. */
   handFile(project: Project, session: Session, file: TreeFile, waits: () => boolean): Promise<boolean> {
+    // By its path it would read the file of the project, and not its own.
+    if (session.copy) return Promise.reject(new Error(K.notHanded));
     const place = placeOf(session.id);
     const answer =
       session.way === "terminal"

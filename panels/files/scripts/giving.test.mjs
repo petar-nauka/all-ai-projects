@@ -1,14 +1,32 @@
 // Which file of the tree can be given to a session, and what is written in a terminal.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { canBeGiven, excerptPut, excerptWaits, fileOf, forTerminal, whatHappens } from "../src/giving.ts";
+import { canBeGiven, excerptPut, excerptWaits, fileOf, forTerminal, warnsOf, whatHappens } from "../src/giving.ts";
 
 const FOLDER = "C:\\Проекти\\Моят проект";
 
 test("the keys, what is of Git, and a name that hides something are not given", () => {
-  for (const path of [".env", "сайт/.env", ".ENV", ".env.local", "а/.Env.Production", ".git/config", "а/.GIT/HEAD", "а\u202eгнп.txt", "а\u200b.md", "а\u0085.md"])
+  for (const path of [".env", "сайт/.env", ".ENV", ".env.local", "а/.Env.Production", "prod.env", ".env/бележки.md", ".env/auth.json", ".git/config", "а/.GIT/HEAD", "а\u202eгнп.txt", "а\u200b.md", "а\u0085.md"])
     assert.equal(canBeGiven(path), false, JSON.stringify(path));
   for (const path of [".env.example", "а/.env.example", ".environment", "env.txt", ".gitignore", ".github/a.yml", "Бележка „ѝ“ № 5.md"]) assert.equal(canBeGiven(path), true, path);
+});
+
+test("no sign that a conversation takes for hidden stands in the name of a given file, and every other may", () => {
+  const list = JSON.parse(readFileSync(new URL("../../talk/hidden-signs.json", import.meta.url), "utf8")).map((pair) => pair.map((one) => parseInt(one, 16)));
+  for (let code = 0; code < 0x110000; code++) {
+    if (code >= 0xd800 && code < 0xe000) continue;
+    const hidden = list.some(([from, to]) => from <= code && code <= to);
+    if (canBeGiven(`а${String.fromCodePoint(code)}б.md`) === hidden) assert.fail(`U+${code.toString(16)}: hidden ${hidden}`);
+  }
+});
+
+test("another file that usually holds keys is his to give, and it is said before the press", () => {
+  for (const path of [".npmrc", "k/server.pem", "auth.json", "secrets.yaml", ".aws/config"]) {
+    assert.equal(canBeGiven(path), true, path);
+    assert.match(warnsOf(fileOf(path)), /пази ключове/, path);
+  }
+  for (const path of ["README.md", ".env.example", "keys.ts"]) assert.equal(warnsOf(fileOf(path)), null, path);
 });
 
 test("a picture is what both programs take as one", () => {

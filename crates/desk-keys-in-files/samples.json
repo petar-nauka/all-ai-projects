@@ -1,0 +1,16 @@
+{
+  "env": [".env", "a/.ENV", ".env.local", "prod.env", "a/b/.env.example.bak", ".env. ", ".env/a", "x/prod.env/b.txt", "ENV~1", "a\\.env", ".env::$DATA"],
+  "login": [".credentials.json", "a/AUTH.json", "auth.json", ".env/auth.json"],
+  "surely": [
+    "server.pem", "a.KEY", "x.ppk", "x.pfx", "x.p12", "k.jks", "k.keystore", "пароли.kdbx", "prod.tfvars", "terraform.tfstate", "terraform.tfstate.backup",
+    ".envrc", ".npmrc", ".yarnrc", ".yarnrc.yml", "a/.netrc", "_netrc", ".pypirc", ".pgpass", ".git-credentials", ".htpasswd",
+    "id_rsa", "id_rsa_work", "a/id_ed25519", "credentials", "credentials.json", "credentials-2.json", "my-credentials.json", "client_secret_1.json", "app-secret.json",
+    "service-account.json", "service_account-2.json", "secrets.json", "secrets.yaml", "secrets.desk", "secrets.desk.new", "a/secrets.locked-1.desk", "сайт/wp-config.php",
+    ".aws/credentials", "a/.docker/config.json", ".ssh/config", "a/.ssh/b/c"
+  ],
+  "perhaps": ["id_rsa.pub", ".ssh/id_ed25519.pub", "credentials.ts", "src/credentials/index.ts", "credentials.md", ".yarnrc.old", ".aws/config", "a/.git/config", "id_rsa/readme.md"],
+  "none": [
+    ".env.example", "a/prod.env.example", ".environment", "env", "env.ts", "environment", "author.json", "secrets.rs", "secrets/a.md", "shop.desk", "ключове.md", "keys.ts", "secret.ts",
+    "package.json", "config.json", "docker/config.json", "git/config", "known.pub", "a/npmrc.md", "README.md", "crates/desk-secret/src/lib.rs"
+  ]
+}

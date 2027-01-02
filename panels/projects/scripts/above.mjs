@@ -137,7 +137,7 @@ export async function aboveTheList(w, check, { set, fresh, told, at }) {
   }
   await set("width", 260);
   await fresh(5);
-  const heard = (await w.send("Accessibility.getFullAXTree")).nodes.filter((n) => !n.ignored && n.role?.value === "button").map((n) => [n.name?.value.replace(/\d+:\d\d/g, "14:05"), n.properties?.find((p) => p.name === "expanded")?.value.value ?? null]);
+  const heard = (await w.send("Accessibility.getFullAXTree")).nodes.filter((n) => !n.ignored && n.role?.value === "button").map((n) => [n.name?.value.replace(/(?:\d+ \p{L}+, )?\d+:\d\d/gu, "14:05"), n.properties?.find((p) => p.name === "expanded")?.value.value ?? null]);
   const rows2 = heard.filter(([words]) => /Чака те|^Работят/.test(words)).sort(([a], [b]) => /^Работят/.test(a) - /^Работят/.test(b));
   check("a screen reader hears the project, the session and the state in words, and the number that works", rows2, [
     ["Пробен магазин, Текстове, Класиране на продуктите. Чака те: отговор, от 14:05. Claude, служебен", null],

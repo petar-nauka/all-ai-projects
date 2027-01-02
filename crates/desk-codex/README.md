@@ -19,7 +19,7 @@ In PowerShell, in this folder. Rust 1.101 or newer, the C++ build tools and an i
 ## Use
 
 ```rust
-let (codex, events) = Codex::start(&start, &me)?;      // Err(Version(..)): offer Codex in a terminal
+let (codex, events) = Codex::start(&start, &me)?;      // Err(Version(..)): see "A newer Codex", or offer a terminal
 let account = codex.account()?;                        // compare it before any work
 let open = codex.new_conversation(&Rules {
     folder, reviewer: Reviewer::Person,                // must be stated; there is no default
@@ -69,9 +69,20 @@ A call waits for its answer, at most `patience`: do not make one on the thread o
 
 **The rules of a conversation.** `Approvals::Never` with `Sandbox::FullAccess` asks nobody and holds nothing: the library gives it when it is told to, and whoever uses it asks the person first. `Event::Rules` comes when Codex says that the rules have changed, with all three of them. By the source of 0.180.0 (`rust-v0.180.0`, read and not tried) `resume` without a sandbox or approvals can bring back those of the last turn, full access too: look at what the answer says, and name a sandbox when that is not wanted.
 
+## A newer Codex
+
+`start` takes only a version that the library was tried with. A newer one can be let in by the person:
+
+1. `start` gives `Error::Version(Some(found))`, and `is_newer(&found)` is true. It is not for an earlier version, and not for one for trial such as `0.181.0-alpha.3`.
+2. `is_known(program, first_arguments, variables, place, patience)` starts that Codex for its description alone (`app-server generate-json-schema`: no server, no login, no model; it gets no key) and compares it with what the library says and reads, all in `src/known.rs`. A yes means that the messages have the form that is known. Nothing in time, too much, or one thing missing: no.
+3. The person is asked. **The comparison sees the messages and not what Codex does:** 0.180.0 itself changed who approves when nobody is named, and its description says nothing of it.
+4. `start_as(&start, &me, true)`, for exactly the file that was asked about. `is_tried()` says later that it was let in.
+
+Who approves is compared at each opening and at each `Event::Rules`, with any version. A call or a message that is new in the library is written in `src/known.rs` too; a unit test there says which one is missing. `describes_ours(folder)` and `missing(folder)` look at a description that lies on the disk.
+
 ## After an update of Codex
 
-1. Run `cargo test --test description`. If only the version is new, add it to `CHECKED_VERSIONS` in `src/server.rs`. Until then the library refuses that version.
+1. Run `cargo test --test description`. If only the version is new, add it to `CHECKED_VERSIONS` in `src/server.rs`. Until then the library refuses that version, or the person lets it in.
 2. If names have changed, the test lists them: `-` was, `+` is. Read them, change `src/message.rs` or the calls in `src/server.rs` if they are used there, and copy `../../target/tmp/names.txt` over `tests/names-0.180.txt`.
 
 ## Files

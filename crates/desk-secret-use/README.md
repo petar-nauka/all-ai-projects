@@ -1,6 +1,6 @@
 # desk-secret-use: a session uses a secret and does not see it
 
-A session of Claude Code or Codex runs one command with a key of the user in it:
+A session of Claude Code, Codex or OpenCode runs one command with a key of the user in it:
 
 ```text
 desk-secret list
@@ -74,6 +74,24 @@ When `Uses` is let go, every command ends. When Project Desk crashes, Windows en
 2. **Windows says whether the asker belongs to it:** the process at the other end of the pipe must be in the job of the session. It is held open from the first look, so its number cannot go to another, and it is looked at again just before the command starts.
 3. **The line of programs from the session to the asker must be whole and have no second client in it.** Claude Code has a service that runs the background sessions of one account. It and all of them are in the job of the session that started it, so a request that comes through it could be anybody's.
 4. The project is the one the window knows for the session. A secret of another project gets the same answer as one that is not there. One for all projects can be asked for from each, and its name is in `list` there; the question comes as for any other, and a "yes" until the end is for that session only.
+
+
+**OpenCode has one second process that is let.** MEASURED with 2.6.7: `opencode acp` starts `opencode serve`, and each command runs under that one (`opencode-pty`, then PowerShell). So the same file may stand once, right after the first program, and nowhere else.
+
+**One question and not two** (`alone.rs`, `Uses::asks_by_itself`). The window answers OpenCode's own questions, so it can leave one out. It does so for a line that Windows PowerShell can read only as one call of `desk-secret`: outside quotes only letters, digits and `-_=./\:+`, no new line, no sign that stands for a quote of PowerShell, no word that PowerShell hands on in another form, and no other file on the `PATH` that is `desk-secret` or begins with `desk-secret.`, whatever its ending: what Windows takes for a program is set by `PATHEXT`, and PowerShell takes more. `list` and `help` then ask nothing. `run` is promised: its question comes also when he allows the same key until the end while the command is on its way. When the key is allowed already, OpenCode's question stays, so that no command runs without one.
+
+## What a session is told
+
+`told(&project, &Gives { secrets, servers, helpers, leads, board, … })` makes the text for the start: the names, addresses and notes of the secrets of this project, the MCP servers that go to it, whether it has helpers, whether it leads and whether it keeps the board. At most 200 signs are ours, 225 where the board is on. A text of the user stands as JSON, with what cannot be seen and `<`, `>`, `` ` `` written by number, so a name cannot end its quotes, begin a line or look like a mark of the client. All of them together have 6,000 signs, and what finds no room is counted. The caller gives it to the client: no file is written in the project. It is no lock: the question before each use is.
+
+## The names in a `.env`
+
+`desk-secret names [FOLDER]` is for a session with a model of another company (`Session::names`), which may not read such a file. It gives the names in each file of the `.env` family of [desk-keys-in-files](../desk-keys-in-files/README.md) that lies in the folder of the project itself, or in one folder of it. Any other session is refused: its client reads the file.
+
+- **What is not surely a name is left out** (`src/names.rs`): what stands in a quote that is open, after a quote about which programs differ, between `BEGIN` and `END`, behind `<<`, after a line without the form; what looks like the end of a key in base64 or base32, or like a key before the `=`. After some of these nothing more of the file is given. The answer always says the same about it, so it does not tell whether, where or how much.
+- Not read, and only named: a link, a file with a second name on the disk, one over 1 MB, one that is not UTF-8 or UTF-16 with its mark.
+- He is told of each file once in a run, by `News::Named`. There is no question, no line in the record, and no name is kept.
+- **The limit:** a password that stands before a `=` in the form of a name is not known from one. And the names go to the company of the model.
 
 ## The command
 

@@ -27,10 +27,11 @@ pub struct Facts {
     pub name: &'static str,
     /// What is typed to start it.
     pub command: &'static str,
-    /// The version these rules were checked on.
+    /// The oldest version on which these rules were checked. The user is warned of an older one.
     pub checked_on: Version,
-    /// From this one on, so much has changed that the user is warned.
-    pub too_new: Version,
+    /// The newest version that was tried. A newer one is named in „Диагностика“ and is no warning: both
+    /// programs have a new version every few days, and a warning that is always there is not read.
+    pub tried: Version,
 }
 
 impl Client {
@@ -40,20 +41,20 @@ impl Client {
                 name: "Claude Code",
                 command: "claude",
                 checked_on: Version(2, 1, 280),
-                too_new: Version(2, 1, 400),
+                tried: Version(2, 1, 358),
             },
             Self::Codex => &Facts {
                 name: "Codex",
                 command: "codex",
                 checked_on: Version(0, 180, 0),
-                too_new: Version(0, 200, 0),
+                tried: Version(0, 180, 0),
             },
             // No other version starts at all: `CHECKED_VERSION` in crates/desk-opencode.
             Self::OpenCode => &Facts {
                 name: "OpenCode",
                 command: "opencode",
                 checked_on: Version(2, 6, 7),
-                too_new: Version(2, 6, 8),
+                tried: Version(2, 6, 7),
             },
         }
     }
@@ -439,6 +440,8 @@ pub struct Look {
     pub problem: Option<String>,
     /// About the version. It stops nothing.
     pub warning: Option<String>,
+    /// The newest version that was tried, when the one that is here is newer.
+    pub tried: Option<String>,
 }
 
 pub fn look(
@@ -448,6 +451,7 @@ pub fn look(
     parent: impl IntoIterator<Item = (OsString, OsString)>,
     versions: &Versions,
 ) -> Look {
+    let tried = client.facts().tried;
     let (version, problem, warning) = match find(client, path) {
         Err(e) => (None, Some(e.to_string()), None),
         // By itself it would look into the folders of the user. Which version it is, it says at the
@@ -455,13 +459,16 @@ pub fn look(
         Ok(_) if client == Client::OpenCode => (None, None, None),
         Ok(installed) => match versions.of(&installed, store, parent) {
             Err(e) => (None, None, Some(e.to_string())),
-            Ok(version) => (Some(version.to_string()), None, warning(client, version)),
+            Ok(version) => (Some(version), None, warning(client, version)),
         },
     };
     Look {
-        version,
+        version: version.map(|version| version.to_string()),
         problem,
         warning,
+        tried: version
+            .filter(|version| *version > tried)
+            .map(|_| tried.to_string()),
     }
 }
 
@@ -473,11 +480,6 @@ pub fn warning(client: Client, version: Version) -> Option<String> {
         Some(desk_words::say!(
             "{name} {version} е по-стара от {checked}, с която {NAME} е проверен. Възможно е нещо да не работи.",
             "{name} {version} is older than {checked}, with which the app was checked. Something may not work."
-        ))
-    } else if version >= f.too_new {
-        Some(desk_words::say!(
-            "{name} {version} е много по-нова от {checked}, с която {NAME} е проверен. Възможно е нещо да работи различно.",
-            "{name} {version} is much newer than {checked}, with which the app was checked. Something may work differently."
         ))
     } else {
         None
@@ -713,15 +715,15 @@ mod tests {
     }
 
     #[test]
-    fn an_older_and_a_much_newer_version_give_a_warning() {
+    fn only_an_older_version_gives_a_warning() {
         let warned = |c, v| warning(c, v).is_some();
         assert!(warned(Client::ClaudeCode, Version(2, 1, 279)));
         assert!(!warned(Client::ClaudeCode, Version(2, 1, 280)));
         assert!(!warned(Client::ClaudeCode, Version(2, 1, 358)));
-        assert!(warned(Client::ClaudeCode, Version(2, 2, 0)));
+        assert!(!warned(Client::ClaudeCode, Version(2, 2, 0)));
         assert!(warned(Client::Codex, Version(0, 130, 0)));
         assert!(!warned(Client::Codex, Version(0, 180, 0)));
         assert!(!warned(Client::Codex, Version(0, 181, 2)));
-        assert!(warned(Client::Codex, Version(1, 0, 0)));
+        assert!(!warned(Client::Codex, Version(1, 0, 0)));
     }
 }

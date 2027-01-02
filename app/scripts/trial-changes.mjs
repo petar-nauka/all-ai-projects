@@ -308,7 +308,7 @@ await trial(async () => {
     return w.js(`[...document.querySelectorAll("#found [data-found]")].map(e=>e.innerText.replace(/\\s+/g," ").trim())`);
   };
   await go(2);
-  check("the changes of the project in front come first", await choose("промени"), ["Промени в проекта Проект 2 · спрямо последния commit", "Промени в проекта Проект 1 · спрямо последния commit", "Промени в проекта Проект 3 · спрямо последния commit"]);
+  check("the changes of the project in front come first, before what „Помощ“ has", (await choose("промени")).slice(0, 3), ["Промени в проекта Проект 2 · спрямо последния commit", "Промени в проекта Проект 1 · спрямо последния commit", "Промени в проекта Проект 3 · спрямо последния commit"]);
   await w.picture("3-quick");
   seen = looks(one);
   await w.key("Enter", "Enter", 13);
@@ -482,7 +482,7 @@ await trial(async () => {
   await appears(".ask [data-do=yes]");
   check("it asks first: the text goes", (await words(".ask")).includes("показаното тук се изтрива"));
   await w.click(".ask [data-do=yes]");
-  await appears("article form [data-do=start]");
+  await w.until(`document.querySelector("article form [data-do=start]")?.disabled===false`);
   await w.click("article form [data-do=start]");
   await w.until(`${screen}.some(r=>r.startsWith("[events:"))`);
   await typed("open");

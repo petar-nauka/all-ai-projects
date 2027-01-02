@@ -16,10 +16,10 @@ const none = { is: "none" };
 
 test("a changed file has two texts, a new and a deleted one", () => {
   const two = shown(file("changed"), { old: text("1\n"), new: text("2\n"), same: null });
-  assert.deepEqual(two.texts, [{ label: W.old, text: "1\n" }, { label: W.now, text: "2\n" }]);
+  assert.deepEqual(two.texts, [{ side: "old", label: W.old, text: "1\n" }, { side: "new", label: W.now, text: "2\n" }]);
   assert.equal(two.notes.length, 1);
-  assert.deepEqual(shown(file("deleted"), { old: text("1\n"), new: none, same: null }).texts, [{ label: W.old, text: "1\n" }]);
-  assert.deepEqual(shown(file("new"), { old: none, new: text("2\n"), same: null }).texts, [{ label: W.now, text: "2\n" }]);
+  assert.deepEqual(shown(file("deleted"), { old: text("1\n"), new: none, same: null }).texts, [{ side: "old", label: W.old, text: "1\n" }]);
+  assert.deepEqual(shown(file("new"), { old: none, new: text("2\n"), same: null }).texts, [{ side: "new", label: W.now, text: "2\n" }]);
 });
 
 test("when no line differs it is said what does, and one text is shown", () => {
@@ -49,7 +49,7 @@ test("what is not shown has its reason, once when it is one", () => {
   assert.deepEqual(hidden.texts, []);
   assert.equal(hidden.notes.length, 2);
   const grown = shown(file("changed"), { old: text("1\n"), new: { is: "tooLarge", size: 6.5 * 1024 * 1024 }, same: null });
-  assert.deepEqual(grown.texts, [{ label: W.old, text: "1\n" }]);
+  assert.deepEqual(grown.texts, [{ side: "old", label: W.old, text: "1\n" }]);
   assert.match(grown.notes[1], /На диска сега: Голям е 6,5 MB/);
   assert.deepEqual(shown(file("deleted"), { old: none, new: none, same: null }).notes[1], W.nowhere);
   assert.equal(shown(file("changed", { filtered: true }), { old: text("1"), new: text("2"), same: null }).notes.at(-1), W.filtered);

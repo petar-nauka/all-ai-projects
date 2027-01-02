@@ -35,7 +35,7 @@ export const W = inBoth(
     copied: "Копирано е.",
     notCopied: "Не може да се копира.",
     story: "Направи разказ…",
-    ending: "Край на деня",
+    did: "Какво стана",
     back: "Назад",
 
     hours: (n: number) => `${n} ч`,
@@ -83,7 +83,7 @@ export const W = inBoth(
     noRepository: "Не е в Git, затова не се знае кои файлове са променени.",
     gitSilent: "Git не отговори за този проект.",
 
-    kept: "Пазят се 14 дни, само на този компютър: часове и състояния, без имена и без текст.",
+    kept: "Кога точно е работила всяка сесия се пази 14 дни, а колко часа и токени, 31 дни. Само на този компютър, без имена и без текст.",
     recordOff: "Дните не се записват.",
     switchOff: "Не записвай дните",
     switchOn: "Записвай дните",
@@ -115,7 +115,7 @@ export const W = inBoth(
     copied: "Copied.",
     notCopied: "It cannot be copied.",
     story: "Write a summary…",
-    ending: "End of day",
+    did: "What happened",
     back: "Back",
 
     hours: (n) => `${n} h`,
@@ -124,7 +124,7 @@ export const W = inBoth(
 
     recorded: (from, to) => `Recorded from ${from} to ${to}.`,
     closed: (from, to) => `Between ${from} and ${to} the app was closed.`,
-    unseen: (from, to) => `Between ${from} and ${to} nothing was recorded: the computer was asleep or the program stopped suddenly.`,
+    unseen: (from, to) => `Between ${from} and ${to} nothing was recorded: the computer was asleep or the app stopped suddenly.`,
     off: (from, to) => `Between ${from} and ${to} the record was off.`,
     damaged: "Part of the record of this day cannot be read.",
     notRead: "The record of this day cannot be read.",
@@ -162,7 +162,7 @@ export const W = inBoth(
     noRepository: "It is not in Git, so it is not known which files were changed.",
     gitSilent: "Git did not answer for this project.",
 
-    kept: "Kept for 14 days, only on this computer: hours and states, no names and no text.",
+    kept: "When exactly each session worked is kept for 14 days, and how many hours and tokens for 31 days. Only on this computer, without names and without text.",
     recordOff: "The days are not recorded.",
     switchOff: "Do not record the days",
     switchOn: "Record the days",

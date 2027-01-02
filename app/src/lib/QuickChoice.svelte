@@ -1,7 +1,15 @@
 <script lang="ts">
+  import { tick } from "svelte";
   import Sign, { type SignName } from "../../../theme/signs/Sign.svelte";
+  import { COMMANDS } from "../../../panels/keys/src/commands";
+  import { inForce } from "../../../panels/keys/src/force.svelte";
+  import { K } from "./copies/words";
   import { programAndAccount, type Project } from "./desk";
+  import { search } from "../../../portable/help.ts";
+  import { questions } from "./help";
+  import { G } from "./helpWords";
   import { markWords } from "./marks";
+  import { FOUND_PAGES, nameOfPage, Q } from "./pageNames";
   import { signOfProgram } from "./programs";
   import { room, type Tab } from "./room.svelte";
   import { W } from "./words";
@@ -14,14 +22,39 @@
 
   const plain = (s: string) => s.toLocaleLowerCase("bg");
   const all = room.groups.flatMap((g) => room.inGroup(g));
-  /** What an open project has beside its sessions, and what is said of it. */
+  /** What an open project has beside its sessions, and what is said of it. `also`: other words for it. */
   const places = $derived([
-    { place: "changes", called: W.quick.changes, about: W.quick.changesAbout },
-    { place: "table", called: W.quick.table, about: W.quick.tableAbout },
-  ] as const);
-  /** A project, a tab of its row, which is a session that is not closed or a plain terminal, or
-   * one of the places of an open project. */
-  type Found = { key: string; project: Project; tab?: Tab; place?: "changes" | "table"; sign?: SignName; name: string; about: string };
+    { place: "changes", called: W.quick.changes, about: W.quick.changesAbout, also: "", go: (p: Project) => room.toChanges(p.id) },
+    { place: "table", called: W.quick.table, about: W.quick.tableAbout, also: "", go: (p: Project) => room.toTables(p.id) },
+    { place: "new", called: W.quick.fresh, about: W.quick.freshAbout, also: W.quick.freshAlso, go: fresh },
+    { place: "tasks", called: W.quick.tasks, about: W.quick.tasksAbout, also: W.quick.tasksAlso, go: toTasks },
+    { place: "settings", called: W.quick.settings, about: W.quick.settingsAbout, also: W.quick.settingsAlso, go: (p: Project) => room.toSettings(p.id) },
+    { place: "versions", called: nameOfPage("versions"), about: W.quick.versionsAbout, also: W.quick.versionsAlso, go: (p: Project) => room.toVersions(p.id) },
+    { place: "copies", called: nameOfPage("copies"), about: K.quickAbout, also: K.quickAlso, go: (p: Project) => room.toCopies(p.id) },
+    { place: "helpers", called: nameOfPage("helpers"), about: W.quick.helpersAbout, also: W.quick.helpersAlso, go: (p: Project) => room.toHelpers(p.id) },
+  ]);
+  /** Found elsewhere here: as a page, or in a project. */
+  const ELSEWHERE = ["window.overview", "window.secrets", "window.changes", "window.quick", "sessions.new"];
+  /** Those that are heard wherever the keyboard is, and without a project only the ones of the window. */
+  const commands = COMMANDS.filter(({ id, where }) =>
+    typeof where === "string" && !ELSEWHERE.includes(id) && !/\.\d$/.test(id) && (room.current || /^(window|tabs)\./.test(id)),
+  );
+  /** A project, a tab of its row, which is a session that is not closed or a plain terminal, one of the
+   * places of an open project, a page, or a command. */
+  type Found = { key: string; go: () => void; sign?: SignName; name: string; about: string };
+
+  async function fresh(project: Project) {
+    room.show(project.id);
+    room.problem = await room.begin(project);
+  }
+  function toTasks(project: Project) {
+    room.show(project.id);
+    room.showTasks(project.id);
+  }
+  function toTab(project: Project, tab: Tab) {
+    room.show(project.id);
+    room.openTab(project, tab);
+  }
 
   const found = $derived.by<Found[]>(() => {
     const words = plain(typed).split(/\s+/).filter(Boolean);
@@ -32,7 +65,7 @@
       .sort((a, b) => named(b) - named(a))
       .map((project) => {
         const { id, name, group, folder } = project;
-        return { key: `project-${id}`, project, name, about: `${group ? `${group} · ` : ""}${folder}` };
+        return { key: `project-${id}`, go: () => room.show(id), name, about: `${group ? `${group} · ` : ""}${folder}` };
       });
     if (!words.length) return projects;
     // The name of a project alone finds the project and not all that is in it.
@@ -43,17 +76,31 @@
         .map((tab) => {
           const s = tab.session;
           const about = s ? [project.name, programAndAccount(s, room.profileLabel(s.profile)), markWords(s.id)] : [project.name, "PowerShell"];
-          return { key: tab.place, project, tab, sign: signOfProgram(s?.program ?? "PowerShell"), name: tab.name, about: about.filter(Boolean).join(" · ") };
+          return { key: tab.place, go: () => toTab(project, tab), sign: signOfProgram(s?.program ?? "PowerShell"), name: tab.name, about: about.filter(Boolean).join(" · ") };
         }),
     );
     // The project in front first: its name need not be typed.
     const open = [...room.open].sort((a, b) => Number(b === room.current) - Number(a === room.current));
-    const inOpen = places.flatMap(({ place, called, about }) =>
+    const inOpen = places.flatMap(({ place, called, about, also, go }) =>
       open
-        .filter(({ name }) => words.every((w) => plain(`${called} ${name}`).includes(w)) && words.some((w) => plain(called).includes(w)))
-        .map((project): Found => ({ key: `${place}-${project.id}`, project, place, name: called, about: `${project.name} · ${about}` })),
+        .filter(({ id, name }) =>
+          (place !== "tasks" || !room.noTasks(id)) &&
+          words.every((w) => plain(`${called} ${also} ${name}`).includes(w)) && words.some((w) => plain(`${called} ${also}`).includes(w)))
+        .map((project): Found => ({ key: `${place}-${project.id}`, go: () => go(project), name: called, about: `${project.name} · ${about}` })),
     );
-    return [...projects, ...tabs, ...inOpen];
+    // By its name before by another word for it.
+    const pages = FOUND_PAGES
+      .filter((page) => (page !== "ending" && page !== "start-day") || room.projects.length)
+      .map((page) => ({ page, name: nameOfPage(page) }))
+      .filter(({ page, name }) => words.every((w) => plain(`${name} ${Q.also[page]}`).includes(w)))
+      .sort((a, b) => Number(plain(b.name).includes(words[0]!)) - Number(plain(a.name).includes(words[0]!)))
+      .map(({ page, name }): Found => ({ key: `page-${page}`, go: () => room.toPage(page), name, about: Q.about[page] }));
+    const byCommand = commands
+      .filter((c) => words.every((w) => plain(c.words).includes(w)))
+      .map((c): Found => ({ key: `command-${c.id}`, go: () => command(c.id), name: c.words, about: [c.group, inForce.keys.shown(c.id)].filter(Boolean).join(" · ") }));
+    const asked = search(questions(), words.join(" "), true).slice(0, 5)
+      .map(({ id, title }): Found => ({ key: `help-${id}`, go: () => room.toHelp(id), name: title, about: G.title }));
+    return [...projects, ...tabs, ...inOpen, ...pages, ...byCommand, ...asked];
   });
 
   const active = $derived(found[at]);
@@ -63,11 +110,11 @@
   function choose(one: Found | undefined) {
     if (!one) return;
     close();
-    if (one.place === "changes") return room.toChanges(one.project.id);
-    if (one.place === "table") return room.toTables(one.project.id);
-    room.show(one.project.id);
-    if (one.tab) room.openTab(one.project, one.tab);
+    one.go();
   }
+
+  /** When this box is gone: until then no key goes past it. */
+  const command = (id: string) => void tick().then(() => inForce.press(id));
 
   function keys(e: KeyboardEvent) {
     const by = { ArrowDown: 1, ArrowUp: -1 }[e.key];
@@ -110,7 +157,7 @@
         </li>
       {/each}
     </ul>
-    {#if !found.length}<p>{all.length ? W.quick.nothing : W.quick.noProjects}</p>{/if}
+    {#if !found.length}<p>{all.length || typed.trim() ? W.quick.nothing : W.quick.noProjects}</p>{/if}
   </div>
 </dialog>
 

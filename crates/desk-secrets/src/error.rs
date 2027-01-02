@@ -7,6 +7,11 @@ use windows_sys::Win32::Foundation::{ERROR_SHARING_VIOLATION, GetLastError};
 pub enum SecretError {
     NoName,
     LongName,
+    /// A new line or another sign that is not drawn stands in the note.
+    BadNote,
+    LongNote,
+    /// The value itself stands in the name, the address or the note. Sessions are told all three.
+    ValueInNote,
     /// Another secret has this name, in any case of the letters.
     NameTaken,
     NoValue,
@@ -59,6 +64,9 @@ impl fmt::Display for SecretError {
         f.write_str(match self {
             Self::NoName => "the name is missing",
             Self::LongName => "the name is too long",
+            Self::BadNote => "the note holds a sign that cannot be kept",
+            Self::LongNote => "the note is too long",
+            Self::ValueInNote => "the value stands in the name, the address or the note",
             Self::NameTaken => "another secret has this name",
             Self::NoValue => "the value is missing",
             Self::LongValue => "the value is too long",

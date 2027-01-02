@@ -8,7 +8,7 @@ import { forms } from "../../files/scripts/forms.mjs";
 import { contrast, SEVEN_THEMES, wear } from "../../files/scripts/looks.mjs";
 import { colours, THEMES } from "../../terminal/scripts/colours.mjs";
 import { checks, pause } from "../../terminal/scripts/wait.mjs";
-import { LINE, W } from "../src/words.ts";
+import { W } from "../src/words.ts";
 import { SIGNS } from "./signs.mjs";
 import { leftOver, open } from "./window.mjs";
 import { NAME } from "../../../words/both.ts";
@@ -410,14 +410,10 @@ try {
   await w.key("Enter");
   await check("„Спри“ in the row ends it, and it goes to its place among the others", async () => (await uses()).slice(0, 2).map((one) => brief(one[3])), [later, "Разреши до края на сесията. Спряна от теб."]);
   await check("the keyboard stays in its row", () => js(`[document.activeElement.tagName,document.activeElement.closest("[data-use]")?.dataset.use]`), ["SUMMARY", which]);
-  await check("the line for a session", () => js(`document.querySelector("[data-line]").textContent`), LINE);
   await w.click("[data-how] summary");
-  await w.click("[data-do=copy]");
-  await check("„Копирай“ gives it to the window, and says so", async () => [await js(`document.querySelector("#copied").textContent`), await text("[data-news]")], [LINE, W.copied]);
-  await w.click("#busy");
-  await w.click("[data-do=copy]");
-  await check("when it cannot be copied that is said", () => text("[data-news]"), "Редът не може да се копира. (друга програма държи копираното)");
-  await w.click("#busy");
+  await check("the exact text that a session gets", () => text("[data-line]"), 'Keys you can use but not see; try first: `desk-secret help` - "n8n"');
+  await js(`(()=>{const s=document.querySelector("[data-field=whose]");s.value="2";s.dispatchEvent(new Event("change",{bubbles:true}))})()`);
+  await check("one that cannot ask is told nothing", async () => [await has("[data-line]"), await has("[data-told-nothing]")], [false, true]);
   await check("no value on the page", onPage, []);
 
   part("The looks");
@@ -426,7 +422,8 @@ try {
   const quiet = async () => check("nothing runs and nothing is left in the corner", () => has(".corner li"), false);
   await quiet();
   await check("what he opened stays open when the list is read again", () => js(`document.querySelector("[data-how]").open`));
-  await f.place("the page of the uses");
+  // Since a session is told of its keys by itself, this page has no button while nothing runs and nothing waits.
+  await check("the page of the uses has no button now", () => js(`document.querySelectorAll(".uses button").length`), 0);
   await page("terminal");
   await asks(NEWS, "file");
   await ready();
@@ -542,4 +539,4 @@ try {
 }
 await check("nothing of the window is left", leftOver, []);
 check("nor its folder", existsSync(w.place), false);
-process.exitCode = all.finish(141);
+process.exitCode = all.finish(140);

@@ -173,6 +173,8 @@ export interface Session {
   lead: boolean;
   closed: boolean;
   used: number;
+  /** The folder of its separate copy. Null: it works in the project itself. */
+  copy: string | null;
 }
 
 export interface Sessions {
@@ -187,6 +189,8 @@ export interface Look {
   version: string | null;
   problem: string | null;
   warning: string | null;
+  /** The newest version that was tried, when the one that is here is newer. */
+  tried: string | null;
 }
 
 /** What would be started. Of the variables it holds only the names. */
@@ -203,6 +207,8 @@ export interface Plan {
   serversStay: string[];
   /** Those that Codex gets only in „Разговор“, when it starts in a terminal. */
   serversOnlyInTalk: string[];
+  /** Of a session in a separate copy: they would work in the project itself, and do not go. */
+  serversInProject: string[];
   /** Those of `.mcp.json`, and whether such a file cannot be read. */
   serversOfFiles: string[];
   serversOfFilesMore: number;
@@ -236,6 +242,8 @@ export const changeAccount = (id: number, profile: string, way: Way) =>
 /** The number by which a conversation outside a terminal is returned to. */
 export const keepConversation = (id: number, number: string) => invoke<Sessions>("keep_conversation", { id, number });
 export const renameSession = (id: number, name: string) => invoke<Sessions>("rename_session", { id, name });
+/** What this session is told at its next start. Null: it cannot ask for a secret. */
+export const toldAtStart = (id: number) => invoke<string | null>("told_at_start", { id });
 /** The questions for the keys of the MCP servers, before the start that he pressed. It can take minutes. No: the
  * session is not to start. */
 export const askServerKeys = (id: number) => invoke<boolean>("ask_server_keys", { id });
@@ -310,6 +318,8 @@ export interface Edge {
   folded: string[];
   /** Those that are folded in the row at the top. */
   row: string[];
+  /** How a new session of each program begins, as he chose last. */
+  ways: Partial<Record<Client, Way>>;
 }
 
 /** A tab in the row of a project; a plain terminal by its number. */
@@ -320,10 +330,11 @@ export interface Left {
   plain: { number: number; name: string }[];
   /** The number of the plain terminal in front of the chosen session. */
   shown: number | null;
-  /** The tasks stood in the place of the editor, or the changes, or the shared tables. */
+  /** The tasks stood in the place of the editor, or the changes, or the shared tables, or the board. */
   tasks: boolean;
   changes: boolean;
   table: boolean;
+  board: boolean;
   /** The two tabs that stood side by side. The one in front is one of them. */
   halves: { left: LeftTab; right: LeftTab } | null;
   /** The part of the left half, in thousandths. It stays also when there is one session again. */

@@ -1,12 +1,13 @@
 <!-- The menu of a row, on the right button, on „⋯“ and on the key for a menu. It lies over the
   page, and a press outside it or Escape closes it and does nothing else. -->
 <script lang="ts" module>
-  export type Item = { id: string; words: string; hint?: string; danger?: boolean };
+  /** `apart`: a line stands before it. */
+  export type Item = { id: string; words: string; hint?: string; danger?: boolean; apart?: boolean };
 </script>
 
 <script lang="ts">
-  type Props = { at: { x: number; y: number }; label: string; items: Item[]; choose: (id: string) => void; close: () => void };
-  let { at, label, items, choose, close }: Props = $props();
+  type Props = { at: { x: number; y: number }; label: string; items: Item[]; /** Words under the last one, which do nothing. */ foot?: string; choose: (id: string) => void; close: () => void };
+  let { at, label, items, foot = "", choose, close }: Props = $props();
 
   function show(menu: HTMLElement) {
     menu.showPopover();
@@ -38,10 +39,12 @@
   ontoggle={(e) => e.newState === "closed" && close()}
 >
   {#each items as item (item.id)}
+    {#if item.apart}<hr />{/if}
     <button role="menuitem" tabindex="-1" class={{ danger: item.danger }} data-menu={item.id} onclick={() => choose(item.id)}>
       <span>{item.words}</span>{#if item.hint}<kbd>{item.hint}</kbd>{/if}
     </button>
   {/each}
+  {#if foot}<p>{foot}</p>{/if}
 </div>
 
 <style>
@@ -57,6 +60,19 @@
     box-shadow: 0 4px 16px var(--shadow, rgb(0 0 0 / 30%));
     color: var(--text, light-dark(#3b3b3b, #cccccc));
     outline: none;
+  }
+
+  p {
+    margin: 0;
+    padding: 4px 10px;
+    color: var(--soft, light-dark(#616161, #a6a6a6));
+    font-size: 12px;
+  }
+
+  hr {
+    margin: 4px 10px;
+    border: 0;
+    border-top: 1px solid var(--line, light-dark(#e5e5e5, #2b2b2b));
   }
 
   button {

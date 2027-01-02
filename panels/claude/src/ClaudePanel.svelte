@@ -19,6 +19,7 @@
   `endsToo` is asked at each question before the end of the process: what the window adds to it.
   `first` is what the window says before the first message, and `login` what it says when Claude Code has
   no login: a window that checks the account itself has other words for it than the panel.
+  `warnsOf` is what the window says of a file that the line names with `@`, before it is sent.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -42,8 +43,8 @@
   // in the components above.
   import Panel from "desk-talk/Panel.svelte";
 
-  type Given = { program: string; place: string; head?: boolean; waits?: boolean; reads?: boolean; paid?: Paid; stopped?: string; keep?: boolean; sign?: Signs; endsToo?: () => Promise<string>; first?: Snippet; login?: Snippet };
-  let { program, place, head: line = true, waits = false, reads = false, paid, stopped, keep = true, sign, endsToo, first, login }: Given = $props();
+  type Given = { program: string; place: string; head?: boolean; waits?: boolean; reads?: boolean; paid?: Paid; stopped?: string; keep?: boolean; sign?: Signs; endsToo?: () => Promise<string>; first?: Snippet; login?: Snippet; warnsOf?: (path: string) => string | null };
+  let { program, place, head: line = true, waits = false, reads = false, paid, stopped, keep = true, sign, endsToo, first, login, warnsOf }: Given = $props();
   const talk = $derived(new ClaudeTalk(place));
   const above = $derived(conversationAt(place));
   $effect.pre(() => above.shows(talk));
@@ -75,7 +76,7 @@
 
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="claude" style:--claude-said={JSON.stringify(W.claudeSaid)} onkeydowncapture={keys}>
-<Panel {talk} who={WHO} {program} {waits} {reads} {paid} {keep} {sign} headed={line || above.details} bind:asked={above.asked} {endsToo} {folds} quotes {deaf} service={top?.service}>
+<Panel {talk} who={WHO} {program} {waits} {reads} {paid} {keep} {sign} headed={line || above.details} bind:asked={above.asked} {endsToo} {folds} quotes {deaf} service={top?.service} {warnsOf}>
   {#snippet head()}
     {#if top}<Head {top} {above} {line} />{/if}
   {/snippet}

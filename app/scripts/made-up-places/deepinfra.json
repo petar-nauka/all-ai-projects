@@ -1,0 +1,28 @@
+{
+  "about": "One entry of its list, read on 2027-01-01 by project-code-76.",
+  "model": {
+    "id": "Qwen/Qwen3-Next-80B-A3B-Instruct",
+    "object": "model",
+    "created": 0,
+    "owned_by": "deepinfra",
+    "root": "Qwen/Qwen3-Next-80B-A3B-Instruct",
+    "parent": null,
+    "metadata": {
+      "description": "left out here",
+      "context_length": 262144,
+      "max_tokens": 262144,
+      "pricing": {
+        "input_tokens": 0.09,
+        "output_tokens": 1.1
+      },
+      "discount": null,
+      "tags": [
+        "chat",
+        "reasoning_effort"
+      ],
+      "default_width": null,
+      "default_height": null,
+      "default_iterations": null
+    }
+  }
+}

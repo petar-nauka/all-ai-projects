@@ -24,7 +24,7 @@ const app = resolve(here, "../app");
 const PROGRAM = "project-desk.exe";
 const HELPER = "desk-claude-event.exe";
 /** In the folder they stand alone in their own, and the settings of Tauri put them there again. */
-const TOOLS = ["desk-secret.exe", "desk-helper.exe", "desk-mcp.exe", "desk-claude-limits.exe"];
+const TOOLS = ["desk-secret.exe", "desk-helper.exe", "desk-mcp.exe", "desk-claude-limits.exe", "desk-opencode-search.exe", "desk-board.exe"];
 const given = process.argv.slice(2);
 const at = given.indexOf("--licences");
 const [, whose = resolve(here, "..")] = at < 0 ? [] : given.splice(at, 2);

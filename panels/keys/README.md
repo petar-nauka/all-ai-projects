@@ -97,7 +97,7 @@ By its place (`KeyboardEvent.code`), written `Ctrl+Shift+KeyN`: what is held alw
 | Signs | What the key writes in the English (US) layout without Shift: `` ` `` `-` `=` `[` `]` `\` `;` `'` `,` `.` `/`. The key beside the left Shift of a European keyboard is „\ (до левия Shift)“ |
 | F1 to F24 | „F1“ |
 | Arrows | „←“, „↑“, „→“, „↓“ |
-| Number pad | With „Num“ before it: „Num 1“, „Num +“, „Num Enter“. They are other keys than those of the row of digits. „Num Enter“ does what Enter does, unless a command has it for itself |
+| Number pad | With „Num“ before it: „Num 1“, „Num +“, „Num Enter“. They are other keys than those of the row of digits. „Num Enter“, „Num +“, „Num -“ and „Num 0“ (with Num Lock on) do what Enter, =, - and 0 do, unless a command has them for itself. So does Ctrl+Shift+=, which writes „+“, for Ctrl+= |
 | The rest | As on the keyboard: „Tab“, „Enter“, „Space“, „Backspace“, „Delete“, „Insert“, „Home“, „End“, „PgUp“, „PgDn“, „Pause“ |
 
 A key that is not among these (the keys for sound, for the browser) is not known and cannot be given. The right Alt of a layout that writes signs with it (`AltGraph`) is never a command.

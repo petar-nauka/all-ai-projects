@@ -7,6 +7,7 @@
   what stood there and has the same buttons, through `conversationAt(place)`.
   `openFile` opens a file of the project at a line, for a finding of a review; without it a
   finding shows its place and cannot be pressed.
+  `inTerminal` opens the session in a terminal instead, for a Codex that was not tried.
   With `reads` nothing can start: the window says why. With `waits` nothing starts by itself: what was kept from before the closing is shown, and
   Codex starts at „Продължи“ or „Пусни“. With `keep={false}` nothing of it is written on the
   disk and nothing from before is shown. Both count when the place is first shown.
@@ -34,13 +35,14 @@
   import PastList from "./PastList.svelte";
   import { CodexTalk } from "./talk.svelte";
   import TrustCard from "./TrustCard.svelte";
+  import UntriedCard from "./UntriedCard.svelte";
   import { aboutWho, getsOf, gotOf, reviewedOf, rulesOf, W } from "./words";
   // The last: what the frame says for its cards and their words wins over a rule of the same weight
   // in the components above.
   import Panel from "desk-talk/Panel.svelte";
 
-  type Given = { program: string; place: string; account?: string; head?: boolean; openFile?: OpenFile; waits?: boolean; reads?: boolean; keep?: boolean; sign?: Signs; endsToo?: () => Promise<string> };
-  let { program, place, account, head: line = true, openFile, waits = false, reads = false, keep = true, sign, endsToo }: Given = $props();
+  type Given = { program: string; place: string; account?: string; head?: boolean; openFile?: OpenFile; waits?: boolean; reads?: boolean; keep?: boolean; sign?: Signs; endsToo?: () => Promise<string>; inTerminal?: () => void };
+  let { program, place, account, head: line = true, openFile, waits = false, reads = false, keep = true, sign, endsToo, inTerminal }: Given = $props();
   const talk = $derived(new CodexTalk(place));
   const above = $derived(conversationAt(place));
   $effect.pre(() => above.shows(talk));
@@ -120,6 +122,7 @@
     {#if top?.decides}<p class="soft" data-is="decides" role="status">{W.decides}</p>{/if}
   {/snippet}
   {#snippet over()}
+    {#if top?.untried && top.version}<p class="soft untried" data-is="untried" role="status">{W.untried.line(top.version)}</p>{/if}
     {#if talk.who === "all"}
       <div class="all" data-is="all-allowed" role="status">
         <b>{W.all.line}</b>
@@ -132,11 +135,14 @@
       <TrustCard {...top.asksTrust} answer={(yes) => then(() => talk.trust(yes))} />
     {:else if top?.waitsForAccount}
       <p class="wait" data-is="waits-for-account" role="status">{W.waitsForAccount}</p>
+    {:else if p?.kind === "untried"}
+      <UntriedCard found={p.found} answer={() => then(talk.letIn)} terminal={inTerminal} />
     {:else if p}
       <div class="card" data-problem={p.kind} role="alert">
         {#if p.kind === "version"}
-          {const said = $derived(around((found) => W.otherVersion(found, p.checked.join(", "))))}
+          {const said = $derived(around((found) => (p.differs ? W.newerDiffers(found) : W.otherVersion(found, p.checked.join(", ")))))}
           <p>{said.before}<b>{p.found ?? W.versionUnknown}</b>{said.after}</p>
+          {#if inTerminal}<button data-control="main" data-do="in-terminal" onclick={inTerminal}>{W.untried.terminal}</button>{/if}
         {:else if p.kind === "login"}
           <p>{W.noLogin}</p>
         {:else if p.kind === "reviewer"}
@@ -230,6 +236,11 @@
     padding: 5px var(--f-talk-side, 12px);
     color: var(--bad);
     border-bottom: 1px solid var(--bad);
+  }
+
+  .untried {
+    margin: 0;
+    padding: 3px var(--f-talk-side, 12px);
   }
 
   :global(.dock > [data-is="waits-for-account"]) {

@@ -144,6 +144,10 @@ try {
 
   part("A new one");
   await w.click("[data-do=add]");
+  await check("a new one is for all projects", () => js(`document.querySelector("dialog [data-whom]:checked").dataset.whom`), "all");
+  await w.picture("05-new-light");
+  await w.click("dialog [data-whom=chosen]");
+  await js(`document.querySelector("[data-field=name]").focus()`);
   await check("the projects of the window", () => js(`[...document.querySelectorAll("dialog [data-project]")].map(e=>e.dataset.project+" "+e.checked)`), ["1 false", "2 false", "3 false", "4 false"]);
   await check("the keyboard is on the name", () => js(`document.activeElement.dataset.field`), "name");
   await act();
@@ -166,12 +170,23 @@ try {
   await w.click("[data-do=trim]");
   await check("and taken off", async () => [await js(`document.querySelector("[data-field=value]").value`), await has("[data-edges]")], [TYPED, false]);
   await w.type("[data-field=name]", "Нов ключ");
+  await w.type("[data-field=address]", `https://shop.example.com/${TYPED.split("\n")[0]}`);
+  await w.type("[data-field=note]", TYPED.split("\n")[0]);
+  await act();
+  await check("the value itself may not stand in the note", problem, "Самата стойност стои в името, в адреса или в бележката. Махни я оттам: сесиите ги виждат.");
+  await w.type("[data-field=address]", "https://shop.example.com");
+  await w.type("[data-field=note]", "sk-example-made-up-1");
+  await js(`new Promise((done)=>{const b=document.querySelector("dialog [data-do=act]");const free=(then)=>b.disabled?requestAnimationFrame(()=>free(then)):then();b.click();requestAnimationFrame(()=>free(()=>{b.click();requestAnimationFrame(()=>free(done))}))})`);
+  await check("another key in the note is asked about", problem, "Това прилича на ключ или парола, а сесиите виждат името, адреса и бележката. Ако е така, премести го в „Стойност“. Ако не е, натисни „Запази“ още веднъж.");
+  await check("and a double press is no answer", () => has("dialog"));
+  await w.type("[data-field=note]", "заглавка X-Shop-Key");
   await box("dialog [data-project='3']", true);
   await box("dialog [data-project='1']", true);
   await box("dialog [data-field=ask]", true);
   await act();
   await check("it is in the list", names, ["Ключ за магазина", "Парола за сайта", "Ключ от няколко реда", "Нов ключ"]);
   await check("with its projects and its mark", async () => [await text(row(4, "[data-for]")), await has(row(4, "[data-ask]")), await has("dialog")], ["за Лаборатория, Магазин", true, false]);
+  await check("the address and the note stand in the list", async () => [await text(row(4, "[data-address]")), await text(row(4, "[data-note]"))], ["https://shop.example.com", "заглавка X-Shop-Key"]);
   await check("the value stayed nowhere in the page", onPage, []);
   await check("that what was pasted is still in the clipboard is said, with what to do", news, STAYS);
   await w.picture("05-saved-light");
@@ -200,11 +215,15 @@ try {
   part("A change");
   await press(4, "change");
   await check("the form has everything but the value", () => js(`(()=>{const d=document.querySelector("dialog"),f=(n)=>d.querySelector("[data-field="+n+"]");return [f("name").value,f("value").value,f("ask").checked,...[...d.querySelectorAll("[data-project]")].map(e=>e.checked)]})()`), ["Нов ключ", "", true, true, false, true, false]);
+  await check("with the address and the note", () => js(`["address","note"].map((n)=>document.querySelector("[data-field="+n+"]").value)`), ["https://shop.example.com", "заглавка X-Shop-Key"]);
+  await w.picture("05-change-light");
   await w.type("[data-field=name]", "Друго име");
+  await w.type("[data-field=address]", "https://new.example.com");
   await box("dialog [data-project='3']", false);
   await act();
   await check("nothing was pasted, and nothing is said of it", news, "");
   await check("the name and the projects are others", async () => [await text(row(4, "[data-name]")), await text(row(4, "[data-for]"))], ["Друго име", "за Магазин"]);
+  await check("another address without the key typed again", () => text(row(4, "[data-address]")), "https://new.example.com");
   await w.hold(row(4, "[data-do=show]"), () => check("the value is the old one", () => value(4), TYPED));
   await press(4, "change");
   await w.type("[data-field=value]", NEWER);
@@ -375,4 +394,4 @@ try {
 }
 await check("nothing of the window is left", leftOver, []);
 check("nor its folder", existsSync(w.place), false);
-process.exitCode = all.finish(108);
+process.exitCode = all.finish(115);

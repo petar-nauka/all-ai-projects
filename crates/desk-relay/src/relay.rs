@@ -5,7 +5,10 @@ use crate::body::bounded;
 use crate::count::{Count, Ended, Price};
 use crate::http::{self, Head};
 use crate::win::{self, Process};
-use desk_web::{End, Patience, Request, Server, ask};
+use desk_web::{
+    Address, Ask, End, Patience, Request, Secret, Server, Verb, Waits, ask, ask_address,
+};
+use serde_json::Value;
 use std::io::{BufReader, Read, Result, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
@@ -13,7 +16,11 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
+/// Under our own address, which the program gets from [`Relay::address`].
+const START: &str = "/v1";
 const PATH: &str = "/chat/completions";
+/// For the name of a written address and for the connection, each.
+const BEGIN: Duration = Duration::from_secs(20);
 const NOT_FOR_YOU: &str = "not for you";
 const NOT_OURS: &str = "only the conversation that the user sees goes through here";
 /// How long the program may take to say what it wants, and to take a piece of the answer.
@@ -27,18 +34,45 @@ const AT_ONCE: usize = 32;
 /// So much of an answer that is not a good one is read.
 const LONGEST_REFUSAL: usize = 256 * 1024;
 
+/// Where the questions go.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Goal {
+    /// A name from the source, and the path there.
+    Known(Server, String),
+    /// The whole address, which the user typed.
+    Written(Address),
+}
+
+/// Who answers, and what is peculiar to it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Service {
+    /// As the user knows it, such as `Ollama`.
+    pub name: String,
+    pub goal: Goal,
+    /// The most of an answer is said under both names that there are for it.
+    pub both_limits: bool,
+    /// Goes in every request, in place of what the program says of it.
+    pub also: Vec<(&'static str, Value)>,
+}
+
+impl Service {
+    pub fn new(name: &str, goal: Goal) -> Self {
+        Self { name: name.into(), goal, both_limits: true, also: vec![] }
+    }
+}
+
 /// What is let through, for the whole life of the relay. Not `Debug` on purpose: it holds the key.
 pub struct Rules {
-    pub to: Server,
-    /// What the address of the service begins with after its name, such as `/v1`.
-    pub start: &'static str,
+    pub to: Service,
     /// The name of the program that asks, for `User-Agent`.
     pub name: &'static str,
-    pub key: String,
+    /// Without one, no line for it goes in the request.
+    pub key: Option<String>,
     pub model: String,
     /// So many tokens an answer may have.
     pub most: u32,
-    pub price: Price,
+    /// Nothing when it is not known: then only the tokens are counted.
+    pub price: Option<Price>,
     pub patience: Patience,
     /// The drive of the project: a path on it goes through also when it stands for a place on the network.
     pub drive: Option<char>,
@@ -46,7 +80,9 @@ pub struct Rules {
 
 impl Drop for Rules {
     fn drop(&mut self) {
-        win::wipe(&mut self.key);
+        if let Some(key) = &mut self.key {
+            win::wipe(key);
+        }
     }
 }
 
@@ -115,7 +151,7 @@ impl Relay {
 
     /// The address for the program, as its settings want it.
     pub fn address(&self) -> String {
-        format!("http://127.0.0.1:{}{}", self.shared.port, self.shared.rules.start)
+        format!("http://127.0.0.1:{}{START}", self.shared.port)
     }
 
     /// What the program gives in place of a key.
@@ -271,7 +307,7 @@ impl Shared {
         if !head.is_for(self.port, &self.word) {
             return http::refuse(&mut to, 403, NOT_FOR_YOU);
         }
-        if head.method != "POST" || head.path != format!("{}{PATH}", self.rules.start) {
+        if head.method != "POST" || head.path != format!("{START}{PATH}") {
             return http::refuse(&mut to, 404, "only a conversation goes through here");
         }
         // One that names no conversation, such as a question of a script, is refused and told.
@@ -289,10 +325,40 @@ impl Shared {
             to.write_all(b"HTTP/1.1 100 Continue\r\n\r\n")?;
         }
         let body = head.body(&mut reader)?;
-        let Some(body) = bounded(&body, &self.rules.model, self.rules.most) else {
+        let Some(body) = bounded(&body, &self.rules.model, self.rules.most, &self.rules.to) else {
             return http::refuse(&mut to, 403, "only the chosen model goes through here");
         };
         self.pass(stream, &body)
+    }
+
+    /// One question to the service. Nothing of the answer leads it elsewhere.
+    fn ask(
+        &self,
+        body: &[u8],
+        stop: &dyn Fn() -> bool,
+        take: &mut dyn FnMut(u32, &[u8]) -> bool,
+    ) -> (End, Option<u32>) {
+        let rules = &self.rules;
+        let headers = &[("Content-Type", "application/json"), ("Accept", "text/event-stream")];
+        let key = rules.key.as_deref();
+        match &rules.to.goal {
+            Goal::Known(server, path) => {
+                let request = Request { name: rules.name, path, headers, key, body: Some(body) };
+                let answer = ask(*server, &request, rules.patience, stop, take);
+                (answer.end, answer.status)
+            }
+            Goal::Written(address) => {
+                let secret = |value| Secret { header: "Authorization", bearer: true, value };
+                let key = key.map(secret);
+                let (name, verb) = (rules.name, Verb::Post);
+                let request = Ask { name, verb, headers, key, body, line: "" };
+                let Patience { step, all } = rules.patience;
+                let waits = Waits { begin: BEGIN, step, all };
+                let take = &mut |head: &desk_web::Head, piece: &[u8]| take(head.status, piece);
+                let reply = ask_address(address, &request, waits, stop, take);
+                (reply.end, reply.head.map(|head| head.status))
+            }
+        }
     }
 
     fn pass(&self, stream: &TcpStream, body: &[u8]) -> Result<()> {
@@ -305,21 +371,15 @@ impl Shared {
         let stop = || self.stops.load(Ordering::SeqCst) != stops || is_gone(stream);
         let rules = &self.rules;
         // A token is never shorter than a byte, and the service puts its own around the conversation.
-        let at_most = rules.price.of(body.len() as u64 + 1_000, rules.most.into());
+        let most = |price: Price| price.of(body.len() as u64 + 1_000, rules.most.into());
+        let at_most = rules.price.map_or(0, most);
         lock(&self.count).begin(at_most);
         (self.changed)();
 
-        let path = format!("{}{PATH}", rules.start);
-        let request = Request {
-            name: rules.name,
-            path: &path,
-            headers: &[("Content-Type", "application/json"), ("Accept", "text/event-stream")],
-            key: Some(&rules.key),
-            body: Some(body),
-        };
-        let (mut reader, mut began, mut good) = (Reader::new(&rules.key, rules.drive), false, true);
+        let key = rules.key.as_deref().unwrap_or_default();
+        let (mut reader, mut began, mut good) = (Reader::new(key, rules.drive), false, true);
         let mut refusal = Vec::new();
-        let answer = ask(rules.to, &request, rules.patience, &stop, &mut |status, piece| {
+        let (end, status) = self.ask(body, &stop, &mut |status, piece| {
             if status != 200 {
                 refusal.extend_from_slice(piece);
                 return refusal.len() < LONGEST_REFUSAL;
@@ -337,9 +397,13 @@ impl Shared {
         }
         let counted =
             reader.count.map_or(Ended::Unknown, |(into, out)| Ended::Counted { into, out });
-        let ended = match (answer.end, answer.status) {
+        let ended = match (end, status) {
             (End::NotSent, _) => Ended::NotSent,
             (_, Some(status @ 400..500)) => Ended::Refused(status),
+            // It began as a good answer and was refused on the way.
+            _ if reader.count.is_none() && reader.refused.is_some() => {
+                Ended::Refused(reader.refused.unwrap_or_default())
+            }
             // Some services count with each piece: the count of a part is too low.
             (End::Whole, _) => counted,
             _ if reader.whole => counted,
@@ -349,12 +413,12 @@ impl Shared {
         lock(&self.count).end(ended, rules.price, at_most);
         (self.changed)();
 
-        match (began, answer.end, answer.status) {
+        match (began, end, status) {
             (true, End::Whole | End::Enough, _) if good => http::end(&mut to),
             (true, ..) => Ok(()),
             // One that wants to lead elsewhere is not followed.
             (false, End::Whole | End::Enough, Some(status @ 400..600)) => {
-                http::refuse(&mut to, status, &reason(&refusal, &rules.key))
+                http::refuse(&mut to, status, &reason(&refusal, key))
             }
             (false, End::NotSent, _) => http::refuse(&mut to, 502, "the service was not reached"),
             (false, End::Stopped, _) => http::refuse(&mut to, 403, "stopped by the user"),

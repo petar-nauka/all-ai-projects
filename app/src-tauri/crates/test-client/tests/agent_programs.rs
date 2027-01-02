@@ -139,12 +139,16 @@ fn a_look_before_a_session_tells_a_problem_from_a_warning() {
     );
     assert_eq!(seen.version.unwrap(), "9.8.7");
     assert_eq!(seen.problem, None);
-    assert!(seen.warning.unwrap().contains("много по-нова"));
+    // A newer one is no warning. What was tried is named beside it.
+    assert_eq!(
+        (seen.warning, seen.tried.unwrap()),
+        (None, "2.1.358".into())
+    );
 
     p.codex("console.log('codex-cli 0.180.0')");
     let seen = look(Client::Codex, &p.path(), &p.store, parent(), &versions);
     assert_eq!(seen.version.unwrap(), "0.180.0");
-    assert_eq!((seen.problem, seen.warning), (None, None));
+    assert_eq!((seen.problem, seen.warning, seen.tried), (None, None, None));
 
     // It is there, so a session can be made, although it does not say its version.
     p.codex("process.exit(3)");

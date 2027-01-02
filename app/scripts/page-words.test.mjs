@@ -29,7 +29,9 @@ const files = {
     "./newer.svelte": "export const newer = {};",
     "./day.svelte": "export const day = {}, names = {}, dayTakers = [];",
     "./ideas.svelte": "export const ideas = {}, takers = []; export const openIdeasFile = () => {}, toTask = () => {};",
-    ...Object.fromEntries(["AllLimits", "NewerVersion", "NewerField", "LookChoice", "OlderProgram", "FirstSteps", "messages/MessagesPage", "messages/SeveralLine", "ending/EndingPage", "ending/EndingLine", "messages/HourLine", "messages/MessageLine", "ToTasks", "OtherModelCard", "OtherModelHeld", "RowEnd"].map((name) => [`./${name}.svelte`, nothing])),
+    "./board/boards.svelte": "export const boards = { waits: () => 2 };",
+    "./board/BoardPlace.svelte": nothing,
+    ...Object.fromEntries(["AllLimits", "costs/CostsPage", "versions/VersionsPage", "copies/CopiesPage", "copies/WorksIn", "NewerVersion", "NewerField", "LookFields", "KeepTexts", "OlderProgram", "FirstSteps", "messages/MessagesPage", "messages/SeveralLine", "ending/EndingPage", "ending/EndingLine", "start-day/StartPage", "start-day/StartLine", "messages/HourLine", "messages/MessageLine", "ToTasks", "OtherModelHeld", "PlaceCard", "RowEnd"].map((name) => [`./${name}.svelte`, nothing])),
     "./EarlyText.svelte": `export default (to, { starts }) => { if (starts) to.push("<i data-what=early></i>"); };`,
     "../../../panels/tasks/src/tasks.svelte": none("begin", "placeOf", "showAnswer", "showProposal", "showTask"),
     "../../../panels/tasks/src/bridge": "export const unapproved = async () => ({});",
@@ -54,7 +56,7 @@ const raw = (name, type) => said(name, "null", `.raw<${type} | null>`);
 const starts = {
   "AccountCheck.svelte": [],
   "Accounts.svelte": [
-    said("kept", "[]", ".raw<Account[]>"), said("doing", "null", '<{ what: Doing; id: string } | { what: "add" } | null>'), said("client", '"claude-code"', "<Kind>"), said("service", '""'),
+    said("kept", "[]", ".raw<Account[]>"), said("doing", "null", '<{ what: Doing; id: string } | { what: "add" } | null>'), said("client", '"claude-code"', "<Client>"), said("service", '""'),
     raw("keys", "KeyName[]"), said("everywhere", "true"),
   ],
   "Closing.svelte": [raw("first", "{ cut: number; works: number; unsaved: number }"), raw("lacking", "Doc[]"), raw("proposals", "Project[]"), said("saving", "false")],
@@ -66,8 +68,12 @@ const starts = {
     said("width", "0"), said("all", "0"), raw("menu", "{ tab: Tab; x: number; y: number }"), raw("closedAt", "{ x: number; y: number }"),
     raw("asking", '{ what: "close" | "fresh" | "remove"; tab: string; session: number | null; warning: string; x: number; y: number }'), said("renaming", "null", "<string | null>"), said("problem", '""'),
   ],
+  "ModelChoice.svelte": [
+    said("lists", "new Map()", ".raw<ReadonlyMap<string, List>>"), said("asks", "new Set()", ".raw<ReadonlySet<string>>"), said("troubles", "new Map()", ".raw<ReadonlyMap<string, Fresh>>"),
+    said("open", "new Set()", ".raw<ReadonlySet<string>>"), said("words", '""'), said("names", '""'), said("problem", '""'), raw("last", "Chosen"),
+  ],
   "SessionView.svelte": [
-    raw("plan", "Plan"), said("warning", '""'), raw("model", "OtherModel"),
+    raw("plan", "Plan"), said("warning", '""'), raw("model", "OtherModel"), said("refused", '""'),
   ],
 };
 globalThis.ResizeObserver ??= class {};
@@ -80,21 +86,23 @@ const seen = (code, more = {}) => ({ say: "stop", code, at: 1e12, now: face(), c
 const account = (id, more = {}) => ({ id, name: id, label: `Claude · ${id}`, client: "claude-code", provider: "anthropic", settingsFolder: id, signIn: "login", other: null, payment: "subscription", offSince: null, ...more });
 const paid = account("paid", { other: { service: "s", model: "m", key: 1 } });
 const inOpen = account("open", { client: "opencode", provider: "ollama", signIn: "key", payment: "prepaid", other: { service: "opencode-ollama", model: "m", key: 1 } });
+const inHere = account("of-here", { client: "opencode", provider: "ollama", signIn: "key", other: { service: "opencode-ollama-here", model: "local", key: 0 } });
 const windows = account("windows", { fromWindows: true });
-const service = { id: "s", name: "Service", client: "claude-code", keysPage: "https://keys.invalid", moneyPage: "https://money.invalid", models: [{ name: "m", input: 1, output: 2 }] };
+const service = { id: "s", name: "Service", place: "ollama-cloud", client: "claude-code", keysPage: "https://keys.invalid", moneyPage: "https://money.invalid", models: [{ name: "m", input: 1, output: 2 }] };
 const openService = { ...service, id: "opencode-ollama", client: "opencode" };
+const hereService = { ...openService, id: "opencode-ollama-here", place: "ollama-here", moneyPage: null, models: [] };
 const session = (id, more = {}) => ({ id, name: `s-${id}`, program: "Claude Code", profile: "work", way: "terminal", conversation: "none", closed: false, lead: false, ...more });
 const project = (more = {}) => ({ id: 1, name: "Shop", folder: "C:\\Trial", group: "", profile: "work", allowed: ["work"], sessions: [session(1)], ...more });
 const tab = (s) => ({ place: `session-${s.id}`, name: s.name, session: s });
 const plain = { place: "plain-1", name: "t-1", plain: { place: "plain-1", project: 1, number: 1, name: "t-1", rests: false } };
 const profiles = [account("work"), account("codex", { client: "codex" }), paid];
 const room = (more = {}) => ({
-  projects: [], tabs: [], groups: [""], problem: "", page: "projects", ready: true, edge: { folded: [] }, narrow: false, open: [], row: [], placeAll: 1,
+  projects: [], tabs: [], groups: [""], problem: "", page: "projects", ready: true, back: { words: "←", go() {} }, edge: { folded: [] }, narrow: false, open: [], row: [], placeAll: 1,
   listed: profiles, profiles, services: [service], profilesFolder: "C:\\Accounts", asksFor: null, account: null, missing: new Set(), live: new Set(), visits: new Map(), otherCodex: new Map(), terminals: new Map(), talks: new Map(), presses: new Map(),
   seen: new Map(), checking: new Set(), waiting: new Map(), asksKey: new Map(), parting: new Set(), startedAccounts: new Set(), files: new Map(),
   running: [], talking: [], busy: [], parcels: [], unsaved: [], profileLabel: (id) => `Claude · ${id}`, liveIn: () => 2, inGroup: () => [], tabsOf: (of) => [...of.sessions.filter((s) => !s.closed).map(tab), plain], tabOf: () => "session-1",
   halvesOf: () => ({ left: "session-1", right: "plain-1" }), seesTwo: () => false, allowsAll: () => true, inHalves: () => false, lastProgram: () => "terminal", lastAccount: () => "codex", round: () => 1, takeKeyboard: () => false, isOwnLogin: () => false, serviceOf: () => undefined, behind: () => [], cuts: () => false, shut: false, helpersOf: null, isFromWindows: (id) => id === "windows", paidTo: (s) => (s.profile === "windows" ? "windows" : null),
-  accountsFor: () => [account("work"), account("codex")], otherModelsFor: () => [paid], ...more,
+  accountsFor: () => [account("work"), account("codex")], places: [], wantsOther: new Set(), placeOfAccount: () => null, ...more,
 });
 const one = (name, file, props, given = {}, more = {}) => [name, `lib/${file}.svelte`, props, { ...given, room: room(more) }];
 const talk = (more = {}) => ({ server: { stage: "alive" }, turn: "1", waiting: 0, ...more });
@@ -136,7 +144,7 @@ const closings = () => {
 };
 
 const accountsPage = (name, given = {}, more = {}) =>
-  one(`accounts ${name}`, "Accounts", { back() {} }, { kept: [{ profile: "work", confirmed: face(both), confirmedAt: 1e12, lastCheck: 1e12 }], keys: [{ number: 1, name: "K" }], service: "s", ...given }, { profiles: [...profiles, account("old", { offSince: 1e12 })], ...more });
+  one(`accounts ${name}`, "Accounts", { back: { words: "←", go() {} } }, { kept: [{ profile: "work", confirmed: face(both), confirmedAt: 1e12, lastCheck: 1e12 }], keys: [{ number: 1, name: "K" }], service: "s", ...given }, { profiles: [...profiles, account("old", { offSince: 1e12 })], ...more });
 const asker = { project: project(), session: session(1) };
 const allAccounts = () => [
   accountsPage("all"),
@@ -145,12 +153,9 @@ const allAccounts = () => [
   accountsPage("none", {}, { listed: [] }),
   accountsPage("new", { doing: { what: "add" } }),
   accountsPage("new, for one", { doing: { what: "add" }, everywhere: false }, { asksFor: asker }),
-  accountsPage("new, a model", { doing: { what: "add" }, client: "other-model" }),
-  accountsPage("new, a model for one", { doing: { what: "add" }, client: "other-model", keys: [] }, { asksFor: asker }),
-  accountsPage("new, OpenCode", { doing: { what: "add" }, client: "opencode", service: "opencode-ollama" }, { services: [service, openService] }),
-  accountsPage("new, a model, no keys", { doing: { what: "add" }, client: "other-model", keys: null }),
   ...["forget", "take-off", "rename"].map((what) => accountsPage(what, { doing: { what, id: "work" } })),
-  accountsPage("another model", { doing: { what: "other-model", id: "paid" } }),
+  accountsPage("on this computer", {}, { listed: [inHere], profiles: [inHere], serviceOf: () => hereService }), accountsPage("paid", {}, { listed: [paid], serviceOf: () => service }),
+  accountsPage("another model", { doing: { what: "other-model", id: "paid" } }), accountsPage("another model, no keys", { doing: { what: "other-model", id: "paid" }, keys: [] }),
 ];
 
 const row = (name, given = {}, more = {}, of = {}) => one(`row ${name}`, "ProjectRow", { project: project(of) }, given, more);
@@ -158,6 +163,7 @@ const rows = () => [
   row("still"),
   row("nothing allowed", {}, { missing: new Set([1]) }, { allowed: [] }),
   row("changing", { doing: "changing", allowed: ["work", "paid"] }),
+  row("changing, with places", { doing: "changing", allowed: ["work", "of-openrouter"] }, { places: [cloud, mine, router] }),
   row("changing, off the list", { doing: "changing", allowed: ["work"] }, { listed: [] }),
   row("removing", { doing: "removing" }),
 ];
@@ -188,7 +194,7 @@ const plan = { program: "claude", arguments: ["--resume", "a b"], folder: "C:\\T
 const itself = { ...plan, arguments: ["--permission-mode", "auto"] };
 const view = (name, s = {}, given = {}, more = {}) => {
   const mine = session(1, s);
-  return one(`session ${name}`, "SessionView", { project: project({ sessions: [mine], allowed: ["work", "codex", "paid"] }), session: mine, fold() {} }, { plan, ...given }, more);
+  return one(`session ${name}`, "SessionView", { project: project({ sessions: [mine], allowed: ["work", "codex", "paid", "open"] }), session: mine, fold() {} }, { plan, ...given }, more);
 };
 const [talks, known] = [{ way: "conversation" }, { conversation: "known" }];
 const pays = { serviceOf: () => service };
@@ -219,6 +225,29 @@ const views = () => [
   view("in a terminal", known, {}, { terminals: new Map([[1, { stage: "alive", left: 0 }]]) }),
 ];
 
+const of = (id, more = {}) => ({ id, name: id, connected: true, accounts: [`of-${id}`], address: null, takesKey: true, tellsMoney: false, listNeedsKey: false, keysPage: null, hosts: [`${id}.invalid`], textPage: null, keyId: 7, listAt: 1, ...more });
+const model = (name, more = {}) => ({ name, title: null, context: 200_000, contextHere: null, tools: "yes", price: { kind: "known", input: 150, output: 500, inputMost: 150, outputMost: 500 }, otherCharges: false, storesNothing: false, fits: "yes", ...more });
+const list = (...models) => ({ at: 1, models, leftOut: 0, notOffered: 0, away: 0, pricesReadOn: null });
+const [cloud, mine, router] = [of("ollama-cloud", { name: "Ollama" }), of("ollama-here", { name: "Ollama", takesKey: false, accounts: [], keyId: null }), of("openrouter", { name: "OpenRouter" })];
+const LISTS = new Map([
+  ["ollama-cloud", list(...["a1", "a2", "a3", "a4", "a5", "a6"].map((name) => model(name)), model("tiny", { fits: "noTools", tools: "no" }))],
+  ["ollama-here", list(model("local", { price: { kind: "free" } }), model("small", { price: { kind: "free" }, fits: "shortContext", context: 8192 }))],
+  ["openrouter", list(model("z/a1", { price: { kind: "unknown" } }), model("z/free", { price: { kind: "free" } }))],
+]);
+/** `chosen`: the place and the model that the session has. */
+const trouble = (listTrouble, moneyTrouble = null) => ({ list: null, listTrouble, money: null, moneyTrouble });
+const choice = (name, { places = [cloud, mine, router], allowed = ["of-ollama-cloud", "of-openrouter", "of-ollama-here"], chosen, ...given } = {}) =>
+  one(`choice ${name}`, "ModelChoice", { project: project({ allowed }), session: session(1), model: chosen ? { service: "x", model: chosen[1], key: 1 } : null, client: "opencode", disabled: false }, { lists: LISTS, ...given }, { places, placeOfAccount: () => places.find((each) => each.id === chosen?.[0]) ?? null });
+const off = (place) => ({ ...place, connected: false, accounts: [], keyId: null });
+const choices = () => [
+  choice("nothing", { places: [off(cloud), off(mine), off(router)], lists: new Map() }), choice("only here", { places: [off(cloud), mine, off(router)] }),
+  choice("not in this project", { allowed: ["work"], lists: new Map() }), choice("all", { last: { place: "openrouter", model: "z/a1" } }), choice("all of one", { open: new Set(["ollama-cloud"]) }),
+  choice("reads", { lists: new Map(), asks: new Set(["ollama-cloud"]) }), choice("silent", { troubles: new Map([["ollama-cloud", trouble("late")], ["ollama-here", trouble("notRunning")], ["openrouter", trouble(null, "wrongKey")]]) }), choice("nothing read", { lists: new Map() }),
+  choice("none found", { words: "qwen9" }), choice("found", { words: "a1" }), choice("by name", { names: "ollama-cloud", problem: " " }),
+  choice("chosen", { chosen: ["ollama-cloud", "a2"] }), choice("chosen, here", { chosen: ["ollama-here", "local"] }), choice("chosen, free", { chosen: ["openrouter", "z/free"] }),
+  choice("chosen, no price", { chosen: ["openrouter", "z/a1"] }), choice("chosen, cannot", { chosen: ["ollama-cloud", "tiny"] }), choice("from a file", { chosen: ["ollama-cloud", "?a2"] }),
+];
+
 const desk = (more = {}) => ({
   profiles, testFolders: ["t"], dataFolder: "D", profilesFolder: "C:\\Accounts", testClient: true, claudeNotHeard: null, version: "0", made: null, noticesName: "N", noticesWhy: null, older: null, ...more,
 });
@@ -228,9 +257,9 @@ const others = () => [
     const [a, b] = [project({ group: "G" }), project({ id: 2 })];
     return one(`tabs of projects ${edgeSeen}`, "Tabs", {}, {}, { edgeSeen, projects: [a, b], open: [a, b], tabs: [1, 2], row: [{ group: "G", projects: [a], shown: [a], folded: edgeSeen }, { group: "", projects: [b], shown: [b], folded: false }] });
   }),
-  one("diagnostics, not yet", "Diagnostics", { back() {} }),
-  one("diagnostics", "Diagnostics", { back() {} }, { desk: desk(), chosen: "work", work: { trouble: null, counts: [] }, working: true }),
-  one("diagnostics, trouble", "Diagnostics", { back() {} }, { desk: desk({ claudeNotHeard: "x", made: 1e12 }), chosen: "paid", work: { trouble: null, counts: [["running", 2]] }, summary: { good: true, text: "x" } }),
+  one("diagnostics, not yet", "Diagnostics", { back: { words: "←", go() {} } }),
+  one("diagnostics", "Diagnostics", { back: { words: "←", go() {} } }, { desk: desk(), chosen: "work", work: { trouble: null, counts: [] }, working: true }),
+  one("diagnostics, trouble", "Diagnostics", { back: { words: "←", go() {} } }, { desk: desk({ claudeNotHeard: "x", made: 1e12 }), chosen: "paid", work: { trouble: null, counts: [["running", 2]] }, summary: { good: true, text: "x" } }),
   one("overview", "Overview", { newIdea() {} }, {}, { projects: [project()], inGroup: () => [project()], allowsAll: () => true }),
 ];
 
@@ -239,7 +268,7 @@ test("every text is there in both languages, with the same things put in it", ()
   assert.deepEqual([...faultsOf(L), ...faultsOf(P, ["closing.name"]), ...faultsOf(Q, ["page.name"])], []);
 });
 
-for (const [name, all] of Object.entries({ "the check of the account": checks, "the question before a closing": closings, "the accounts": allAccounts, "a project in the list": rows, "the tabs of the sessions": allTabs, "the page of a session": views, "the other pages": others }))
+for (const [name, all] of Object.entries({ "the check of the account": checks, "the question before a closing": closings, "the accounts": allAccounts, "a project in the list": rows, "the tabs of the sessions": allTabs, "the page of a session": views, "the list of other models": choices, "the other pages": others }))
   test(`not one Bulgarian letter is left in English: ${name}`, () => bothLanguages(pages, all()));
 
 /** Every text of the words, as it is and with marks in the place of what is given. */
@@ -262,6 +291,59 @@ test("these pages show the texts, and not only others beside them", async () => 
   })).join("\n").replaceAll("&amp;", "&");
   const missing = await inLanguage("en", () => [["L", L], ["P", P], ["Q", Q]].flatMap(([of, words]) => textsOf(words, `${of}.`)).filter(([, text]) => !drawn.includes(text.trim())).map(([name]) => name));
   assert.deepEqual(missing.filter((name) => !LATER.includes(name) && !/^(P\.page\.checks|Q\.room)\./.test(name)), []);
+});
+
+test("the list of other models: what can be chosen, what it costs and to whom it goes", async () => {
+  const at = Object.fromEntries(await Promise.all(choices().map(async (each) => [each[0].slice(7), await inLanguage("bg", () => pages.draw(each))])));
+  const names = (html) => [...html.matchAll(/data-model="([^"]*)" data-place="([^"]*)" data-price="([^"]*)" data-can="([^"]*)"/g)].map(([, ...four]) => four.join(" "));
+  assert.deepEqual(names(at.found), ["a1 ollama-cloud known yes", "z/a1 openrouter unknown yes"]);
+  // The last one is above all, and not again among the few of its own group.
+  assert.deepEqual([names(at.all)[0], names(at.all).filter((one) => one.startsWith("z/a1")).length], ["z/a1 openrouter unknown yes", 1]);
+  assert.ok(names(at["all of one"]).includes("tiny ollama-cloud known no-tools"));
+  assert.match(at["all of one"], /data-model="tiny"[^>]*aria-disabled="true"/);
+  assert.ok(names(at.all).includes("local ollama-here free yes") && names(at.all).includes("z/free openrouter free-by-word yes"));
+  // With nothing connected no list is drawn, and no field for a search in it.
+  assert.doesNotMatch(at.nothing, /data-what="models"|data-field="find"/);
+  assert.deepEqual(names(at["not in this project"]), []);
+  const pays = (name) => /data-what="pays-how"[^>]*>(?:<!--.*?-->)*([^<]*)</.exec(at[name])?.[1];
+  assert.equal(pays("chosen"), "Плаща се от сметката ти в Ollama.");
+  assert.equal(pays("chosen, here"), "Безплатно. Моделът работи на този компютър.");
+  assert.match(pays("chosen, no price"), /^Плаща се от сметката ти в OpenRouter\. Цената на този модел не е известна/);
+  assert.match(pays("chosen, free"), /OpenRouter/);
+  assert.equal(pays("from a file"), undefined, "what only a file named is not chosen");
+  // Why a list did not come is said, with what helps: another try, or the page where the key is pasted.
+  const troubles = (html) => [...html.matchAll(/data-what="trouble"[^]*?data-do="([^"]*)"/g)].map(([, does]) => does);
+  assert.deepEqual(troubles(at.silent), ["again", "again", "to-models"]);
+  assert.match(at.silent, /OpenRouter не прие ключа/);
+  assert.match(at["from a file"], /Избери модел, преди да я пуснеш/);
+});
+
+test("without OpenCode on the computer a model of Ollama can still be turned to Claude Code", async () => {
+  const model = inOpen.other;
+  const html = (more) => inLanguage("bg", () => pages.draw(view("x", { ...talks, profile: "open", program: "OpenCode" }, { plan: null, refused: "OpenCode не е намерен на този компютър.", model }, { ...opens, ...more })));
+  const turns = /data-do="other-program"[^>]*>(?:<!--.*?-->)*Работи чрез/;
+  const [there, elsewhere, gone] = await Promise.all([html({ placeOfAccount: () => cloud }), html({ placeOfAccount: () => router }), html({ placeOfAccount: () => cloud, missing: new Set([1]) })]);
+  assert.match(there, /не е намерен/);
+  assert.match(there, turns);
+  // Only Ollama in the cloud answers Claude Code; and a folder that is gone is gone for both.
+  assert.doesNotMatch(elsewhere, turns);
+  assert.doesNotMatch(gone, turns);
+});
+
+test("an account on this computer is free, wants no key, and is not changed for a paid one", async () => {
+  const [here, other] = await inLanguage("bg", () => Promise.all(["on this computer", "paid"].map((name) => pages.draw(allAccounts().find(([each]) => each.endsWith(name))))));
+  assert.match(here, /безплатно, на този компютър/);
+  assert.match(here, /не е нужен/);
+  assert.doesNotMatch(here, /сметка|data-do="other-model"|цената не е известна/);
+  assert.match(other, /от сметката ти в Service/);
+  assert.match(other, /data-do="other-model"/);
+});
+
+test("in „Настройки“ each connected place is one tick", async () => {
+  const html = await inLanguage("bg", () => pages.draw(rows().find(([name]) => name === "row changing, with places")));
+  const ticks = [...html.matchAll(/<input[^>]*name="place"[^>]*>/g)].map(([one]) => [/value="([^"]*)"/.exec(one)[1], / checked/.test(one)]);
+  // This computer has no account yet: there is nothing of it to take away.
+  assert.deepEqual(ticks, [["ollama-cloud", false], ["openrouter", true]]);
 });
 
 test("what he types is heard from the press itself, also while the keys of the servers are asked about", async () => {

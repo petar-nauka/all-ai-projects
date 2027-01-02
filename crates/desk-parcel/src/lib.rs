@@ -9,14 +9,18 @@ mod cipher;
 mod common;
 mod compare;
 mod config;
-mod disk;
+/// Also for `desk-versions`.
+#[doc(hidden)]
+pub mod disk;
 pub mod form;
 mod git;
 mod going;
 mod kept;
 mod lock;
 mod look;
-mod names;
+/// Also for `desk-versions`.
+#[doc(hidden)]
+pub mod names;
 mod out;
 mod place;
 mod prepare;

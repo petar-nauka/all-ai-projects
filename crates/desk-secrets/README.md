@@ -18,6 +18,7 @@ The tests use made-up values in folders of their own, and passwords that cost li
 let store = Store::at(&data_folder);
 let number = store.add("Ключ за магазина", &Hidden::new(typed), vec![project], false)?;
 store.add("Общ ключ", &Hidden::new(typed), For::All, false)?; // for every project, those that come later too
+store.add_told("n8n", ("https://n8n.example.com", "header X-N8N-API-KEY"), &value, For::All, false)?; // address and note: no secret, told to sessions, not bound by the lock
 for entry in store.list()? { /* name, for which projects, hours; no value */ }
 let copier = Copier::new(WindowsClipboard, STAYS); // one for the whole program
 copier.copy(number, store.value(number)?)?;

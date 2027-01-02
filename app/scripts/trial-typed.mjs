@@ -81,7 +81,7 @@ await trial(async () => {
   await type("[data-inside]", "the search in the files");
   await enter();
   await sleep(400);
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   await press("[data-do=request]");
   await type("[data-field=request]", "the request to the lead session");
   await press("[data-do=request-cancel]");
@@ -121,7 +121,7 @@ await trial(async () => {
   await press("[data-do=save]");
   await appears("[data-do=accept]");
   await type(".panel .write textarea", "the line to Codex, not sent");
-  await w.click(".wide [data-do=table]");
+  await w.beside("table");
   await press(".tables [data-do=new]");
   await type("[data-field=question]", "the question of a table that is not laid");
   await w.picture("typed");

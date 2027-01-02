@@ -5,7 +5,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { faultsOf } from "../../../words/faults.mjs";
 import { L, notOpened } from "../src/lockWords.ts";
-import { allowedWords, aloud, andWords, endedWords, endWords, hour, leftWords, LINE, mixedIn, mixedWords, namesWords, othersWords, permissionWords, plainPieces, shortCommand, sinceWords, untilWords, usedWords, W, when } from "../src/words.ts";
+import { FORMS } from "../../tasks/src/words.ts";
+import { allowedWords, aloud, andWords, endedWords, endWords, hour, leftWords, mixedIn, mixedWords, namesWords, othersWords, permissionWords, plainPieces, shortCommand, sinceWords, untilWords, usedWords, W, when } from "../src/words.ts";
 
 const read = (file) => readFileSync(join(import.meta.dirname, "..", file), "utf8");
 const library = (file) => read(`../../crates/desk-secret-use/src/${file}`);
@@ -17,15 +18,9 @@ test("the three answers are those of the library", () => {
   assert.deepEqual([W.once, W.untilTheEnd, W.no], [said("ONCE"), said("UNTIL_THE_END"), said("NO")]);
 });
 
-test("the line for a session says what desk-secret does", () => {
-  const client = library("client.rs") + library("bin/desk_secret.rs");
-  for (const word of ["list", "run", "--as"]) {
-    assert.match(LINE, new RegExp(`\\b${word}\\b|${word} `));
-    assert.ok(client.includes(`"${word}"`), word);
-  }
+test("the small program says how long an answer may take", () => {
   const minutes = /PATIENCE: Duration = Duration::from_secs\((\d+) \* 60\)/.exec(library("uses.rs"))[1];
-  assert.ok(LINE.includes(`up to ${minutes} minutes`));
-  assert.ok(!LINE.includes("\n"));
+  assert.ok(library("client.rs").includes(`allow up to ${minutes} minutes`));
 });
 
 test("the words for the password are there in both languages, for all that the Rust side says", () => {
@@ -120,8 +115,11 @@ test("no word is left that nothing shows", () => {
   assert.deepEqual(Object.keys(W).filter((name) => !new RegExp(`\\bW\\.${name}\\b`).test(shown)), []);
 });
 
-test("beside the line stands what he would have to guess: which file, why, and when a session reads it", () => {
-  assert.match(W.howText, /CLAUDE\.md за Claude Code.*AGENTS\.md за Codex/);
-  assert.match(W.howText, /Без него сесията не знае, че може да поиска тайна\./);
-  assert.match(W.howText, /Чете го, когато започва/);
+test("a lead session is shown the same form of tasks as in the window", () => {
+  assert.ok(library("client.rs").includes(FORMS.en));
+});
+test("beside the text stands who gets it, that no file is needed, and what an older conversation does", () => {
+  assert.match(W.howText, /всяка нова сесия с Claude Code, Codex или OpenCode/);
+  assert.match(W.howText, /Нищо не се пише в папката на проекта\./);
+  assert.match(W.howLater, /desk-secret list/);
 });

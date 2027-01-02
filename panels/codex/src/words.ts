@@ -101,6 +101,17 @@ export const W = inBoth(
     otherVersion: (found: string, checked: string) =>
       `Намерен е Codex ${found}. Този прозорец е проверен само с ${checked}. Докато не бъде проверен и с тази версия, работи с Codex в терминал.`,
     versionUnknown: "с неизвестна версия",
+    newerDiffers: (found: string) =>
+      `Codex ${found} е по-нов и ${NAME} не разпознава всичките му съобщения, затова разговор тук не започва. В терминал работи. Виж дали има нова версия на ${NAME}.`,
+    untried: {
+      title: "Разговор с неизпробвана версия на Codex?",
+      said: (found: string) =>
+        `Codex ${found} още не е изпробван тук. ${NAME} разбира съобщенията му и следи дали пита теб. Ако той прави нещо, без да каже, няма как да го види.`,
+      yes: "Разговор с тази версия",
+      terminal: "В терминал",
+      until: "Помни се, докато Codex не се обнови.",
+      line: (version: string) => `Codex ${version}, неизпробвана версия`,
+    },
     noLogin: "Никой не е влязъл с този акаунт. Влез през сесия на Codex в терминал и после натисни „Пусни отново“.",
     otherReviewer:
       "Codex не се съгласи ти да решаваш за всяко разрешение: друг щеше да ги дава вместо теб. Затова разговорът не е започнат. Възможна причина е правило на организацията.",
@@ -526,6 +537,17 @@ export const W = inBoth(
     otherVersion: (found, checked) =>
       `Codex ${found} was found. This window has been checked only with ${checked}. Until it is checked with this version too, work with Codex in a terminal.`,
     versionUnknown: "of an unknown version",
+    newerDiffers: (found) =>
+      `Codex ${found} is newer, and the app does not recognise all of its messages, so no conversation begins here. It works in a terminal. See whether there is a new version of the app.`,
+    untried: {
+      title: "A conversation with an untried version of Codex?",
+      said: (found) =>
+        `Codex ${found} has not been tried here yet. The app understands its messages and watches whether it asks you. If Codex does something without saying so, the app cannot see it.`,
+      yes: "Converse with this version",
+      terminal: "In a terminal",
+      until: "This is remembered until Codex is updated.",
+      line: (version) => `Codex ${version}, an untried version`,
+    },
     noLogin: "Nobody is logged in with this account. Log in through a Codex session in a terminal, then press “Start again”.",
     otherReviewer:
       "Codex did not agree to let you decide on every permission: someone else would have given them in your place. So the conversation was not begun. A rule of the organisation may be the reason.",

@@ -552,6 +552,8 @@ fn told(now: &Arrangement, accounts: &BTreeMap<String, String>) -> Vec<Session> 
         let open = project.sessions.sessions.iter().filter(|s| !s.closed);
         // OpenCode takes no tasks yet.
         let open = open.filter(|s| s.program != Client::OpenCode.facts().name);
+        // The files that a task names and checks are those of the project, and not of a copy.
+        let open = open.filter(|s| s.copy.is_none());
         open.map(|s| Session {
             number: s.id,
             project: project.id,
@@ -590,6 +592,9 @@ pub fn session_stopped(desk: Held<'_>, id: i64) {
 /// Asked before a text of the tasks goes to a session.
 #[tauri::command(async)]
 pub fn session_rests(desk: Held<'_>, id: i64) -> Result<(), String> {
+    if let Some(why) = crate::parcels::why_not(&desk, &format!("session-{id}")) {
+        return Err(why.into());
+    }
     desk.tasks.rests(id)
 }
 
@@ -658,6 +663,7 @@ mod tests {
             tasks.renew(&known, &BTreeMap::new());
             picture.begin(&self.root, Some(&known), BTreeMap::new(), &tasks.all());
             Desk {
+                own_opencode: Default::default(),
                 projects: Ok(Mutex::new(projects)),
                 launcher: Launcher {
                     store: Store {
@@ -675,13 +681,16 @@ mod tests {
                 secret_uses: Default::default(),
                 went: Default::default(),
                 other_models: Default::default(),
+                model_places: Default::default(),
                 versions: Default::default(),
                 picture,
                 tasks,
                 tables: crate::tables::Tables::open(&self.root),
                 ideas: desk_ideas::Ideas::new(&self.root),
+                boards: crate::board::Boards::new(&self.root),
                 harness: desk_harness::Offers::new(&self.root),
                 days: crate::day::Days::new(&self.root),
+                project_versions: crate::versions::Work::new(&self.root, &self.root),
                 loads: crate::load::Loads::default(),
             }
         }
@@ -950,6 +959,7 @@ mod tests {
             turn: None,
             conversation: None,
             last: None,
+            who: desk_claude_talk::Who::Person,
             handed: false,
             background: 0,
         }

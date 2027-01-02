@@ -111,7 +111,7 @@ await trial(async () => {
   let had = got().length;
   const then = await set(one, 6.5 * MINUTE);
   check("on the disk before the hour, once", kept().map(({ session, text, at }) => [session, text, at]), [[one, TEXT, then.at]]);
-  check("the line over it says when and what it needs", [(await words(LINE)).includes(`В ${then.hour} ще се изпрати: ${TEXT}`), await has(`${LINE} small`)], [true, true]);
+  check("the line over it says when and what it needs", [new RegExp(`^(В|На \\d+ \\p{L}+ в) ${then.hour} ще се изпрати: ${TEXT}`, "u").test(await words(LINE)), await has(`${LINE} small`)], [true, true]);
   await w.picture("1-waits");
   // The longest that a clock of the page was late: after five minutes the browser may slow it to once in a minute.
   await w.js(`(()=>{window.late=0;let was=performance.now();setInterval(()=>{const now=performance.now();window.late=Math.max(window.late,now-was);was=now},1000);return true})()`);

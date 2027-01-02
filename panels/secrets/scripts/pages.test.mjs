@@ -14,26 +14,26 @@ const starts = {
     said("page", ".raw<Page>"), said("trouble", ".raw<Trouble>"), said("form", ".raw<{ secret?: Secret }>"), said("leaving", ".raw<Secret>"), said("aside", "", "false"),
     said("copied", ".raw<Copied | null>", "null"), said("news", "", '""'),
   ],
-  "Form.svelte": [said("all", "", "secret?.all ?? false"), said("value", "", '""')],
+  "Form.svelte": [said("all", "", "secret?.all ?? true"), said("value", "", '""')],
 };
 let pages;
 before(async () => (pages = await openPages(join(import.meta.dirname, ".."), { files, starts })));
 after(() => pages?.close());
 
-const secret = (more = {}) => ({ number: 7, name: "K", all: false, projects: [], ask: false, changed: 1e12, valueSince: 0, accounts: [], ...more });
+const secret = (more = {}) => ({ number: 7, name: "K", address: "", note: "", all: false, projects: [], ask: false, changed: 1e12, valueSince: 0, accounts: [], ...more });
 const books = { number: 3, folder: "D:\\Old\\books" };
-const page = (secrets = [], more = {}) => ({ secrets, projects: [{ number: 1, name: "Shop", folder: "C:\\Trial" }], longestName: 80, lock: { state: "off" }, withWindows: true, hello: false, shortestPassword: 8, ...more });
+const page = (secrets = [], more = {}) => ({ secrets, projects: [{ number: 1, name: "Shop", folder: "C:\\Trial" }], longestName: 80, longestNote: 200, lock: { state: "off" }, withWindows: true, hello: false, shortestPassword: 8, ...more });
 const one = (name, given) => [name, "Page.svelte", { back: { words: "x", go() {} }, uses() {}, servers() {} }, given];
 const all = () => [
   one("loading", {}),
   one("empty", { page: page() }),
-  one("some", { page: page([secret({ ask: true }), secret({ number: 8, all: true }), secret({ number: 9, projects: [books] })]), copied: { number: 7, left: 1000, late: false } }),
+  one("some", { page: page([secret({ ask: true, address: "https://n8n.example.com", note: "x" }), secret({ number: 8, all: true }), secret({ number: 9, projects: [books] })]), copied: { number: 7, left: 1000, late: false } }),
   one("copied, of nobody", { page: page(), copied: { number: 7, left: 1000, late: false } }),
   one("copied, late", { page: page([secret()]), copied: { number: 7, left: 0, late: true } }),
   one("locked", { page: page([secret()], { lock: { state: "locked", stays: 1 }, withWindows: false }) }),
   one("a trouble", { trouble: { kind: "damaged", more: "" } }),
   one("a new one", { page: page(), form: {} }),
-  one("a new one, no projects", { page: page([], { projects: [] }), form: {} }),
+  one("a new one, no projects", { page: page([], { projects: [] }), form: {}, all: false }),
   one("a new one, for all", { page: page(), form: {}, all: true, value: " x" }),
   one("a change", { page: page([secret()]), form: { secret: secret({ projects: [books], accounts: ["A"] }) } }),
   one("a removal", { page: page([secret()]), leaving: secret({ accounts: ["A"] }) }),
@@ -53,6 +53,11 @@ test("the page shows the texts, and not only others beside them", async () => {
     return Object.keys(W).filter((name) => typeof W[name] === "string" && !drawn.includes(W[name]) && !LATER.includes(name));
   });
   assert.deepEqual(missing, ["didNotWork"]);
+});
+
+test("a new secret is for all projects until he says otherwise, and one that is there stays as it was", async () => {
+  const whom = async (given) => !(await pages.draw(one("x", { page: page(), ...given }))).includes("data-project=");
+  assert.deepEqual([await whom({ form: {} }), await whom({ form: { secret: secret() } })], [true, false]);
 });
 
 test("what is put together is in English too", () =>

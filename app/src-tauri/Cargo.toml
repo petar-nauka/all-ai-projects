@@ -2,7 +2,7 @@
 members = ["crates/desk-core", "crates/test-client"]
 
 [workspace.package]
-version = "0.6.1"
+version = "0.6.5"
 edition = "2024"
 # 1.101 is the version this was built with; trim-paths below needs a recent one.
 rust-version = "1.101"
@@ -27,12 +27,24 @@ desk-claude-talk = { path = "../../panels/claude/bridge" }
 desk-codex = { path = "../../crates/desk-codex" }
 desk-conversation = { path = "../../panels/codex/bridge" }
 desk-core = { path = "crates/desk-core" }
+# The hours, the tokens and the money of each project.
+# The file tablo.json of a project. Its small program desk-board.exe stands in `tools`.
+desk-board = { path = "../../crates/desk-board" }
+desk-costs = { path = "../../crates/desk-costs" }
+desk-copies = { path = "../../crates/desk-copies" }
+desk-keys-in-files = { path = "../../crates/desk-keys-in-files" }
+desk-versions = { path = "../../crates/desk-versions" }
+desk-files = { path = "../../crates/desk-files" }
 desk-files-bridge = { path = "../../panels/files/bridge" }
 desk-day = { path = "../../crates/desk-day" }
 desk-harness = { path = "../../crates/desk-harness" }
+# Only for the file with what was asked of other models.
+desk-helper = { path = "../../crates/desk-helper" }
 desk-ideas = { path = "../../crates/desk-ideas" }
 # How much memory and processor each session takes.
 desk-load = { path = "../../crates/desk-load" }
+# Which models a place has, and whether a key is good.
+desk-models = { path = "../../crates/desk-models" }
 # Asks GitHub for the latest version, when the user lets it.
 desk-newer = { path = "../../crates/desk-newer" }
 desk-opencode-talk = { path = "../../panels/opencode/bridge" }

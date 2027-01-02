@@ -86,6 +86,10 @@ export type Request = {
   state: Waits;
 };
 
+/** The words of a panel for a request of a kind that only its program has: over the card, and for the line
+ * that stays. `whole`: what is asked for is all in the title, and is not shown a second time. */
+export type Wanted = { title: string; line: [string, string]; whole?: boolean };
+
 /** What an MCP server is asked to do, or asks itself. All but its name are words of the server. */
 export type OfServer = {
   name: string;
@@ -188,7 +192,8 @@ export type Update<T extends Top = Top, Own extends Kind = never> = {
   typed: Line | null;
 };
 
-export type Decision = "accept" | "decline" | "cancel";
+/** `acceptSession`: and the same until the end of the session. Only where the panel offers it. */
+export type Decision = "accept" | "acceptSession" | "decline" | "cancel";
 
 /** Files that are dragged over the window from another program, and where, in points of the screen.
  * Their paths stay in the bridge. */

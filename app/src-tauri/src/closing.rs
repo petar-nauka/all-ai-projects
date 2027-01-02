@@ -84,6 +84,7 @@ fn last_words(window: &WebviewWindow) {
     let desk = window.state::<Arc<Desk>>();
     desk.picture.close();
     desk.days.close();
+    desk.days.work().count();
     desk.tasks.close();
     desk.secret_uses.close();
 }

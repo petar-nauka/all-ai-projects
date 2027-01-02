@@ -2,16 +2,18 @@
 
 Which files of a project differ from its last commit, by kind, and for a chosen one the old text and the new one, side by side or, in a narrow place, as one text. It stands on [desk-changes](../../crates/desk-changes/README.md), which asks Git, and depends on nothing in `project-desk/app/`.
 
+**Notes on lines** are written beside them and given to a session together. The window keeps them (`app/src-tauri/src/change_notes.rs`, `change-notes.json` in its data folder); nothing of them goes into the project or into Git. A note keeps the words of its lines: when they are not where they were, it stands over the text and says so, and is never put on another line by itself (`whereNow` in `src/notes.ts`). Without the property `notes` the panel has none. **Known limit:** where the same lines stand twice with the same lines around them, a note can be shown at the other one: nothing that it keeps tells them apart.
+
 **It changes nothing:** no button takes a file for a commit, commits, returns or deletes. **It asks nothing by itself:** Git is asked when the panel is put on the page, on "Обнови" or F5, and on one call of the program. There is no timer, and no folder is watched. Tried on made-up repositories only.
 
 | Path | Holds |
 |---|---|
 | `bridge/` | The Rust library `desk-changes-bridge`, a Tauri plugin. It knows the folders of the projects and lets a page read only the files of its last list |
-| `src/` | The panel, in Svelte. `shown.ts` works out what is shown for a file, without a page; every word is in `words.ts` |
+| `src/` | The panel, in Svelte. `shown.ts` works out what is shown for a file, without a page; every word is in `words.ts`. `notes.ts` has the rules of the notes and the text for a session, `notes.svelte.ts` what is kept, `lines.ts` the choosing of lines and the drawing beside them |
 | `trial/` | A small window only for trying it, with made-up repositories. No part of the product |
 | `scripts/` | `shown.test.mjs` tries `shown.ts`; `forms.test.mjs` looks for a button without its form; `trial.mjs` works in the built trial window, `window.mjs` holds its keys and mouse, `signs.mjs` the buttons that are a sign alone |
 
-The drawing of a text is `compared` of [the files panel](../files/README.md) (`src/look.ts`), taken by path, with the numbers of its comparison. Nothing there is changed.
+The drawing of a text is `compared` of [the files panel](../files/README.md) (`src/look.ts`), taken by path, with the numbers of its comparison. The window before a sending is `SendExcerpt.svelte` of the same panel. The rules of the notes are tested by `app/scripts/change-notes.test.mjs`.
 
 ## Build, test, try
 
@@ -77,6 +79,9 @@ It fills its parent, which must have a height. Below 720 points of width the lis
 |---|---|
 | `project` | The number given to `set_projects`. Another number clears the panel and asks for that project |
 | `open(path)` | "Отвори" was pressed. The path is from the folder of the project, with `/`. Not offered for a deleted file, for `.env` and the like, for a repository inside, and for what leads outside |
+| `notes` | A `ChangeNotes`, one for all projects. Without it no lines are chosen |
+| `recipients`, `send(to, text, waits)` | As for the editor of the files panel: who can get the text, the first one offered, and the way to them. Nothing is sent from here: he presses Enter there |
+| `putNotesAside()` | Gives the file of the notes another name when it does not open |
 | `changes?.again()` | Something in the project changed: a session ended its turn, a file was saved. Many calls during one question become one more question. Call it only while the panel is seen; a panel that is not on the page asks when it comes back |
 
 Take the panel off the page when it is not seen: that also gives up a question that runs.
@@ -87,6 +92,7 @@ Take the panel off the page when it is not seen: that also gives up a question t
 |---|---|
 | ↑ ↓ Home End | Move in the list. Nothing is read |
 | Enter, or a press | Shows the file. The keys stay in the list, Tab goes to the text |
+| Enter in the text, or the button over it | Begins a note on the chosen lines. Ctrl+Enter saves it, Esc leaves it. Shift and the arrows choose some lines |
 | Esc | Closes the comparison and goes back to the list. With none open it is left to the window |
 | F5, or the key that „Клавиши“ gives it | "Обнови" |
 

@@ -124,6 +124,7 @@ await trial(async () => {
   await press(".secrets [data-do=add]");
   await put(FORM, "name", "Ключ за магазина");
   await put(FORM, "value", SHOP);
+  await w.click("dialog [data-whom=chosen]");
   await w.click(`dialog [data-project="1"]`);
   await press(`${FORM} [data-do=act]`);
   await goes("dialog");

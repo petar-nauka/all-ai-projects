@@ -56,7 +56,7 @@ impl ChangesDesk {
         known.ok_or_else(|| {
             refused(text(
                 "Този проект не е отворен в програмата.",
-                "This project is not open in the program.",
+                "This project is not open in the app.",
             ))
         })
     }

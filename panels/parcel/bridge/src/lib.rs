@@ -81,7 +81,7 @@ async fn apart<R: Runtime, T: Send + 'static>(
     done.unwrap_or_else(|_| {
         Err(text(
             "Нещо в програмата се счупи. Пусни я наново.",
-            "Something in the program broke. Start it again.",
+            "Something in the app broke. Start it again.",
         )
         .to_string()
         .into())

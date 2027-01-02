@@ -46,17 +46,17 @@ try {
   check("Ctrl+C is refused", (await text("[data-refused]"))?.slice(0, 14), "Ctrl+C не може");
   await press(ALT, F4);
   check("Alt+F4 while the page waits", (await text("[data-refused]"))?.slice(0, 14), "Alt+F4 не може");
-  await press(CTRL, SHIFT, letter("G"));
-  check("the new key", await text(row("[data-key]")), "Ctrl+Shift+G");
+  await press(CTRL, SHIFT, letter("U"));
+  check("the new key", await text(row("[data-key]")), "Ctrl+Shift+U");
   await press(CTRL, SHIFT, letter("J"));
-  await press(CTRL, SHIFT, letter("G"));
-  check("Ctrl+Shift+G", await text("#heard"), "Нова сесия (Ctrl+Shift+G)");
+  await press(CTRL, SHIFT, letter("U"));
+  check("Ctrl+Shift+U", await text("#heard"), "Нова сесия (Ctrl+Shift+U)");
   await press(CTRL, SHIFT, letter("J"));
   await press(CTRL, SHIFT, letter("N"));
   check("Ctrl+Shift+N says nothing", await text("#heard"), "Първото решение, което чака (Ctrl+Shift+J)");
   await w.click(row("[data-do=change]"));
   await press(ESC);
-  check("Esc leaves it", await text(row("[data-key]")), "Ctrl+Shift+G");
+  check("Esc leaves it", await text(row("[data-key]")), "Ctrl+Shift+U");
 } catch (why) {
   if (why instanceof Taken) console.log(`NOT TRIED: ${why.message}`);
   else console.log(`FAIL ${why.stack}`);

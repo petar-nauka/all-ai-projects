@@ -7,7 +7,7 @@
 #[path = "../../../bridge/tests/common/service.rs"]
 mod service;
 
-use desk_opencode_talk::{Keep, Let, Model, Patience, Price, Setup, To, What};
+use desk_opencode_talk::{Goal, Keep, Let, Model, Patience, Price, Service, Setup, To, What};
 use std::fs::OpenOptions;
 use std::io::Write;
 use std::path::PathBuf;
@@ -75,20 +75,25 @@ fn main() {
                     project: project.clone(),
                     data: data.clone(),
                     variables,
-                    to: To::Here(port),
+                    to: Service::new(
+                        "Ollama",
+                        Goal::Known(To::Here(port), "/v1/chat/completions".into()),
+                    ),
+                    here: false,
+                    servers: Default::default(),
                     model: Model {
                         id: "glm-5.3-flash".into(),
-                        price: Price { input: 150, output: 500 },
+                        price: Some(Price { input: 150, output: 500 }),
                         context: 200_000,
                         output: 32_000,
                     },
-                    service: "Ollama".into(),
                     priced: "31.12".into(),
                     key: Arc::new(move || {
                         let key = has_key.then(|| "sk-made-up-KEY-444".into())?;
-                        Some(Let { key, until_over: Box::new(()) })
+                        Some(Let { key: Some(key), until_over: Box::new(()) })
                     }),
-                    begun: None,
+                    before: None,
+                    search: None,
                     may_send: Arc::new(|| Ok(())),
                     answer: Patience {
                         step: Duration::from_secs(60),

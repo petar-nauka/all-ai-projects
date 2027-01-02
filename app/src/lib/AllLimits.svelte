@@ -4,12 +4,15 @@
   import Sign from "../../../theme/signs/Sign.svelte";
   import { type Cell, letLimitsLineOf, lineOf, type OfAccount, readLimitsOf } from "./all-limits";
   import { A } from "./all-limits-words";
+  import AccountParts from "./AccountParts.svelte";
   import { allLimits } from "./everyLimit.svelte";
   import { accountName, clients, openAddress, type Profile } from "./desk";
   import { nameOf } from "./limits";
   import { W } from "./limits-words";
   import { T as OfWindows } from "./windowsLoginWords";
+  import { paidAndLeft } from "./paidWords";
   import { room } from "./room.svelte";
+  import { N } from "./menuWords";
 
   let { back }: { back: { words: string; go: () => void } } = $props();
 
@@ -82,7 +85,8 @@
 <div class="page all-limits" data-what="all-limits">
   <header>
     <button data-control="quiet" data-do="back" onclick={back.go}>{back.words}</button>
-    <h1>{A.title}</h1>
+    <h1>{N.accounts}</h1>
+    <AccountParts />
     <p class="soft">{A.about}</p>
   </header>
   {#if allLimits.failed}<p class="bad" role="alert" data-what="all-limits-failed">{A.failed}</p>{/if}
@@ -111,8 +115,8 @@
               <tr data-limits-of={p.id} class={{ old: row.old }}>
                 <th scope="row">{accountName(p.label)}</th>
                 {#if service}
-                  <td colspan="4" data-what="credit">{W.credit(service.name)}</td>
-                  <td class="does"><button data-control="quiet" data-do="money" title={service.moneyPage} onclick={() => openAddress(service.moneyPage)}>{W.spending}</button></td>
+                  <td colspan="4" data-what="credit">{paidAndLeft(service, room.places)}</td>
+                  <td class="does">{#if service.moneyPage}{const page = $derived(service.moneyPage)}<button data-control="quiet" data-do="money" title={page} onclick={() => openAddress(page)}>{W.spending}</button>{/if}</td>
                 {:else if p.fromWindows}
                   <!-- What was told before the tick is of the login in the folder, which is not used now. -->
                   <td colspan="5" data-what="by-windows">{OfWindows.noLimits}</td>

@@ -22,5 +22,7 @@ pub use hidden::Hidden;
 pub use opened::Guarded;
 pub use password::{Cost, SHORTEST_PASSWORD};
 pub use sealed::{seal, unseal};
-pub use store::{Change, Entry, For, LONGEST_NAME, LONGEST_VALUE, Project, State, Store};
+pub use store::{
+    Change, Entry, For, LONGEST_NAME, LONGEST_NOTE, LONGEST_VALUE, Project, State, Store,
+};
 pub use windows_clipboard::WindowsClipboard;

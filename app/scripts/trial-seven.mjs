@@ -207,11 +207,11 @@ await trial(async () => {
     ["the quick choice", async () => (await w.key("KeyK", "k", 75, 2), await appears("dialog [role=option]")), escape],
     ["the menu of a tab", () => w.menu(null, `session-${over}`), escape],
     ["the question before a session goes for good", async () => (await w.menu("ask", `session-${over}`), await appears(".ask [data-do=remove]")), escape],
-    ["the tasks", async () => (await w.click("[data-do=tasks]"), await appears(".tasks")), async () => (await w.click("[data-do=tasks]"), await w.until(`!document.querySelector(".tasks")`))],
+    ["the tasks", async () => (await w.beside("tasks"), await appears(".tasks")), async () => (await w.beside("tasks"), await w.until(`!document.querySelector(".tasks")`))],
     ["a part of a file that is marked", async () => (await w.click(".cm-content"), await w.key("KeyA", "a", 65, 2), await appears("[data-do=send]:enabled")), async () => (await w.key("Home", "Home", 36), await w.until(`document.querySelector("[data-do=send]")?.disabled!==false`))],
     ["a session before its start", async () => (await project("Бележки"), await appears("article [data-do=start]").catch(stopped)), () => project("Магазин")],
     ["Общ преглед", async () => (await w.click("#tab-overview"), await appears("section.overview")), async () => {}],
-    ["the accounts", async () => (await w.click("#accounts"), await appears("[data-what=accounts]")), () => project("Магазин")],
+    ["the accounts", async () => (await w.page("#accounts"), await appears("[data-what=accounts]")), () => project("Магазин")],
   ];
   for (const [look, name] of [["modern", "Modern"], ["2026", "2026"]])
     for (const theme of THEMES) {

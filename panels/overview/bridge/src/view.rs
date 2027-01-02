@@ -3,6 +3,7 @@
 
 use desk_overview::{Class, Colour, Group, Look, Time};
 use serde::Serialize;
+use serde_json::Value;
 
 /// Where a row and a notice lead.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -89,6 +90,8 @@ pub struct Row {
     pub account_name: Option<String>,
     pub task_name: Option<String>,
     pub question: Option<String>,
+    /// What can be answered here, as the window gave it: see `Desk::set_answer`.
+    pub answer: Option<Value>,
     pub words: String,
     /// One word of it, for a narrow place.
     pub short: &'static str,

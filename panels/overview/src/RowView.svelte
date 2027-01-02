@@ -4,7 +4,8 @@
   import { colourOf, signOf, sinceWhen } from "./picture.svelte";
   import { W } from "./words";
 
-  let { row, reached }: { row: Row; reached: boolean } = $props();
+  /** `whole`: what it asks stands whole below the row. */
+  let { row, reached, whole = false }: { row: Row; reached: boolean; whole?: boolean } = $props();
   const colour = $derived(row.kept ? undefined : colourOf(row.group === "review" ? "over" : row.group));
 </script>
 
@@ -22,7 +23,7 @@
   <span class="account soft">{@render name(row.accountName, W.noAccount)}</span>
   <span class="state" style:color={colour}>{row.words}</span>
   <time class="soft" datetime={row.since === null ? undefined : new Date(row.since).toISOString()}>{sinceWhen(row.since)}</time>
-  {#if row.question}<span class="question" title={row.question}>{row.question}</span>{/if}
+  {#if row.question && !whole}<span class="question" title={row.question}>{row.question}</span>{/if}
 </button>
 
 <style>

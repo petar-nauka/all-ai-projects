@@ -3,12 +3,24 @@
   has ended its turn, or a file was saved. The place is on the page only while it is seen. -->
 <script lang="ts">
   import { ChangesPanel } from "../../../panels/changes/src";
+  import type { Recipient, Session as Taker } from "../../../panels/files/src";
   import { whenChanged } from "./changed.svelte";
+  import { changeNotes, putNotesAside } from "./changeNotes";
   import type { Project } from "./desk";
   import { room } from "./room.svelte";
   import { W } from "./words";
 
-  let { project }: { project: Project } = $props();
+  interface Given {
+    project: Project;
+    /** The sessions that run now, the one in front first. */
+    recipients: Taker[];
+    send: (to: Recipient, text: string, from: unknown, waits: () => boolean) => Promise<void>;
+  }
+  let { project, recipients, send }: Given = $props();
+
+  /** Before the others the one that leads, if it runs. Which of them changed a file is not known here. */
+  const leads = (id: string) => project.sessions.some((s) => s.lead && `${s.id}` === id);
+  const takers = $derived([...recipients].sort((a, b) => Number(leads(b.id)) - Number(leads(a.id))));
 
   /** The panel begins anew at each word about which project it is. The project is told again at
    * every new session and every start, its number only when it is another. */
@@ -33,7 +45,7 @@
   }
 </script>
 
-<div {@attach toList}><ChangesPanel bind:this={panel} project={id} {open} /></div>
+<div {@attach toList}><ChangesPanel bind:this={panel} project={id} {open} notes={changeNotes} recipients={takers} send={(to, text, waits) => send(to, text, null, waits)} {putNotesAside} versions={() => room.toVersions(project.id)} /></div>
 
 <style>
   div {

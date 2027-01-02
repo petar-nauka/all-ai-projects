@@ -1,9 +1,28 @@
-//! While a file comes into a project, nothing of that project starts; and while something of it
-//! runs, no file comes in. Here is which project it is, and what runs.
+//! While a file comes into a project, or its files go back to a version, nothing of that project starts; and
+//! while something of it runs, no file comes in. Here is which project it is, and what runs.
 
 use desk_words::text;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+/// Why nothing starts in a project now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Why {
+    Comes,
+    GoesBack,
+}
+
+impl Why {
+    pub fn words(self) -> &'static str {
+        match self {
+            Self::Comes => comes(),
+            Self::GoesBack => text(
+                "Файловете на проекта се връщат към запазена версия. Опитай пак след малко.",
+                "The files of the project are going back to a kept version. Try again in a moment.",
+            ),
+        }
+    }
+}
 
 /// For the page, where a start is asked for.
 pub fn comes() -> &'static str {
@@ -17,7 +36,7 @@ pub fn comes() -> &'static str {
 struct Now {
     last: u64,
     /// The projects that something comes into, each under a number of its own.
-    comes: BTreeMap<u64, i64>,
+    comes: BTreeMap<u64, (i64, Why)>,
     /// The places whose program runs, as the panels call them.
     runs: BTreeMap<u64, String>,
 }
@@ -35,11 +54,20 @@ pub struct Held {
 
 impl Quiet {
     pub fn comes_into(&self, project: i64) -> Held {
-        self.hold(|now, number| _ = now.comes.insert(number, project))
+        self.hold(|now, number| _ = now.comes.insert(number, (project, Why::Comes)))
     }
 
-    pub fn is_coming_into(&self, project: i64) -> bool {
-        self.now().comes.values().any(|p| *p == project)
+    /// Its files go back to a version.
+    pub fn goes_back(&self, project: i64) -> Held {
+        self.hold(|now, number| _ = now.comes.insert(number, (project, Why::GoesBack)))
+    }
+
+    pub fn why_not(&self, project: i64) -> Option<Why> {
+        let now = self.now();
+        now.comes
+            .values()
+            .find(|(p, _)| *p == project)
+            .map(|(_, why)| *why)
     }
 
     pub fn runs(&self, place: &str) -> Held {
@@ -83,13 +111,26 @@ mod tests {
     #[test]
     fn a_project_is_held_until_the_last_that_holds_it_is_dropped() {
         let quiet = Quiet::default();
-        assert!(!quiet.is_coming_into(1));
+        assert!(quiet.why_not(1).is_none());
         let (first, second) = (quiet.comes_into(1), quiet.comes_into(1));
-        assert!(quiet.is_coming_into(1) && !quiet.is_coming_into(2));
+        assert!(quiet.why_not(1).is_some() && quiet.why_not(2).is_none());
         drop(first);
-        assert!(quiet.is_coming_into(1), "the late end of the one before");
+        assert!(quiet.why_not(1).is_some(), "the late end of the one before");
         drop(second);
-        assert!(!quiet.is_coming_into(1));
+        assert!(quiet.why_not(1).is_none());
+    }
+
+    #[test]
+    fn a_return_holds_its_project_too_and_says_so() {
+        let quiet = Quiet::default();
+        let held = quiet.goes_back(1);
+        assert_eq!(
+            (quiet.why_not(1), quiet.why_not(2)),
+            (Some(Why::GoesBack), None)
+        );
+        assert_ne!(Why::GoesBack.words(), Why::Comes.words());
+        drop(held);
+        assert_eq!(quiet.why_not(1), None);
     }
 
     #[test]
@@ -99,7 +140,7 @@ mod tests {
             let _held = quiet.comes_into(1);
             panic!("the work broke");
         }));
-        assert!(broken.is_err() && !quiet.is_coming_into(1));
+        assert!(broken.is_err() && quiet.why_not(1).is_none());
     }
 
     #[test]

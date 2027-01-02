@@ -5,13 +5,14 @@ use crate::inside::Inside;
 use desk_claude::{Mode, Of, Permission, Usage};
 use desk_talk::above::Goes;
 use desk_talk::{
-    Ask, Change, Earlier, How, LastTurn, Queued, Request, Rests, Server, Turn, Waits, Wrote,
-    is_hidden_sign,
+    Ask, Beside, Change, Earlier, Field, How, LastTurn, Queued, Request, Rests, Server, Turn,
+    Waits, Wrote, holds_more, is_hidden_sign,
 };
 use desk_words::{say, text};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 pub type Entry = desk_talk::Entry<Own>;
 pub type Update = desk_talk::Update<Top, Own>;
@@ -474,6 +475,50 @@ pub(crate) fn request(number: u32, asked: &Permission) -> Entry {
         raw: asked.line["request"].clone(),
         state: Waits::Waiting,
     })
+}
+
+/// What the row of „Общ преглед“ has to know of a request beside the common card. A field that a later
+/// version brings is not known here, and then the card is opened.
+pub(crate) fn beside(request: &Request, project: &Path) -> Beside {
+    // MEASURED, 2.1.358, a command that was asked about: these came. The title, the reason, its code and the
+    // helper are from `types.py` of the SDK and from the texts in the program.
+    // A path that it names in the project is known and not said on the row: it widens nothing.
+    const KNOWN: [(&str, Field); 14] = [
+        ("subtype", Field::Text),
+        ("tool_name", Field::Text),
+        ("display_name", Field::Text),
+        ("tool_use_id", Field::Text),
+        ("title", Field::Text),
+        ("description", Field::Text),
+        ("decision_reason", Field::Text),
+        ("decision_reason_type", Field::Text),
+        ("decision_reason_code", Field::Text),
+        ("decision_reason_rule_source", Field::Text),
+        ("agent_id", Field::Text),
+        ("blocked_path", Field::Text),
+        ("input", Field::Any),
+        ("permission_suggestions", Field::Any),
+    ];
+    // How long it may take is not said either.
+    const INPUT: [(&str, Field); 3] =
+        [("command", Field::Text), ("description", Field::Text), ("timeout", Field::Number)];
+    let raw = &request.raw;
+    // MEASURED: a folder that a command makes in the project is named here too.
+    let outside = raw["blocked_path"].as_str().is_some_and(|path| !is_inside(path, project));
+    Beside {
+        warns: outside || raw["input"]["run_in_background"] == true,
+        more: holds_more(raw, &KNOWN) || holds_more(&raw["input"], &INPUT),
+        ..Beside::default()
+    }
+}
+
+/// Without a look at the disk. One with `..` in it is not followed, and so it is not inside.
+fn is_inside(path: &str, project: &Path) -> bool {
+    let parts = |path: &Path| -> Vec<String> {
+        path.components().map(|c| c.as_os_str().to_string_lossy().to_lowercase()).collect()
+    };
+    let (path, project) = (parts(Path::new(path)), parts(project));
+    path.starts_with(&project) && !path.iter().any(|part| part == "..")
 }
 
 /// What stands beside the header of a question that takes several answers: the common card has a

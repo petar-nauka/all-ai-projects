@@ -238,11 +238,14 @@ mod tests {
         let sessions = [add(ids[0], Way::Conversation), add(ids[1], Way::Terminal)];
         let picture = Picture::for_tests(&root);
         let desk = Desk {
+            own_opencode: Default::default(),
             tasks: crate::tasks::Work::open(&root, picture.shown()),
             tables: crate::tables::Tables::open(&root),
             ideas: desk_ideas::Ideas::new(&root),
+            boards: crate::board::Boards::new(&root),
             harness: desk_harness::Offers::new(&root),
             days: crate::day::Days::new(&root),
+            project_versions: crate::versions::Work::new(&root, &root),
             picture,
             projects: Ok(Mutex::new(projects)),
             launcher: Launcher {
@@ -260,6 +263,7 @@ mod tests {
             secret_uses: Default::default(),
             went: Default::default(),
             other_models: Default::default(),
+            model_places: Default::default(),
             versions: Default::default(),
         };
         Place {

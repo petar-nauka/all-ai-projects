@@ -22,7 +22,7 @@
   import type { Signs } from "./Sign.svelte";
   import { type Talk, type Waiting, waits } from "./talk.svelte";
   import { type Folds, type Work, worksOf } from "./turns";
-  import { isCommon, type Kind, type Paid, starts, type Top } from "./view";
+  import { isCommon, type Kind, type Paid, type Request, starts, type Top, type Wanted } from "./view";
   import { W } from "./words";
   import WorkLine from "./WorkLine.svelte";
   import Write, { type Parts } from "./Write.svelte";
@@ -53,6 +53,10 @@
     endsToo?: () => Promise<string>;
     /** An entry of a kind that only this program has. */
     own?: Snippet<[entry: Own, link: (address: string) => void]>;
+    /** The words for a request of a kind that only this program has. */
+    wants?: (request: Request) => Wanted | undefined;
+    /** What „until the end of the session“ means for this request. Without words it is not offered. */
+    untilEnd?: (request: Request) => string | undefined;
     /** The class of an entry that comes whole and is read from its beginning. */
     whole?: string;
     /** After the last entry. */
@@ -73,7 +77,7 @@
   } & Parts;
   let {
     talk, who, speaks, program, waits: rests = false, reads = false, paid, keep = true, sign, head, headed = !!head, cover, covered = false,
-    asked = $bindable(false), endsToo, own, whole, last, over, notices, beside, onkeydown,
+    asked = $bindable(false), endsToo, own, wants, untilEnd, whole, last, over, notices, beside, onkeydown,
     folds, quotes = false, ...parts
   }: Given = $props();
   $effect(() => talk.show(program, untrack(() => ({ waits: rests, keep }))));
@@ -288,7 +292,7 @@
       {#if work}<WorkLine {work} open={talk.opened.has(at)} turn={(e) => turnOver(work, e)} />{/if}
       {#if !waits(entry) && !hidden.has(at)}
         {#if isCommon(entry)}
-          <EntryView {entry} {who} {speaks} over={(entry.kind === "answer" && entry.finished) || !top?.turn || at < newest} link={asks} {sign} />
+          <EntryView {entry} {who} {speaks} over={(entry.kind === "answer" && entry.finished) || !top?.turn || at < newest} link={asks} {sign} {wants} />
         {:else}
           {@render own?.(entry, asks)}
         {/if}
@@ -310,7 +314,7 @@
       <!-- A change of files is read; everything else is a question, and has a ground of its own in some looks. -->
       <div class={["card", { asks: one.kind !== "request" || one.what !== "files" }]} {@attach show}>
         {#if one.kind === "request"}
-          <RequestCard request={one} {who} decide={(d) => then(() => talk.decide(one.number, d))} {more} />
+          <RequestCard request={one} {who} wanted={wants?.(one)} session={untilEnd?.(one)} decide={(d) => then(() => talk.decide(one.number, d))} {more} />
         {:else if one.kind === "question"}
           <QuestionCard question={one} {who} kept={talk.draft.answers} reply={(a) => then(() => talk.reply(one.number, a))} {more} />
         {:else}

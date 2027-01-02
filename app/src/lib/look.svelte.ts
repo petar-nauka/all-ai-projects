@@ -3,7 +3,8 @@
 // are in `project-desk/theme`; the choice is kept by the Rust side, which gives it to the page
 // before anything is drawn: see src-tauri/src/look.rs.
 import { invoke } from "@tauri-apps/api/core";
-import { terminalLook } from "desk-terminal-panel";
+import { terminalLetters, terminalLook } from "desk-terminal-panel";
+import { filesLetters } from "../../../panels/files/src";
 import of2026 from "../../../theme/colours-2026.css?inline";
 import modern from "../../../theme/colours-modern.css?inline";
 import colourIslandsColours from "../../../theme/looks/colours-colour-islands.css?inline";
@@ -57,6 +58,9 @@ export interface Appearance {
   /** The variants of theme/controls.css. */
   forms: "lined" | "plain" | "compact";
   language: Language;
+  /** How much larger the letters are than the look gives, in halves of a point; less than 0: smaller. */
+  lettersInTerminal: number;
+  lettersInFiles: number;
 }
 
 declare global {
@@ -65,7 +69,7 @@ declare global {
   }
 }
 
-export const look: Appearance = $state(window.deskAppearance ?? { colours: "modern", theme: "system", terminals: "follow", forms: "plain", language: "bg" });
+export const look: Appearance = $state(window.deskAppearance ?? { colours: "modern", theme: "system", terminals: "follow", forms: "plain", language: "bg", lettersInTerminal: 0, lettersInFiles: 0 });
 
 /** What the window counts with: the room between two places, in points. */
 export const sizes = $state({ between: 7 });
@@ -111,6 +115,8 @@ export function beginLook() {
   document.head.append(sheet);
   document.body.append(dark);
   show();
+  terminalLetters(look.lettersInTerminal / 2);
+  filesLetters(look.lettersInFiles / 2);
   tellTerminals();
   // Windows changed between light and dark, or the choice did.
   onThemeChange(tellTerminals);
@@ -129,4 +135,35 @@ export async function chooseLook(what: Partial<Appearance>): Promise<string> {
   } catch (e) {
     return String(e);
   }
+}
+
+/** From 10 to 32 points, when the look gives 14. */
+const [LEAST, MOST] = [-8, 36];
+let keeping = false;
+let changed = false;
+
+/** One press of a key: half a point up or down, or with 0 the size of the look. In force at once. */
+export function changeLetters(where: "lettersInTerminal" | "lettersInFiles", by: 1 | -1 | 0) {
+  const now = by && Math.max(LEAST, Math.min(MOST, look[where] + by));
+  if (now === look[where]) return;
+  look[where] = now;
+  if (where === "lettersInFiles") filesLetters(now / 2);
+  else {
+    terminalLetters(now / 2);
+    tellTerminals();
+  }
+  changed = true;
+  void keepLetters();
+}
+
+/** One at a time and the last one last, also while the key is held down. */
+async function keepLetters() {
+  if (keeping) return;
+  keeping = true;
+  while (changed) {
+    changed = false;
+    // What is not kept is in force until the end of the program.
+    await invoke("set_appearance", { appearance: $state.snapshot(look) }).catch(() => {});
+  }
+  keeping = false;
 }

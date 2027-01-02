@@ -381,7 +381,7 @@ await trial(async () => {
   console.log("Removing a project");
   await add(w, "не е записано");
   await w.click("#tab-overview");
-  await w.click(`li[data-project="1"] [data-do=ask]`);
+  await w.ofProject(1, "remove");
   await w.click(`li[data-project="1"] [data-do=remove]`);
   check("it asks for its text", [await w.js(text("#closing")), await w.js(ways)], ["Да се махне ли „Проект 1“?", ["Остани", "Запиши и махни", "Махни без запис"]]);
   await answer(w, "close-all");

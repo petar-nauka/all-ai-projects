@@ -15,5 +15,5 @@ mod win;
 
 pub use answer::Held;
 pub use count::{Count, Price};
-pub use desk_web::{Patience, Server};
-pub use relay::{Relay, Rules};
+pub use desk_web::{Address, Patience, Server};
+pub use relay::{Goal, Relay, Rules, Service};

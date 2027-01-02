@@ -1,8 +1,8 @@
 //! What the page may know and do. Nothing here knows of Tauri.
 
 use desk_secrets::{
-    Change, Clipboard, Copier, Entry, For, Hidden, LONGEST_NAME, Project, SHORTEST_PASSWORD, STAYS,
-    SecretError, State, Store,
+    Change, Clipboard, Copier, Entry, For, Hidden, LONGEST_NAME, LONGEST_NOTE, Project,
+    SHORTEST_PASSWORD, STAYS, SecretError, State, Store,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -27,6 +27,9 @@ impl From<SecretError> for Trouble {
         let kind = match &e {
             SecretError::NoName => "noName",
             SecretError::LongName => "longName",
+            SecretError::BadNote => "badNote",
+            SecretError::LongNote => "longNote",
+            SecretError::ValueInNote => "valueInNote",
             SecretError::NameTaken => "nameTaken",
             SecretError::NoValue => "noValue",
             SecretError::LongValue => "longValue",
@@ -86,6 +89,9 @@ pub struct Tick {
 pub struct Row {
     pub number: i64,
     pub name: String,
+    /// What the sessions are told of it. No secrets.
+    pub address: String,
+    pub note: String,
     /// For every project, those that come later too. Then there are no ticks.
     pub all: bool,
     pub projects: Vec<Tick>,
@@ -103,6 +109,7 @@ pub struct Page {
     pub secrets: Vec<Row>,
     pub projects: Vec<Known>,
     pub longest_name: usize,
+    pub longest_note: usize,
     pub lock: Lock,
     /// False: it stays open when Windows is locked or the computer sleeps, and he is told so.
     pub with_windows: bool,
@@ -140,6 +147,8 @@ pub struct Passwords {
 #[derive(Deserialize)]
 pub struct Draft {
     pub name: String,
+    pub address: String,
+    pub note: String,
     pub value: Option<String>,
     /// Said by itself: no list of ticks can mean it.
     pub all: bool,
@@ -228,6 +237,7 @@ impl SecretsDesk {
             secrets,
             projects: (self.projects)(),
             longest_name: LONGEST_NAME,
+            longest_note: LONGEST_NOTE,
             lock: self.lock()?,
             with_windows: self.hearing.is_none_or(|hears| hears()),
             hello: self.store.has_hello()?,
@@ -302,11 +312,14 @@ impl SecretsDesk {
         match number {
             None => {
                 let value = value.ok_or(SecretError::NoValue)?;
-                Ok(self.store.add(&draft.name, &value, projects, draft.ask)?)
+                let Draft { name, address, note, ask, .. } = draft;
+                Ok(self.store.add_told(&name, (&address, &note), &value, projects, ask)?)
             }
             Some(number) => {
                 let (name, ask) = (Some(draft.name), Some(draft.ask));
-                let change = Change { name, value, projects: Some(projects), ask };
+                let (address, note) = (Some(draft.address), Some(draft.note));
+                let projects = Some(projects);
+                let change = Change { name, address, note, value, projects, ask };
                 self.store.change(number, change)?;
                 self.tell();
                 Ok(number)
@@ -386,6 +399,8 @@ fn row(e: Entry) -> Row {
     Row {
         number: e.number,
         name: e.name,
+        address: e.address,
+        note: e.note,
         all,
         projects: projects.into_iter().map(tick).collect(),
         ask: e.ask,

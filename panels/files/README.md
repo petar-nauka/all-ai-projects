@@ -164,7 +164,7 @@ The intended way, for the task that takes the panel in: `send` puts the text int
 - **What the window gives:** the list, with the `kind` of each. `"conversation"` is a conversation with Codex that the window draws; `"terminal"` is Claude Code or Codex in a terminal. `program` is exactly `"Claude Code"` or `"Codex"`. A plain terminal is no recipient: in it the path would stand on a line of commands.
 - **What the window gets:** `give(to, file, waits)`, once for a press; `waits` is as for an excerpt. `file.path` is in the folder of the project, with `/`; `file.picture` is true for `.png`, `.jpg`, `.jpeg`, `.gif` and `.webp`. SVG, BMP, ICO and AVIF go as files.
 - **The two calls of the [Codex panel](../codex/README.md)** put a file into the line as `@` does, and a picture above it. They check the path once more, on the Rust side, and their refusal is an `Error` with words for the reader.
-- **Never offered:** `.env` and `.env.…`, but `.env.example` is; what lies in `.git`; a name with a hidden sign. The tree does not know what Git ignores, and the card does not say it.
+- **Never offered:** `.env` and its kin, by [the one list](../../crates/desk-keys-in-files/README.md), but `.env.example` is; what lies in `.git`; a name with a hidden sign. The tree does not know what Git ignores, and the card does not say it.
 - The one who got the last file or excerpt is offered first (`files.recipient`). The file on the disk is what the session reads: when it is open here with text that is not saved, the card says so.
 - One file at a time: the tree can mark only one.
 
@@ -208,7 +208,7 @@ const lost = await files.docs.keepNow(); // the tabs that are neither saved nor 
 A draft is written 1 second after the last change of a text, at least every 10 seconds while the typing does not stop, and at once when the window loses the focus or the editor leaves the page. It goes when the text is saved, when it is the same as the file again, and when the tab is closed without saving. One draft for a tab; it is no history and no safety copy.
 
 - Limits, for one project: 5 MB for a text, 100 drafts, 50 MB together (`DRAFT_LIMITS`). Over them the tab says so, and an earlier draft of it stays.
-- A file named `.env` or `.env.…` gets no draft, and its tab says so: the text would lie a second time on the disk. `.env.example` gets one.
+- `.env` and its kin, by [the one list](../../crates/desk-keys-in-files/README.md), get no draft, and the tab says so: the text would lie a second time on the disk. `.env.example` gets one.
 - The file changed meanwhile: the tab shows the text of the draft and the usual offer to compare. The file is gone: the text is there, with "Създай файла отново".
 - A damaged draft is told once and renamed to `….damaged`; the others open.
 - When the drafts of the last time, or one of them, cannot be read, that is said, and a new text does not go over an earlier draft that nobody saw: its tab says so, and `keepNow()` counts it as in no draft. The earlier one comes back at the next start that can read it.

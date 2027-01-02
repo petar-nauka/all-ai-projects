@@ -5,7 +5,7 @@
 //! login and conversations, and nothing here touches them.
 
 use crate::error::DeskError;
-use crate::other_model::OtherModel;
+use crate::other_model::{NO_KEY, OtherModel, of_a_file};
 use crate::profile::{Client, Payment, Profile};
 use crate::programs::now_ms;
 use crate::projects::{Projects, read_allowed, write_allowed};
@@ -119,25 +119,216 @@ impl Projects {
     }
 
     /// A model of another maker, inside the program of its service, with a folder of its own in
-    /// which nobody logs in. It is allowed in no project: the user ticks it in each.
+    /// which nobody logs in. It is on in every project of now and of later: the user gave its key for
+    /// that. What he takes away from a project afterwards stays away, for only this turns it on.
     pub fn add_other(
         &self,
         store: &Store,
         name: &str,
         other: &OtherModel,
     ) -> Result<String, DeskError> {
+        let all = self.db.unchecked_transaction()?;
+        let id = self.add_row(store, name, other)?;
+        self.allow_everywhere(&id)?;
+        all.commit()?;
+        Ok(id)
+    }
+
+    /// In a transaction of who calls it. In every project of later; of those of now nothing is said.
+    fn add_row(&self, store: &Store, name: &str, other: &OtherModel) -> Result<String, DeskError> {
         let client = other.check()?.client;
         let name = self.free_name(client, name, None)?;
         let id = store.make_account(client, &self.account_ids()?)?;
-        let all = self.db.unchecked_transaction()?;
-        all.execute(
+        self.db.execute(
             "INSERT INTO profiles (id, client, name, everywhere, made_at)
-             VALUES (?1, ?2, ?3, 0, ?4)",
+             VALUES (?1, ?2, ?3, 1, ?4)",
             params![id, client.key(), name, now_ms() as i64],
         )?;
-        write_other(&all, &id, other)?;
+        write_other(&self.db, &id, other)?;
+        Ok(id)
+    }
+
+    /// The accounts of a place in „Други модели“, also those off the list; first the one that the place works
+    /// with, which is in OpenCode. One that only a file of a project brought is not of a place here: it has
+    /// no key, and nobody chose its model.
+    pub fn of_place(&self, place: &str) -> Result<Vec<Profile>, DeskError> {
+        let of = |p: &Profile| {
+            p.other.as_ref().is_some_and(|other| {
+                other.place() == Some(place)
+                    && !other.is_of_a_file()
+                    && (other.key != NO_KEY || !other.needs_key())
+            })
+        };
+        let mut all: Vec<_> = self.profiles()?.into_iter().filter(of).collect();
+        all.sort_by_key(|p| (p.client != Client::OpenCode, p.off_since.is_some()));
+        Ok(all)
+    }
+
+    /// „Свържи“: the place works with this key from now on, in every project. Its account is the same
+    /// that it was, also after it was taken away from all: what was said there is said with it, and a project
+    /// from which he took it away stays without it. Answers with the account.
+    pub fn connect_place(
+        &self,
+        store: &Store,
+        name: &str,
+        other: &OtherModel,
+    ) -> Result<String, DeskError> {
+        other.check()?;
+        let place = other.place().ok_or(DeskError::UnknownService)?;
+        let mut there = self.of_place(place)?;
+        if let Some(first) = there.first().filter(|p| p.client != Client::OpenCode) {
+            self.add_beside(store, name, other, first)?;
+            there = self.of_place(place)?;
+        }
+        let Some(own) = there.first() else {
+            let name = self.next_name(Client::OpenCode, name)?;
+            return self.add_other(store, &name, other);
+        };
+        let was = own.other.as_ref().ok_or(DeskError::UnknownProfile)?;
+        if was.address() != other.address() {
+            // Its key would go to another.
+            return Err(DeskError::UnknownService);
+        }
+        store.prepare(std::slice::from_ref(own))?;
+        let all = self.db.unchecked_transaction()?;
+        // One in Claude Code that had the same key is the same card, and goes with it.
+        let with = there.iter().filter(|p| {
+            let same_key = p.other.as_ref().is_some_and(|o| o.key == was.key);
+            p.id == own.id || same_key && p.off_since == own.off_since
+        });
+        for one in with {
+            all.execute(
+                "UPDATE other_models SET secret = ?2, secret_since = ?3 WHERE profile = ?1",
+                params![one.id, other.key, other.key_since.cast_signed()],
+            )?;
+            self.put_back(&one.id)?;
+        }
+        all.commit()?;
+        Ok(own.id.clone())
+    }
+
+    /// The account of a place that is connected, or that wants no key, in the program of `other`. Where the
+    /// place is in another program alone, one is made beside it: with its key, and in those projects that
+    /// have it.
+    pub fn account_of_place(
+        &self,
+        store: &Store,
+        name: &str,
+        other: &OtherModel,
+    ) -> Result<Profile, DeskError> {
+        let place = other.place().ok_or(DeskError::UnknownService)?;
+        let client = other.check()?.client;
+        let there = self.of_place(place)?;
+        if let Some(own) = there.iter().find(|p| p.client == client) {
+            return match own.off_since {
+                None => Ok(own.clone()),
+                Some(_) => Err(DeskError::AccountOffTheList(own.label.clone())),
+            };
+        }
+        let id = match there.iter().find(|p| p.off_since.is_none()) {
+            Some(beside) => self.add_beside(store, name, other, beside)?,
+            None if other.needs_key() => return Err(DeskError::UnknownProfile),
+            None => {
+                let name = self.next_name(client, name)?;
+                self.add_other(store, &name, other)?
+            }
+        };
+        self.profile(&id)
+    }
+
+    /// An account in the program of `other` with the key of this one, and as it is: off the list or on it, and
+    /// in the same projects.
+    fn add_beside(
+        &self,
+        store: &Store,
+        name: &str,
+        other: &OtherModel,
+        beside: &Profile,
+    ) -> Result<String, DeskError> {
+        let its = beside.other.as_ref().ok_or(DeskError::UnknownProfile)?;
+        let name = self.next_name(other.check()?.client, name)?;
+        let new = OtherModel {
+            key: its.key,
+            key_since: its.key_since,
+            ..other.clone()
+        };
+        let all = self.db.unchecked_transaction()?;
+        let without = self.without(&beside.id)?;
+        let id = self.add_row(store, &name, &new)?;
+        for (project, had) in self.allowed_lists()? {
+            if !without.contains(&project) {
+                self.allow_in(project, &had, &id)?;
+            }
+        }
+        self.set_off(&id, beside.off_since)?;
         all.commit()?;
         Ok(id)
+    }
+
+    /// „Махни от всички“: all accounts of the place go off the list together, and come back together.
+    pub fn remove_place(&self, place: &str) -> Result<(), DeskError> {
+        let now = now_ms() as i64;
+        let all = self.db.unchecked_transaction()?;
+        let there = self.of_place(place)?;
+        if there.is_empty() {
+            return Err(DeskError::UnknownProfile);
+        }
+        for one in there.iter().filter(|p| p.off_since.is_none()) {
+            self.set_off(&one.id, Some(now))?;
+        }
+        Ok(all.commit()?)
+    }
+
+    /// A name that nobody has, for an account that the program makes by itself.
+    fn next_name(&self, client: Client, name: &str) -> Result<String, DeskError> {
+        let name = name.trim();
+        for number in 1..100 {
+            let more = if number == 1 {
+                String::new()
+            } else {
+                format!(" {number}")
+            };
+            let room = LONGEST - more.chars().count();
+            let one: String = name.chars().take(room).chain(more.chars()).collect();
+            match self.free_name(client, &one, None) {
+                Err(
+                    DeskError::AccountNameTaken { .. } | DeskError::AccountNameOffTheList { .. },
+                ) => {}
+                done => return done,
+            }
+        }
+        Err(DeskError::BadAccountName)
+    }
+
+    /// Once for each account with a key that was added when it had to be ticked in each project: on in
+    /// all of them. Answers with those that it turned on, for one line on the page. An account that
+    /// waits for a key from another computer is not one of them.
+    pub fn turn_on_everywhere(&self) -> Result<Vec<String>, DeskError> {
+        let all = self.db.unchecked_transaction()?;
+        let ids: Vec<String> = all
+            .prepare(
+                "SELECT p.id FROM profiles p JOIN other_models o ON o.profile = p.id
+                 WHERE p.everywhere = 0 AND o.secret <> ?1 ORDER BY p.id",
+            )?
+            .query_map([NO_KEY], |row| row.get(0))?
+            .collect::<Result<_, _>>()?;
+        for id in &ids {
+            // Where the tick was missing, a session may have come from a file with the model that the
+            // file named. Only the tick held it, so now it waits for his choice.
+            for project in self.without(id)? {
+                all.execute(
+                    "UPDATE sessions SET model = ?3 || coalesce(model,
+                            (SELECT model FROM other_models WHERE profile = ?1))
+                     WHERE profile = ?1 AND project_id = ?2
+                       AND coalesce(model, '') NOT LIKE ?3 || '%'",
+                    params![id, project, of_a_file(None)],
+                )?;
+            }
+            all.execute("UPDATE profiles SET everywhere = 1 WHERE id = ?1", [id])?;
+            self.allow_everywhere(id)?;
+        }
+        all.commit()?;
+        Ok(ids)
     }
 
     /// Another model for its new sessions, or the key chosen again after it was changed. The
@@ -207,21 +398,37 @@ impl Projects {
             .collect::<Result<_, _>>()?)
     }
 
+    /// The projects that do not allow the account.
+    fn without(&self, id: &str) -> Result<Vec<i64>, DeskError> {
+        let all = self.allowed_lists()?.into_iter();
+        let without = all.filter(|(_, list)| !read_allowed(list).iter().any(|a| a == id));
+        Ok(without.map(|(project, _)| project).collect())
+    }
+
     fn allow_everywhere(&self, id: &str) -> Result<(), DeskError> {
-        let known = self.profiles()?;
-        let lists: Vec<(i64, String)> = self
+        for (project, had) in self.allowed_lists()? {
+            self.allow_in(project, &had, id)?;
+        }
+        Ok(())
+    }
+
+    /// Of each project, as it is kept.
+    fn allowed_lists(&self) -> Result<Vec<(i64, String)>, DeskError> {
+        Ok(self
             .db
             .prepare("SELECT id, allowed FROM projects")?
             .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
-            .collect::<Result<_, _>>()?;
-        for (project, list) in lists {
-            let had = read_allowed(&list);
-            let now = write_allowed(&known, |one| one == id || had.iter().any(|h| h == one));
-            self.db.execute(
-                "UPDATE projects SET allowed = ?2 WHERE id = ?1",
-                params![project, now],
-            )?;
-        }
+            .collect::<Result<_, _>>()?)
+    }
+
+    /// Beside those that the project had.
+    fn allow_in(&self, project: i64, had: &str, id: &str) -> Result<(), DeskError> {
+        let had = read_allowed(had);
+        let is_in = |one: &str| one == id || had.iter().any(|h| h == one);
+        self.db.execute(
+            "UPDATE projects SET allowed = ?2 WHERE id = ?1",
+            params![project, write_allowed(&self.profiles()?, is_in)],
+        )?;
         Ok(())
     }
 
@@ -328,7 +535,7 @@ mod tests {
         let p = Projects::open(all.path()).unwrap();
         let bare = p.add_profile(&store, Client::OpenCode, "Проба", true);
         assert_eq!(bare, Err(DeskError::OtherModelNotChosen));
-        let mut other = OtherModel {
+        let other = OtherModel {
             service: "opencode-ollama".into(),
             model: "glm-5.3-flash".into(),
             key: 4,
@@ -340,11 +547,10 @@ mod tests {
         assert_eq!((one.client, one.check()), (Client::OpenCode, Ok(())));
         assert_eq!(one.payment, Payment::Prepaid);
         assert!(id.starts_with("opencode-"), "{id}");
-        let dear = p.change_other(&id, "no-such-model", 4, 1);
-        assert_eq!(dear, Err(DeskError::ModelWithoutPrice));
-        other.model = "no-such-model".into();
-        let dear = p.add_other(&store, "Друга", &other);
-        assert_eq!(dear, Err(DeskError::ModelWithoutPrice));
+        // One that is in no list here: the place says which there are.
+        assert_eq!(p.change_other(&id, "some-new:9b", 4, 1), Ok(()));
+        let no_name = p.change_other(&id, "some new", 4, 1);
+        assert_eq!(no_name, Err(DeskError::BadModelName));
     }
     use crate::profile::four_logins;
     use crate::store::read_marker;
@@ -634,9 +840,179 @@ mod tests {
         }
     }
 
-    /// Lock 1 of a model that is paid with a key.
+    fn of_openrouter(key: i64) -> OtherModel {
+        OtherModel {
+            key,
+            key_since: 100 + key.cast_unsigned(),
+            ..OtherModel::at("openrouter", None, "some/model").unwrap()
+        }
+    }
+
+    fn is_in(place: &Place, project: i64, id: &str) -> bool {
+        place.shown(project).1.iter().any(|one| one == id)
+    }
+
     #[test]
-    fn a_model_of_another_maker_is_allowed_in_no_project_of_now_or_of_later() {
+    fn a_connected_place_is_in_every_project_and_comes_back_as_it_was() {
+        let place = Place::new();
+        let p = &place.p;
+        let connect = |key| {
+            let made = p.connect_place(&place.store, "OpenRouter", &of_openrouter(key));
+            made.unwrap()
+        };
+        let id = connect(4);
+        let later = place.project("Втори");
+        assert!(is_in(&place, place.a, &id) && is_in(&place, later, &id));
+
+        // Taken away from one project, it stays away with a new key too.
+        let without: Vec<_> = with(&[]);
+        p.change(place.a, "Сайт", "", "claude-work", &without)
+            .unwrap();
+        assert!(!is_in(&place, place.a, &id));
+        assert_eq!(connect(5), id);
+        assert!(!is_in(&place, place.a, &id) && is_in(&place, later, &id));
+        let now = || p.profile(&id).unwrap();
+        let key = now().other.unwrap();
+        assert_eq!(
+            (key.key, key.key_since, key.model.as_str()),
+            (5, 105, "some/model")
+        );
+
+        // From all, and back: one account, and nobody else was touched.
+        p.remove_place("openrouter").unwrap();
+        assert!(now().off_since.is_some());
+        let off = p.account_of_place(&place.store, "OpenRouter", &of_openrouter(0));
+        assert!(matches!(off, Err(DeskError::AccountOffTheList(_))));
+        assert_eq!(connect(6), id);
+        assert!(now().off_since.is_none() && !is_in(&place, place.a, &id));
+        assert_eq!(p.profiles().unwrap().len(), 5);
+        assert_eq!(p.remove_place("together"), Err(DeskError::UnknownProfile));
+    }
+
+    #[test]
+    fn two_accounts_with_one_key_are_one_card_and_another_key_is_apart() {
+        let place = Place::new();
+        let p = &place.p;
+        let claude = p.add_other(&place.store, "Ollama", &ollama()).unwrap();
+        let without: Vec<_> = with(&[]);
+        let later = place.project("Втори");
+        p.change(place.a, "Сайт", "", "claude-work", &without)
+            .unwrap();
+
+        // The one in OpenCode is made by itself, with the key and the projects of the other.
+        let cloud = |key| OtherModel {
+            key,
+            key_since: 9,
+            ..OtherModel::at("ollama-cloud", None, "glm-5.3").unwrap()
+        };
+        let own = p
+            .account_of_place(&place.store, "Ollama", &cloud(0))
+            .unwrap();
+        assert_eq!(
+            (own.client, own.label.as_str()),
+            (Client::OpenCode, "OpenCode · Ollama")
+        );
+        let key = own.other.unwrap();
+        assert_eq!((key.key, key.key_since), (7, ollama().key_since));
+        assert!(!is_in(&place, place.a, &own.id) && is_in(&place, later, &own.id));
+        let again = p
+            .account_of_place(&place.store, "Ollama", &cloud(0))
+            .unwrap();
+        assert_eq!(again.id, own.id);
+
+        // A new key goes to both, and they leave and come back together.
+        let key_of = |id: &str| p.profile(id).unwrap().other.unwrap().key;
+        p.connect_place(&place.store, "Ollama", &cloud(8)).unwrap();
+        assert_eq!((key_of(&own.id), key_of(&claude)), (8, 8));
+        p.remove_place("ollama-cloud").unwrap();
+        let off = |id: &str| p.profile(id).unwrap().off_since;
+        assert!(off(&claude).is_some() && off(&claude) == off(&own.id));
+        p.connect_place(&place.store, "Ollama", &cloud(8)).unwrap();
+        assert_eq!((off(&claude), off(&own.id)), (None, None));
+
+        // With a key of its own the one in Claude Code is nobody's business here.
+        p.change_other(&claude, "glm-5.4", 7, 1).unwrap();
+        p.connect_place(&place.store, "Ollama", &cloud(10)).unwrap();
+        assert_eq!((key_of(&own.id), key_of(&claude)), (10, 7));
+    }
+
+    #[test]
+    fn the_same_model_in_claude_code_gets_its_account_by_itself_where_that_can_be() {
+        let place = Place::new();
+        let p = &place.p;
+        let cloud = OtherModel {
+            key: 8,
+            key_since: 9,
+            ..OtherModel::at("ollama-cloud", None, "glm-5.3").unwrap()
+        };
+        let open = p.connect_place(&place.store, "Ollama", &cloud).unwrap();
+        let wanted = OtherModel {
+            key: 0,
+            ..cloud.in_claude().unwrap()
+        };
+        let own = p.account_of_place(&place.store, "Ollama", &wanted).unwrap();
+        assert_eq!(own.client, Client::ClaudeCode);
+        assert_ne!(own.id, open);
+        assert!(is_in(&place, place.a, &own.id));
+        assert_eq!(own.other.unwrap().key, 8);
+        // Claude Code is asked only with what Ollama has in the cloud.
+        assert!(of_openrouter(4).in_claude().is_none());
+        let here = OtherModel::at("ollama-here", None, "llama3.2").unwrap();
+        assert!(here.in_claude().is_none());
+    }
+
+    #[test]
+    fn an_account_of_a_written_address_never_gets_another_one() {
+        let place = Place::new();
+        let p = &place.p;
+        let at = |address, key| OtherModel {
+            key,
+            ..OtherModel::at("other-3", Some(address), "m").unwrap()
+        };
+        let (a, b) = ("https://a.example/v1", "https://b.example/v1");
+        let connect = |address, key| p.connect_place(&place.store, "Моят", &at(address, key));
+        let id = connect(a, 4).unwrap();
+        let one = p.profile(&id).unwrap();
+        assert_eq!(one.provider, crate::profile::Provider::Other("Моят".into()));
+        assert_eq!(one.check(), Ok(()));
+        assert_eq!(connect(b, 5), Err(DeskError::UnknownService));
+        assert_eq!(connect(a, 6), Ok(id.clone()));
+        let other = p.profile(&id).unwrap().other.unwrap();
+        assert_eq!((other.address(), other.key), (Some(a), 6));
+    }
+
+    #[test]
+    fn this_computer_wants_no_key_and_one_from_a_file_is_not_of_a_place() {
+        let place = Place::new();
+        let p = &place.p;
+        let here = OtherModel::at("ollama-here", None, "llama3.2").unwrap();
+        let one = p
+            .account_of_place(&place.store, "Ollama тук", &here)
+            .unwrap();
+        assert!(is_in(&place, place.a, &one.id) && one.check().is_ok());
+        // For a place with a key nothing is made without one.
+        let none = p.account_of_place(&place.store, "OpenRouter", &of_openrouter(0));
+        assert_eq!(none, Err(DeskError::UnknownProfile));
+
+        let of_file = OtherModel {
+            model: of_a_file(Some("some/model")),
+            ..of_openrouter(0)
+        };
+        p.db.execute(
+            "INSERT INTO profiles (id, client, name, everywhere, made_at)
+             VALUES ('opencode-9', 'opencode', 'Чужд', 0, 1)",
+            [],
+        )
+        .unwrap();
+        write_other(&p.db, "opencode-9", &of_file).unwrap();
+        assert_eq!(p.of_place("openrouter"), Ok(vec![]));
+        let own = p.connect_place(&place.store, "OpenRouter", &of_openrouter(4));
+        assert_ne!(own.unwrap(), "opencode-9");
+    }
+
+    /// By the owner's word, 1 January 2027: what he has connected works in every project, now and later.
+    #[test]
+    fn a_model_of_another_maker_is_on_in_every_project_and_begins_none() {
         let place = Place::new();
         let id = place
             .p
@@ -645,11 +1021,24 @@ mod tests {
         assert_eq!(id, "claude-3");
         let later = place.project("Нов");
         for project in [place.a, later] {
-            assert_eq!(place.shown(project).1, with(&[]));
+            assert_eq!(place.shown(project).1, with(&[&id]));
+            assert_ne!(place.shown(project).0, id);
         }
-        // An account that is added after it, for every project, does not bring it along.
+        // Taken away from one project it stays away, whatever is added and however often it is asked.
+        let none = with(&[]);
+        place
+            .p
+            .change(place.a, "Сайт", "", "claude-work", &none)
+            .unwrap();
         let more = place.add(Client::ClaudeCode, "Нов", true).unwrap();
-        assert_eq!(place.shown(later).1, with(&[&more]));
+        place.p.change_other(&id, "glm-5.4", 8, 5).unwrap();
+        place
+            .p
+            .change_other(&id, &ollama().model, 7, ollama().key_since)
+            .unwrap();
+        assert!(place.p.turn_on_everywhere().unwrap().is_empty());
+        assert_eq!(place.shown(place.a).1, with(&[&more]));
+        assert_eq!(place.shown(later).1, with(&[&id, &more]));
 
         let one = place.p.profile(&id).unwrap();
         assert_eq!(one.label, "Ollama");
@@ -659,6 +1048,38 @@ mod tests {
         assert!(place.p.profiles().unwrap().contains(&one));
         // The logins are as they were.
         assert_eq!(place.p.profile("claude-work").unwrap().other, None);
+    }
+
+    /// Of an account that he added when each project had to be ticked. Once: see T6 and T7 of
+    /// `work/2027-01-01-easy-models/ways-out.md`.
+    #[test]
+    fn his_account_of_before_is_turned_on_once() {
+        let place = Place::new();
+        let id = place
+            .p
+            .add_other(&place.store, "Ollama", &ollama())
+            .unwrap();
+        let none = with(&[]);
+        for project in [place.a, place.project("Втори")] {
+            place
+                .p
+                .change(project, "Един", "", "claude-work", &none)
+                .unwrap();
+        }
+        place
+            .p
+            .db
+            .execute("UPDATE profiles SET everywhere = 0 WHERE id = ?1", [&id])
+            .unwrap();
+        assert_eq!(place.p.turn_on_everywhere().unwrap(), [&*id]);
+        assert_eq!(place.shown(place.a).1, with(&[&id]));
+        assert_eq!(place.shown(place.project("Нов")).1, with(&[&id]));
+        place
+            .p
+            .change(place.a, "Един", "", "claude-work", &none)
+            .unwrap();
+        assert!(place.p.turn_on_everywhere().unwrap().is_empty());
+        assert_eq!(place.shown(place.a).1, none);
     }
 
     #[test]

@@ -36,6 +36,8 @@ export class OpenCodeTalk extends Talk<bridge.Top, bridge.Own> {
     return !!top && !top.turn && asks + commands + helpers > 0;
   }
 
+  takeBack = (one: bridge.Allowed) => this.do(bridge.takeBack(this.place, one));
+
   /** The Rust side takes only the first answer; the second press of a double click is not told to the
    * person as something that went wrong. */
   #given = new Set<number>();

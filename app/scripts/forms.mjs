@@ -9,10 +9,10 @@ import { inFour, PANELS } from "./contrast.mjs";
 /** The buttons of the window that are a sign alone, by their `data-do`, each with its sign. Every
  * other one keeps its words. The signs of the programs, by `data-new`, have their words too while
  * there is room. */
-export const SIGNS = { "tab-menu": "menu", "close-tab": "close", "close-project": "close", "add-project": "add", fold: "fold", "version-read": "close", "other-codex-read": "close", "half-away": "close", "missed-off": "close", "ending-off": "close" };
-/** Buttons that are none of these forms: the end of a row of tabs, a folded place, and the name of
- * a project, which is a link; and „Проекти“, a sign on the ground of the window's own pages. With the tabs and the rows of a menu, by their role. */
-export const OTHERS = ["data-end", "data-unfold", "data-link", "data-system"];
+export const SIGNS = { more: "menu", "tab-menu": "menu", "close-tab": "close", "close-project": "close", "add-project": "add", fold: "fold", "version-read": "close", "other-codex-read": "close", "half-away": "close", "missed-off": "close", "ending-off": "close" };
+/** Buttons that are none of these forms: the end of a row of tabs, a folded place, a row of a list, and the name of
+ * a project, which is a link; a line of the menu of the window; and „Проекти“, a sign on the ground of the window's own pages. With the tabs and the rows of a menu, by their role. */
+export const OTHERS = ["data-row", "data-end", "data-unfold", "data-link", "data-page", "data-system"];
 export const VARIANTS = ["lined", "plain", "compact"];
 /** The least contrast of what can be pressed and of what is switched off, from
  * work/2026-12-28-lighter-controls/checks/contrast.txt. */
@@ -121,9 +121,9 @@ const LOOKED = (signs, others, least, places, panels) => {
   for (const names of mains.values()) if (names.length > 1) faults.push(`${names.length} filled buttons in one place: ${names.join(", ")}`);
   return { faults, all, olds };
 
-  /** What the window gives to the head and to the list of the overview is its own. */
+  /** What the window gives to the head and to the list of the overview is its own. In the left column the list is the panel's. */
   function kindOfWindow(e) {
-    return !!e.closest(".projects:not(section)") || ["add", "accounts", "diagnostics"].includes(e.id) || e.dataset.do === "look";
+    return !!e.closest(".projects:not(section, #edge .projects)") || ["add", "accounts", "diagnostics"].includes(e.id) || e.dataset.do === "look";
   }
   function panelOf(e) {
     for (const [name, at] of [["Codex", ".talk"], ["files", ".tree, .editor"], ["tasks", ".tasks"], ["changes", ".changes"], ["overview", "section.overview"], ["waiting", "section.sessions"], ["projects", "section.projects"], ["terminal", ".terminal"]]) if (e.closest(at)) return name;

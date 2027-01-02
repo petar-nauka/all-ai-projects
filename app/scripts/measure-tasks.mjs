@@ -62,7 +62,7 @@ await trial(async () => {
   await w.click("article [data-do=start]");
   await w.until(`${screen}.some(r=>r.startsWith("[events:"))`);
   for (let at = 1; at < COUNT; at += MOST) await approve(at, at + MOST - 1, 2);
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   await w.until(`document.querySelectorAll("[data-task]").length===${COUNT}`);
   await w.picture("measure-1000");
 
@@ -92,10 +92,11 @@ await trial(async () => {
   for (let round = 1; round <= 3; round++) {
     const times = [];
     for (let i = 0; i < 10; i++) {
-      await w.js(`document.querySelector("[data-do=tasks]").click()`);
+      await w.beside("tasks");
       await w.until(`!document.querySelector(".tasks")`);
+      await w.click(".wide [data-do=together]");
       times.push(
-        await w.js(`new Promise(done=>{const at=performance.now();document.querySelector("[data-do=tasks]").click();
+        await w.js(`new Promise(done=>{const at=performance.now();document.querySelector("[role=menu]:popover-open [data-do=tasks]").click();
           const look=()=>document.querySelectorAll("[data-task]").length===${COUNT}?requestAnimationFrame(()=>setTimeout(()=>done(performance.now()-at))):setTimeout(look);look()})`),
       );
     }

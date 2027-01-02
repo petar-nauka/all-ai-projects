@@ -6,6 +6,10 @@ import { N } from "./newerWords";
 export interface Stands {
   /** Null until the user has answered. */
   lets: boolean | null;
+  /** Whether npm may be asked for the newest OpenCode. Null with a „Да“ from before the question named npm. */
+  npm: boolean | null;
+  /** A version of OpenCode that is newer than the one that was tried here. */
+  opencode: string | null;
   own: string;
   newer: { version: string; news: { bg: string | null; en: string | null }; hidden: boolean } | null;
   /** How the last request ended, and when there was an answer last, in milliseconds since 1970. */
@@ -35,6 +39,7 @@ export class Newer {
     this.pressed = false;
     return this.#ask("newer_choose", { lets });
   };
+  chooseNpm = (lets: boolean) => this.#ask("newer_choose_npm", { lets });
   hide = () => this.#ask("newer_hide");
   check = async () => {
     if (this.checking) return;

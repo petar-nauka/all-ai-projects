@@ -92,6 +92,15 @@ class Place {
       this.problem = W.keptUnread(troubleWords(why));
     }
     this.ready = true;
+    if (this.#wanted) this.newOpinions();
+  }
+
+  #wanted = false;
+  /** To a new question for independent opinions. What is typed stays. When it is not known yet what was kept,
+   * this comes after it. */
+  newOpinions() {
+    this.#wanted = !this.ready;
+    if (this.ready) Object.assign(this, { file: null, asked: null, making: true, alone: true });
   }
 
   keep(keep: (what: Kept) => Promise<void>) {
@@ -108,6 +117,7 @@ export function placeOf(project: number): Place {
   if (!place) places.set(project, (place = new Place()));
   return place;
 }
+export const newOpinions = (project: number) => placeOf(project).newOpinions();
 
 /** Writes what waits to be written, for a window that is about to close. Gives the projects of
  * which it could not. */

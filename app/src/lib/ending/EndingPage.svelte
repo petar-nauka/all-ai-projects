@@ -1,7 +1,9 @@
-<!-- „Край на деня“: whether each session has written down where it is, and the way to its record. Nothing goes to a
+<!-- „Край на деня“, the second part of „Денят“: whether each session has written down where it is, and the way to its record. Nothing goes to a
   session before the press at the bottom, which stays in sight however long the list is. -->
 <script lang="ts">
   import { onMount } from "svelte";
+  import { W as D } from "../../../../panels/day/src/words.ts";
+  import DayParts from "../DayParts.svelte";
   import { accountName } from "../desk";
   import { openIdeasFile as openFile } from "../ideas.svelte";
   import { M } from "../messages/words";
@@ -71,7 +73,8 @@
 <section class="ending" aria-label={E.page}>
   <header>
     <button class="back" data-control="quiet" data-do="back" onclick={back.go}>{back.words}</button>
-    <h1>{E.page}</h1>
+    <h1>{D.page}</h1>
+    <DayParts />
     <p>{E.about}</p>
     {#if ending.rows.length}<p role="status" data-what="count"><strong>{E.count(ending.found, ending.rows.length)}</strong></p>{/if}
     {#if ending.problem}<p class="bad" role="alert" data-what="not-read">{E.notRead(ending.problem)}</p>{/if}

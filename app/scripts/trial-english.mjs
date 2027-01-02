@@ -181,12 +181,7 @@ function hands(w) {
   /** A page behind „Общ преглед“, wherever the window is now. */
   const home = async (button) => {
     await go();
-    for (let i = 0; i < 4 && !(await has(button)); i++) {
-      const back = await w.js(`(b=>{b?.click();return !!b})(document.querySelector("#front [data-do=back], #front .page header button, #front header button"))`);
-      await sleep(back ? 200 : 100);
-      await go();
-    }
-    await press(button);
+    await w.page(button);
   };
   const mark = (id, what) => appears(`[data-session="${id}"] [data-mark][data-class="${what}"]`);
   const ready = () => appears(READY);
@@ -220,14 +215,11 @@ function hands(w) {
   };
   /** By a press in „Облик“. */
   const speak = async (language) => {
-    await w.click("[data-do=look]");
-    await w.until(`document.querySelector("#look-choice:popover-open")`);
-    await w.click(`#look-choice input[name=language][value=${language}]`);
-    await escape();
+    await w.wear({ language });
     await sleep(500);
-    return !(await has("#look-choice:popover-open"));
+    return !(await has("#look-choice:popover-open, .settings"));
   };
-  return { has, appears, goes, press, words, raw, value, fill, pick, enter, escape, key, right, go, home, mark, ready, say, begin, inTerminal, open, ask, clear, speak };
+  return { has, appears, goes, press, words, raw, value, fill, pick, enter, escape, key, right, go, home, mark, ready, say, begin, inTerminal, open, ask, clear, speak, ofProject: w.ofProject };
 }
 
 const failedSteps = [];
@@ -332,18 +324,29 @@ await trial(async () => {
 
   console.log("\nThe pages of the overview");
   await page("Overview", () => h.go());
-  await page("Appearance", () => w.click("[data-do=look]"));
-  await page("Overview, a project is changed", () => h.press(`li[data-project="${SHOP}"] [data-do=change]`));
+  await page("Settings", () => h.home("#settings"));
+  await page("What is done together", async () => {
+    await h.go(SHOP);
+    await h.press(".wide [data-do=together]");
+    await h.appears("[role=menu]:popover-open [data-do=opinions]");
+  });
+  await page("Appearance", async () => {
+    await h.escape();
+    await w.click("[data-do=look]");
+  });
+  await page("Overview, a project is changed", async () => {
+    await h.go();
+    await h.press(`li[data-project="${SHOP}"] [data-do=change]`);
+  });
   await page("Overview, a project is removed", async () => {
     await h.go();
-    await h.press(`li[data-project="${MAGAZINE}"] [data-do=ask]`);
+    await h.ofProject(MAGAZINE, "remove");
   });
   await page("Accounts", async () => {
     await h.home("#accounts");
     await h.appears("[data-what=accounts]");
   });
   await page("Accounts, a new one", () => h.press("[data-do=add-account]"));
-  await page("Accounts, another model", () => w.click("input[name=client][value=other-model]"));
   await page("Accounts, one is taken off", async () => {
     await h.home("#accounts");
     await h.press("[data-account-of=codex-work] [data-do=take-off]");
@@ -363,7 +366,7 @@ await trial(async () => {
   await page("Keys, one is changed", () => h.press("[data-command] [data-do=change]"));
   await page("Diagnostics", async () => {
     await h.home("#diagnostics");
-    await h.appears("[data-what=version]");
+    await h.appears("[data-what=heard]");
   });
   await page("Diagnostics, the four checks", async () => {
     await w.click("#four");
@@ -408,7 +411,8 @@ await trial(async () => {
     await h.press(".secrets [data-do=add]");
     await h.fill("dialog [data-field=name]", name);
     await h.fill("dialog [data-field=value]", value);
-    await w.click(all ? "dialog [data-whom=all]" : `dialog [data-project="${SHOP}"]`);
+    await w.click(`dialog [data-whom=${all ? "all" : "chosen"}]`);
+    if (!all) await w.click(`dialog [data-project="${SHOP}"]`);
   };
   await page("Secrets, none yet", async () => {
     await h.home("#secrets");
@@ -436,7 +440,8 @@ await trial(async () => {
   console.log("\nThe helpers");
   const FLASH = "mimo-v2.6-flash";
   await page("Helpers, nothing is chosen", async () => {
-    await h.home(`li[data-project="${SHOP}"] [data-do=helpers]`);
+    await h.home(`li[data-project="${SHOP}"] [data-do=more]`);
+    await h.press("[role=menu]:popover-open [data-menu=helpers]");
     await h.appears(".helpers [data-form=choice]");
   });
   await page("Helpers, chosen for the project", async () => {
@@ -682,7 +687,7 @@ await trial(async () => {
   console.log("\nTasks: the program reads the form of a proposal again");
   await page("Tasks, no lead session", async () => {
     if (await h.has("[data-do=past-close]")) await h.press("[data-do=past-close]");
-    await h.press(".wide [data-do=tasks]");
+    await w.beside("tasks");
     await h.appears(".tasks");
   });
   await page("Tasks, the request", async () => {
@@ -760,7 +765,7 @@ await trial(async () => {
   const tables = join(one.shop, "shared-tables");
   await page("Table, none yet", async () => {
     if (await h.has("[data-do=give], [data-do=cancel]")) await h.press("[data-do=cancel]").catch(() => {});
-    await h.press(".wide [data-do=table]");
+    await w.beside("table");
     await h.appears(".tables");
   });
   await page("Table, a new one", async () => {
@@ -799,7 +804,7 @@ await trial(async () => {
     await end();
     await start(one);
     await h.go(SHOP);
-    if (!(await h.has(".tables"))) await h.press(".wide [data-do=table]");
+    if (!(await h.has(".tables"))) await w.beside("table");
     if (!(await h.has("[data-top]"))) await h.press(".tables [data-table]");
     await w.until(`document.querySelector(".table")?.innerText.includes("We begin with the numbers.")`);
     await see("Table, after a new start");
@@ -813,12 +818,12 @@ await trial(async () => {
   let file;
   await page("Save the project", async () => {
     await h.go();
-    await h.press(`li[data-project="${SHOP}"] [data-do=save]`);
+    await h.ofProject(SHOP, "save");
     await at_("choose");
   });
   await page("The project is saved", async () => {
     await h.go();
-    if (!(await h.has("dialog"))) await h.press(`li[data-project="${SHOP}"] [data-do=save]`);
+    if (!(await h.has("dialog"))) await h.ofProject(SHOP, "save");
     await at_("choose");
     answer(one, stick);
     await h.press("dialog [data-do=act]");
@@ -833,7 +838,8 @@ await trial(async () => {
     await sleep(800);
   });
   await page("The end of the day", async () => {
-    await h.home("#ending");
+    await h.home("#day");
+    await h.press("#ending");
     await h.appears(".ending [data-what=count]");
     await w.js(`document.querySelector(".ending footer details").open=true`);
   });
@@ -882,13 +888,13 @@ await trial(async () => {
       await h.mark(talk, "over");
       await h.ready();
     }
-    await h.ask("plugin:desk-secrets|keep", { number: null, draft: { name: "Key for all", value: "example-common-key-not-real", all: true, projects: [], ask: false } });
+    await h.ask("plugin:desk-secrets|keep", { number: null, draft: { name: "Key for all", address: "", note: "", value: "example-common-key-not-real", all: true, projects: [], ask: false } });
   });
   const bgStick = join(place, "stick 2");
   mkdirSync(bgStick);
   await at("A file from the Bulgarian program", async () => {
     await h.go();
-    await h.press(`li[data-project="${shopOfTwo}"] [data-do=save]`);
+    await h.ofProject(shopOfTwo, "save");
     await at_("choose");
     answer(two, bgStick);
     await h.press("dialog [data-do=act]");
@@ -899,6 +905,7 @@ await trial(async () => {
     ["overview", () => h.go()],
     ["accounts", () => h.home("#accounts")],
     ["secrets", () => h.home("#secrets")],
+    ["settings", () => h.home("#settings")],
     ["keys", () => h.home("#keys")],
     ["ideas", () => h.home("#ideas")],
     ["the conversation", async () => (await h.go(shopOfTwo), await w.choose(talk), await sleep(500))],

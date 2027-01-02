@@ -13,7 +13,7 @@ const read = (...path) => readFileSync(join(panel, ...path), "utf8").replaceAll(
 const list = join(import.meta.dirname, "sentences.txt");
 
 const COMMANDS = [
-  "account_seen", "add", "approves", "choose", "close", "compact", "decide", "end", "find_files", "find_said", "forget", "keep", "leave",
+  "account_seen", "add", "approves", "choose", "close", "compact", "decide", "end", "find_files", "find_said", "forget", "keep", "leave", "let_in",
   "models", "more_said", "name_file", "open", "open_link", "open_past", "outcome", "past", "past_over", "project_picture", "queue", "read_said", "reply",
   "review", "reviewable", "said_over", "say", "skills", "standing", "start", "stop", "take_dropped", "trust", "typed", "unqueue", "watch", "watch_drops",
 ];
@@ -58,7 +58,7 @@ else {
     ]);
     const { name, exports } = JSON.parse(read("package.json"));
     assert.deepEqual([name, exports], ["desk-codex-panel", { ".": "./src/index.ts" }]);
-    assert.deepEqual(all(between(read("src/CodexPanel.svelte"), "type Given = {", "};"), /(\w+\??):/g), ["program", "place", "account?", "head?", "openFile?", "waits?", "reads?", "keep?", "sign?", "endsToo?"]);
+    assert.deepEqual(all(between(read("src/CodexPanel.svelte"), "type Given = {", "};"), /(\w+\??):/g), ["program", "place", "account?", "head?", "openFile?", "waits?", "reads?", "keep?", "sign?", "endsToo?", "inTerminal?"]);
   });
 
   test("every sentence is on the page as it was", () => {

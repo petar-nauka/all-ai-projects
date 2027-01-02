@@ -365,6 +365,12 @@ impl Picture {
         }
     }
 
+    /// What can be answered on the row of the session: see `answer.rs`. After [`Picture::codex`] or
+    /// [`Picture::claude_talk`], with the question of the same moment.
+    pub fn to_answer(&self, session: i64, answer: Option<serde_json::Value>) {
+        self.shown.set_answer(session, answer);
+    }
+
     pub fn numbers(&self, now: Option<Diagnostic>) {
         self.shown.set_diagnostic(now);
     }
@@ -726,6 +732,7 @@ mod tests {
             tasks.renew(&known, &names);
             picture.begin(&self.root, Some(&known), names, &tasks.all());
             Desk {
+                own_opencode: Default::default(),
                 projects: Ok(Mutex::new(projects)),
                 launcher: Launcher {
                     store: Store {
@@ -744,13 +751,16 @@ mod tests {
                 secret_uses: Default::default(),
                 went: Default::default(),
                 other_models: Default::default(),
+                model_places: Default::default(),
                 versions: Default::default(),
                 picture,
                 tasks,
                 tables: crate::tables::Tables::open(&self.root),
                 ideas: desk_ideas::Ideas::new(&self.root),
+                boards: crate::board::Boards::new(&self.root),
                 harness: desk_harness::Offers::new(&self.root),
                 days: crate::day::Days::new(&self.root),
+                project_versions: crate::versions::Work::new(&self.root, &self.root),
             }
         }
 

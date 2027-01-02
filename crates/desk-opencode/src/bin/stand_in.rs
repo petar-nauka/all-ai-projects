@@ -24,11 +24,15 @@ fn ask_the_model(conversation: &str) -> String {
     whole_answer(conversation).lines().next().unwrap_or_default().into()
 }
 
-/// Asks the relay as the real one does, with what stands in the settings.
-fn whole_answer(conversation: &str) -> String {
+fn settings() -> Value {
     let folder = PathBuf::from(std::env::var_os("OPENCODE_CONFIG_DIR").unwrap());
     let settings = std::fs::read(folder.join("opencode.json")).unwrap();
-    let settings: Value = serde_json::from_slice(&settings).unwrap();
+    serde_json::from_slice(&settings).unwrap()
+}
+
+/// Asks the relay as the real one does, with what stands in the settings.
+fn whole_answer(conversation: &str) -> String {
+    let settings = settings();
     let to = &settings["providers"]["desk-ollama"]["settings"];
     let address = to["baseURL"].as_str().unwrap();
     let host = address.strip_prefix("http://").unwrap().strip_suffix("/v1").unwrap();
@@ -92,6 +96,18 @@ fn main() {
                         text("agent_message_chunk", &ask_the_model("talk-2"));
                         std::thread::sleep(std::time::Duration::from_secs(9));
                     }
+                    // What its settings name to be read with the rules of the project, the last of them.
+                    "told" => {
+                        let all = settings()["instructions"].clone();
+                        let last = all.as_array().unwrap().last().and_then(Value::as_str);
+                        let told = last.map(|path| std::fs::read_to_string(path).unwrap());
+                        let set = std::env::var("FOR_THIS_RUN").unwrap_or_default();
+                        text(
+                            "agent_message_chunk",
+                            &format!("{set}: {}", told.unwrap_or_default()),
+                        );
+                        end(id, "end_turn");
+                    }
                     "where" => {
                         let here = std::env::current_dir().unwrap();
                         let all: Vec<_> =
@@ -107,6 +123,18 @@ fn main() {
                         "params": { "sessionId": "talk-1", "toolCall": {
                             "toolCallId": "c1", "name": "shell", "title": "dir", "kind": "execute", "rawInput": { "command": "dir" },
                             "_meta": { "opencode/child-session": { "id": "h1", "title": "помощник" } },
+                        }},
+                    })),
+                    "own" => say(&json!({
+                        "jsonrpc": "2.0", "id": 0, "method": "session/request_permission",
+                        "params": { "sessionId": "talk-1", "toolCall": {
+                            "toolCallId": "c1", "name": "shell", "title": "dir", "kind": "execute", "rawInput": { "command": "dir" },
+                        }},
+                    })),
+                    "search" => say(&json!({
+                        "jsonrpc": "2.0", "id": 0, "method": "session/request_permission",
+                        "params": { "sessionId": "talk-1", "toolCall": {
+                            "toolCallId": "c1", "name": "grep", "title": "x", "kind": "search", "rawInput": { "pattern": "x" },
                         }},
                     })),
                     // It starts something that goes on, and does not listen to a stop.

@@ -14,9 +14,9 @@ use desk_core::projects::{Arrangement, Projects};
 use desk_core::start::Way;
 use desk_overview_bridge::{Notices, Pressed, Word as Picture};
 use desk_secret_use_bridge::{
-    Asks, AtStart, BeforeStart, Cost, ForClaude, ForCodex, Group, Helpers, Keeps, KeepsServers,
-    KeptServer, KeySaid, KnownProject, PATIENCE, Project, Second, Server, Servers, Session, Setup,
-    StartMark, Starting, Store, UseDesk, Word,
+    Asks, AtStart, BeforeStart, Cost, ForClaude, ForCodex, Gives, Group, Helpers, Keeps,
+    KeepsServers, KeptServer, KeySaid, KnownProject, PATIENCE, Project, Second, Server, Servers,
+    Session, Setup, StartMark, Starting, Store, UseDesk, Word, told,
 };
 use desk_secrets_bridge::HelloHere;
 use desk_terminal::Holds;
@@ -38,12 +38,18 @@ use tauri::{AppHandle, Manager, State};
 /// program of the window itself is not for them.
 pub const TOOLS: &str = "tools";
 const ASKS: &str = "desk-secret.exe";
+const HELPS: &str = "desk-helper.exe";
+/// The rules of „Табло“, and the check of it. It asks the window for nothing.
+const BOARDS: &str = "desk-board.exe";
+const SAYS: &str = "--append-system-prompt";
+/// Before it stand the script of an npm installation and the word of a return.
+const FIRST_OF_CODEX: &str = "--no-daemon";
 /// What Claude Code starts in place of an MCP server.
 const SERVES: &str = "desk-mcp.exe";
 fn without_it() -> &'static str {
     desk_words::text(
         "Сега никоя сесия не може да ползва тайна: до програмата няма файл „tools\\desk-secret.exe“. Той идва с нея, така че я копирай отново с всичките ѝ папки.",
-        "No session can use a secret now: there is no file “tools\\desk-secret.exe” beside the program. It comes with the program, so copy the program again with all its folders.",
+        "No session can use a secret now: there is no file “tools\\desk-secret.exe” beside the app. It comes with the app, so copy the app again with all its folders.",
     )
 }
 /// In the data of a trial: what a stand-in for Windows Hello is to do there.
@@ -192,6 +198,24 @@ impl SecretUses {
         })
     }
 
+    /// For a client whose questions this window answers, so that he is not asked twice for one command: whether a
+    /// line is nothing but a call of our own program, which asks him by itself. `variables`: of the start.
+    pub fn asks_itself(
+        &self,
+        before: Option<&Before>,
+        variables: &[(OsString, OsString)],
+    ) -> Box<dyn Fn(&str) -> bool + Send + Sync> {
+        let path = variables
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case("PATH"));
+        let (Some(before), Some(tools), Some((_, path))) = (before, &self.tools, path) else {
+            return Box::new(|_| false);
+        };
+        let (uses, place) = (Arc::clone(&before.uses), before.place.clone());
+        let (path, tool) = (path.clone(), tools.join(ASKS));
+        Box::new(move |line| uses.asks_by_itself(&place, line, &path, &tool))
+    }
+
     fn all_said(&self) -> MutexGuard<'_, BTreeMap<i64, (Instant, Vec<KeySaid>)>> {
         self.said.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -222,16 +246,19 @@ impl SecretUses {
             let uses = self.desk.as_ref()?;
             let program = self.serves();
             if about.codex_in_terminal {
-                let all = uses.servers_at_start(&about.project, true, program.is_some());
+                let mut all = uses.servers_at_start(&about.project, true, program.is_some());
+                let in_project = without_project(&mut all, &about);
                 let goes = all.goes.into_iter().map(|(_, one)| one.name);
                 return Some(OfSession {
                     only_in_talk: goes.chain(all.stays).collect(),
+                    in_project,
                     ..OfSession::default()
                 });
             }
             let codex = about.gets? == Gets::Codex;
-            let all = uses.servers_at_start(&about.project, codex, program.is_some());
+            let mut all = uses.servers_at_start(&about.project, codex, program.is_some());
             Some(OfSession {
+                in_project: without_project(&mut all, &about),
                 program: program.unwrap_or_default(),
                 codex,
                 all,
@@ -239,6 +266,55 @@ impl SecretUses {
             })
         };
         own().unwrap_or_default()
+    }
+
+    /// What this session is told at its start, and what the page shows of it. Nothing when it cannot ask:
+    /// then it would only look for what does not answer.
+    pub fn told(&self, desk: &Desk, id: i64) -> Option<String> {
+        let skips = about(desk, id)?.client == Client::OpenCode
+            && crate::talks_of_opencode::search().is_some_and(|one| one.is_file());
+        self.told_when(desk, id, true, skips)
+    }
+
+    /// `asks`: this run of it has a word. `skips`: it searches with our own search.
+    pub fn told_when(&self, desk: &Desk, id: i64, asks: bool, skips: bool) -> Option<String> {
+        let gives = self.gives(desk, id, asks, skips);
+        match (gives, crate::copies::said(desk, id)) {
+            (Some(text), Some(of_copy)) => Some(format!("{text}\n{of_copy}")),
+            (text, of_copy) => text.or_else(|| of_copy.map(String::from)),
+        }
+    }
+
+    fn gives(&self, desk: &Desk, id: i64, asks: bool, skips: bool) -> Option<String> {
+        let about = about(desk, id)?;
+        let can = self.desk.as_ref().zip(self.tools.as_ref());
+        let mut gets = Gives {
+            skips,
+            ..Gives::default()
+        };
+        if let Some((uses, tools)) = can.filter(|_| asks) {
+            let helpers = about.helpers && tools.join(HELPS).is_file();
+            gets.secrets = self.store(&desk.launcher.store.root).list().ok();
+            gets.servers = self.servers(desk, id).names().0;
+            gets.helpers = helpers && uses.has_helpers(&about.project);
+            // Only here, as with the helpers: without a word the folder of these programs is not on the PATH.
+            gets.board = about.writes
+                && desk.boards.is_on(about.project.number)
+                && tools.join(BOARDS).is_file();
+            gets.leads = about.leads;
+            gets.names = about.names;
+        } else if !skips {
+            return None;
+        }
+        Some(told(&about.project, &gets))
+    }
+
+    /// The same for the arguments of a start. Codex takes it in front of its own ones; for Claude Code nothing
+    /// of the kind may come after its MCP servers, so it is called before they are added.
+    pub fn tell(&self, desk: &Desk, id: i64, client: Client, arguments: &mut Vec<OsString>) {
+        if let Some(text) = self.told(desk, id) {
+            say_at_start(client, &text, arguments);
+        }
     }
 
     /// Before the window goes: no notice stays behind about a session that ends with it.
@@ -249,6 +325,41 @@ impl SecretUses {
             let _ = taken.recv_timeout(LAST_WAIT);
         }
     }
+}
+
+/// Both hold for this start alone and are written in no file. No file of the project can take them out.
+///
+/// DOCUMENTED, read on 2027-01-01. Claude Code, `cli-reference`: the option works in both ways; a conversation
+/// that goes on keeps what it began with until it is shortened. Codex, `config-reference`: "Additional developer
+/// instructions injected into the session"; what stands on the command line counts before every file, so one of
+/// the account is not taken beside it.
+fn say_at_start(client: Client, text: &str, arguments: &mut Vec<OsString>) {
+    match client {
+        Client::ClaudeCode => {
+            // It is not documented that the option may stand twice, and another model has one already.
+            let at = arguments.iter().position(|one| one == SAYS);
+            if let Some(there) = at.and_then(|at| arguments.get_mut(at + 1)) {
+                there.push("\n\n");
+                there.push(text);
+            } else {
+                arguments.extend([SAYS.into(), text.into()]);
+            }
+        }
+        Client::Codex => {
+            // A text of JSON is one of TOML too.
+            let text = serde_json::Value::from(text);
+            let own = ["-c".into(), format!("developer_instructions={text}").into()];
+            let at = arguments.iter().position(|one| one == FIRST_OF_CODEX);
+            arguments.splice(at.map_or(0..0, |at| at..at), own);
+        }
+        Client::OpenCode => {}
+    }
+}
+
+/// What this session gets at its next start, for the page.
+#[tauri::command(async)]
+pub fn told_at_start(desk: State<'_, Arc<Desk>>, id: i64) -> Option<String> {
+    desk.secret_uses.told(&desk, id)
 }
 
 /// He pressed „Пусни“ or „Продължи“. Waits for his word on the keys of the servers, for minutes if he takes them.
@@ -296,6 +407,25 @@ pub struct OfSession {
     all: AtStart,
     /// Of Codex in a terminal: the names of those that it would get in „Разговор“.
     pub only_in_talk: Vec<String>,
+    /// Of a session in a separate copy: the names of those that would work in the project itself.
+    pub in_project: Vec<String>,
+}
+
+/// A session in a separate copy gets no server whose line names the folder of the project: it would work there.
+/// Takes them out and gives their names.
+fn without_project(all: &mut AtStart, about: &About) -> Vec<String> {
+    let project = Path::new(&about.project.folder);
+    if about.folder == project {
+        return vec![];
+    }
+    // What cannot be read as a text is held to lead there.
+    let (out, goes): (Vec<_>, Vec<_>) = all.goes.drain(..).partition(|(_, one)| {
+        serde_json::to_string(one).map_or(true, |text| {
+            desk_copies::names(&text, &about.project.folder)
+        })
+    });
+    all.goes = goes;
+    out.into_iter().map(|(_, one)| one.name).collect()
 }
 
 impl OfSession {
@@ -478,6 +608,19 @@ pub(crate) struct About {
     codex_in_terminal: bool,
     /// A model that is paid for each step gets no other one to ask.
     pub(crate) helpers: bool,
+    /// Its model is of another company: it reads no `.env` and may ask for the names in it.
+    names: bool,
+    client: Client,
+    /// The lead one of its project.
+    leads: bool,
+    /// It keeps the board of its project: the lead one, or the only one that is open.
+    writes: bool,
+}
+
+impl About {
+    pub(crate) fn place(self) -> (i64, PathBuf) {
+        (self.project.number, self.project.folder.into())
+    }
 }
 
 pub(crate) fn about(desk: &Desk, id: i64) -> Option<About> {
@@ -486,6 +629,8 @@ pub(crate) fn about(desk: &Desk, id: i64) -> Option<About> {
     let all = projects.arrangement().ok()?.projects;
     all.into_iter().find_map(|project| {
         let session = project.sessions.sessions.iter().find(|s| s.id == id)?;
+        let mut others = project.sessions.sessions.iter().filter(|s| s.id != id);
+        let writes = session.lead || others.all(|s| s.closed && !s.lead);
         Some(About {
             name: session.name.clone(),
             project: Project {
@@ -498,6 +643,11 @@ pub(crate) fn about(desk: &Desk, id: i64) -> Option<About> {
             codex_in_terminal: starts.profile.client == Client::Codex
                 && starts.way == Way::Terminal,
             helpers: starts.profile.other.is_none(),
+            names: starts.profile.other.is_some(),
+            client: starts.profile.client,
+            // OpenCode takes no part in the tasks.
+            leads: session.lead && starts.profile.client != Client::OpenCode,
+            writes,
         })
     })
 }
@@ -528,6 +678,7 @@ impl Before {
             first,
             group: Arc::new(Held(holds)),
             helpers: self.about.helpers,
+            names: self.about.names,
             codex,
             servers,
             marks: self.marks,
@@ -929,6 +1080,137 @@ mod tests {
         assert!(uses.servers(desk, 99).arguments().is_empty());
         assert_eq!(about(desk, id).unwrap().gets, Some(Gets::Claude));
         assert_eq!(about(desk, codex).unwrap().gets, Some(Gets::Codex));
+    }
+
+    fn words(all: &[&str]) -> Vec<OsString> {
+        all.iter().map(OsString::from).collect()
+    }
+
+    #[test]
+    fn the_text_of_the_start_stands_where_each_program_reads_it() {
+        let text = "one\n- \"n8n\"";
+        let mut claude = words(&["--resume", "x"]);
+        say_at_start(Client::ClaudeCode, text, &mut claude);
+        assert_eq!(claude, words(&["--resume", "x", SAYS, text]));
+        // It goes by a file of ours that its settings name.
+        let mut open = vec![];
+        say_at_start(Client::OpenCode, text, &mut open);
+        assert!(open.is_empty());
+        // One option for both, and the line about the other model stays first.
+        let mut other = words(&["--settings", "{}", SAYS, "You are GLM.", "--model", "glm"]);
+        say_at_start(Client::ClaudeCode, text, &mut other);
+        let both = format!("You are GLM.\n\n{text}");
+        assert_eq!(
+            other,
+            words(&["--settings", "{}", SAYS, &both, "--model", "glm"])
+        );
+
+        let own = r#"developer_instructions="one\n- \"n8n\"""#;
+        for before in [&["codex.js"][..], &["codex.js", "resume"], &[]] {
+            let mut codex = words(&[before, &[FIRST_OF_CODEX, "-c", "a=b"]].concat());
+            say_at_start(Client::Codex, text, &mut codex);
+            let wanted = [before, &["-c", own, FIRST_OF_CODEX, "-c", "a=b"]].concat();
+            assert_eq!(codex, words(&wanted));
+        }
+        let mut servers = words(&["-c", "mcp_servers.x=1"]);
+        say_at_start(Client::Codex, text, &mut servers);
+        assert_eq!(servers, words(&["-c", own, "-c", "mcp_servers.x=1"]));
+    }
+
+    /// Windows takes 32,767 signs for a start, and each quotation mark is written eight times as long on the way.
+    #[test]
+    fn a_start_has_room_for_the_longest_text() {
+        let value = desk_secrets_bridge::Hidden::new("example-not-real".into());
+        let home = tempfile::tempdir().unwrap();
+        let store = Store::at(home.path());
+        for number in 0..40 {
+            let (name, note) = (format!("{number}{}", "\"".repeat(70)), "\"".repeat(200));
+            store
+                .add_told(&name, (&note, &note), &value, vec![], false)
+                .unwrap();
+        }
+        let project = Project {
+            number: 1,
+            folder: r"C:\made up".into(),
+        };
+        let mut all = store.list().unwrap();
+        for one in &mut all {
+            one.projects = vec![project.clone()].into();
+        }
+        let gives = Gives {
+            secrets: Some(all),
+            ..Gives::default()
+        };
+        let text = told(&project, &gives);
+        assert!(text.contains(" more: `desk-secret list`") && text.len() > 5_000);
+        for client in [Client::ClaudeCode, Client::Codex] {
+            let mut arguments = vec![];
+            say_at_start(client, &text, &mut arguments);
+            // Beside it there is room for the servers and the rest.
+            arguments.push("x".repeat(6_000).into());
+            let started = std::process::Command::new(r"C:\Windows\System32\where.exe")
+                .args(arguments)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+            assert!(started.is_ok(), "{client:?} {started:?}");
+        }
+    }
+
+    #[test]
+    fn a_session_is_told_only_what_it_has() {
+        let p = place();
+        let desk = &p.here.0;
+        let (_, id) = session_of(&p);
+        let own = about(desk, id).unwrap().project;
+        let all = tempfile::tempdir().unwrap();
+        // Without the small program it cannot ask, so it is not sent to look for it.
+        let bare = programs(&all.path().join("bare"), false);
+        let none = SecretUses::open(&all.path().join("none"), &bare, false);
+        assert_eq!(none.told(desk, id), None);
+
+        let uses = uses(all.path());
+        let store = uses.store(Path::new("made already"));
+        let value = || desk_secrets_bridge::Hidden::new("example-not-real".into());
+        assert!(uses.told(desk, id).unwrap().contains("No keys here"));
+        let other = Project {
+            number: 99,
+            folder: r"C:\other".into(),
+        };
+        store.add("Чужд", &value(), vec![other], false).unwrap();
+        let address = ("https://n8n.example.com", "");
+        store
+            .add_told("n8n", address, &value(), vec![own], false)
+            .unwrap();
+        let text = uses.told(desk, id).unwrap();
+        assert!(
+            text.ends_with("\n- \"n8n\" at \"https://n8n.example.com\""),
+            "{text}"
+        );
+        assert!(!text.contains("Чужд") && !text.contains("example-not-real"));
+        assert!(!text.contains("You lead"));
+        desk.projects().unwrap().set_lead(id, true).unwrap();
+        let text = uses.told(desk, id).unwrap();
+        assert!(text.ends_with("You lead: `desk-secret help tasks`"));
+        assert_eq!(uses.told(desk, 99), None);
+    }
+
+    /// One that reads `.env` itself is told nothing of it, and would be refused.
+    #[test]
+    fn only_a_session_with_another_model_may_ask_for_the_names_in_env() {
+        let line = "Names in .env: `desk-secret names`";
+        let all = tempfile::tempdir().unwrap();
+        let uses = uses(all.path());
+        let p = place();
+        let (_, id) = session_of(&p);
+        assert!(!about(&p.here.0, id).unwrap().names);
+        assert!(!uses.told(&p.here.0, id).unwrap().contains(line));
+        for way in [Way::Terminal, Way::Conversation] {
+            let paid = crate::other_models::tests::paid(way);
+            let desk = &paid.p.here.0;
+            assert!(about(desk, paid.session).unwrap().names);
+            assert!(uses.told(desk, paid.session).unwrap().ends_with(line));
+        }
     }
 
     #[test]

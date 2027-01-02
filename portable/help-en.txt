@@ -1,0 +1,531 @@
+# The beginning
+
+## start > first-steps
+What does this app do, and where do I begin?
+? begin first steps install introduction help instructions new
+The app brings your projects, your sessions with Claude Code, Codex and other models, and your files together in one window.
+1) Open “First steps”. It says which programs have been found on the computer.
+2) Press “Choose a folder” and choose the folder of your project. Nothing in it is changed.
+3) Choose a program and open the first session.
+4) In its tab choose an account and press “Start”.
+
+## project > projects
+How do I add a project, and find it later?
+? folder new search favourites groups list order tab
+A project is a folder on the disk. You add it once and it stays in the list on the left.
+1) Press “Add a project” and choose the folder. The project opens at once.
+2) To find it, press Ctrl+K and type a part of its name.
+3) Right-click it and choose “Add to favourites” or “Move to a group…”.
+- “Remove from the app…” takes the project out of the list only. Its folder stays.
+
+## account > accounts
+How do I log in with an account, and add a second one?
+? login sign in subscription work personal logout password browser
+Each account logs in once and has a folder of its own, so the accounts do not mix.
+1) In a new session choose the account and press “Start”. If nobody has logged in with it, the app gives you a button for the login.
+2) Log in on the page that opens in the browser. Check that it is with the right account: the browser often remembers the one before.
+3) Come back here and press “Yes, this is it”, only if the email is the right one.
+4) For a second account press “Add an account” in the tab of the new session or in “Accounts and limits”.
+! The app does not see or keep your password. With a key that is set in Windows you pay per use, not from the subscription.
+
+## session
+How do I start a session: in a terminal or as a conversation?
+? new chat claude code codex terminal conversation trial
+A session is one piece of work with one model. In a conversation you write in a field and the questions come as cards; in a terminal you work in the program itself.
+1) Open the project and press the sign of the program at the right of the row with the tabs.
+2) Choose the account, and under “How” choose “In a terminal” or a conversation.
+3) Press “Start”.
+4) You can change it later from the menu of the tab, with the right mouse button.
+! The conversation with Claude Code is a trial.
+- The app remembers what you chose last, for Claude Code and for Codex apart.
+
+## harness
+How do I set up a project so that each session knows what it must not do?
+? rules agents claude.md project harness files setup order
+Project Harness writes a few files that tell each session what the project is, what it must not do and how far the work has come.
+1) Right-click the project and choose “Rules for the agents…”.
+2) Choose “Small”, “Medium” or “Large” and look at each file before it is written.
+3) With “Give to a session to fill them in with you…” the text goes into the field of a session. You press Enter.
+4) “Undo” moves what was written to the Recycle Bin.
+! A file that already exists is not changed. It has been tried only with made-up projects.
+
+# Every day
+
+## waiting > projects
+How do I see who needs me?
+? waiting notices ready finished permission question sign
+In one place you see who is working, who is ready and who needs an answer from you.
+1) Open “Overview”, or press Ctrl+Shift+J to go to the first one that needs you.
+2) Press the session and you are there.
+3) On the left, beside the name of the project, you see how many of its sessions need you.
+- A notice from Windows comes too, with the project and the session.
+
+## answer-here > projects
+How do I allow something without opening the session?
+? allow once deny command quick answer waiting overview
+In “Overview”, below a session that wants to run a command, the whole command stands and you answer there.
+1) Read the command below the row of the session.
+2) Press “Allow once” or “Deny”. The two buttons turn on a second after the command appears.
+3) If it is about files, “See the changes” opens the session, because the names do not show what changes.
+! “Allow once” is for this command only. If the session asks for something else in the meantime, nothing is allowed and you see the new one.
+! A long command, or one with a warning, has no “Allow once” here. The row says why and opens the session.
+- This is for a conversation with Claude Code, Codex and OpenCode. A terminal opens, as before.
+
+## missed
+What happened while I was away?
+? missed back absence break where was I
+If you were away for at least an hour, a line above the project says what has finished.
+1) Open the project and read the line at the top.
+2) Press a number in it and you go to those sessions.
+3) “Take me back” opens what you worked on last.
+! The line only counts. What exactly was done is in the sessions.
+
+## permissions
+How do I stop being asked about everything?
+? permission allow automatic cards asking mode dangerous
+You choose who gives permission in this conversation: you, the program itself, or nobody.
+1) In a conversation press the choice under the field. It says who gives permission now.
+2) With Claude Code, “Claude on its own” judges by itself and asks about some of what is risky. With Codex, “Codex on its own” leaves the decision to a second agent.
+3) “you” brings the questions back to you.
+! Both can be wrong. Use them for projects that you also have in another place.
+! “nobody, everything is allowed” with Codex means that nothing stops it: it can delete wherever you can, and send to the internet. Git in the same folder does not help; a copy in another place does.
+- The choice is for this conversation. With Codex, after the app is closed, permission comes from you again.
+
+## two-sessions
+How do I see two sessions side by side?
+? split half screen together compare right
+You see both at the same time and nothing stops.
+1) Right-click the tab of the second one and choose “Show on the right”.
+2) Move the line between them with the mouse.
+3) With the cross in the half, or with “Show only this one”, you are left with one.
+- From the keyboard: Ctrl+Shift+\.
+
+## close-session
+How do I rename, close or bring back a session?
+? tab name delete remove closed restore lead
+A closed session is not lost: it is in “Closed”.
+1) Right-click its tab. The new name, “Make lead” and the closing are there.
+2) To bring it back, press “Closed” at the right of the row with the tabs and choose it.
+3) Press “Continue”, and the conversation goes on from where it was.
+! “Remove for good” cannot be undone.
+
+## old-talk
+How do I find an old conversation, or a word from it?
+? history search earlier yesterday archive continue
+Old conversations with Codex are found by name and by what was said in them.
+1) Open a conversation with Codex and press “Earlier conversations”.
+2) Type a word. “In what was said” looks in the text itself too.
+3) Choose the conversation and continue it.
+- An old session with Claude Code is in “Closed” of the project.
+
+## messages > messages
+How do I send one message to several sessions, or at a set time?
+? ready texts template all schedule hour limit sending
+You write the text once and send it whenever you need it.
+1) Open “Messages” and press “New message”.
+2) For the session in front press Ctrl+Shift+G, choose the text and press Enter.
+3) “To several sessions…” sends it to those that you tick.
+4) “At a set time…” sends it once: at the hour that you choose, or when the limit resets.
+! The texts are not encrypted. Do not write passwords and keys in them.
+- For a message at a set time the computer has to be awake, the app open and the session running.
+
+## give
+How do I give a session a picture, a file or a part of a text?
+? attach image paste excerpt select quote send
+The session gets exactly what you have chosen, and you see the text before that.
+1) A picture: in the conversation press “Picture…”, with Codex “Attach a picture…”.
+2) A file: right-click it in the tree and choose “Give to a session…”.
+3) A part of a file: select it and press Ctrl+Shift+E.
+4) A part of an answer: select the sentence and press “Quote the selection”.
+- While Codex is working, “Add to the queue” lets your next message wait.
+
+## limits > limits
+How much of the limit do I have left?
+? percent quota five hours week used up subscription remaining
+For each account you see how much is left and when it resets.
+1) Open “Accounts and limits”, then “Limits”, for all accounts at once.
+2) For the session in front look at the bottom, under “Files”.
+3) “Read again” asks once more.
+- Claude Code in a terminal tells its limit only after “Turn on” in the same field.
+
+## processes
+What is loading the computer, and how do I stop it?
+? slow memory processor heavy processes freeze
+You see how much memory and processor each session takes.
+1) Press “Processes” in the line at the bottom.
+2) Where nothing can be lost, there is “Stop”.
+3) Then “Continue” in the session brings the conversation back.
+! It does not see what Docker, WSL and programs started before them do for the sessions.
+
+## closing
+What happens when I close the app?
+? exit quit stop corner clock icon restart continue
+If something is working or is not saved, the app asks first.
+1) “Hide in the corner” leaves everything working. The icon is at the bottom right, by the clock.
+2) “Stop them and close” stops the sessions and closes.
+3) After a new start the tabs and the last text are there. Nothing starts by itself.
+4) Press “Continue” in the session that you need.
+- What you type right after “Start” or “Continue” waits at the bottom and goes in when the program is ready. You press Enter.
+
+# Files
+
+## files
+How do I open, find and change a file?
+? editor search save markdown excel delete folder tree
+The files of the project are in the tree on the left, and the editor saves for real.
+1) Press the file in the tree, or press Ctrl+P and type a part of its name.
+2) For a word inside the files press Ctrl+Shift+F.
+3) Write, and save with Ctrl+S. What is not saved is kept as a draft.
+4) For Excel and other programs: right-click, “Open with the default program”.
+- What you delete goes to the Recycle Bin.
+
+## changes
+What has the session changed?
+? git difference compare old new commit changes
+You see which files have changed, and the old beside the new.
+1) Open the project and press “Changes” or Ctrl+Shift+D.
+2) Choose a file from the list.
+3) “Open the file in the editor” takes you to it.
+! The project has to be under Git.
+
+## line-notes
+How do I tell the session what to fix on exactly this line?
+? note comment remark line changes review
+You write notes beside the lines in “Changes” and give them to the session together, with the file, the line and its words.
+1) Open “Changes” and choose a file.
+2) Click a line and press Enter. For several lines choose them with the mouse or with Shift and the arrows.
+3) Write the note and press “Save”.
+4) Press “Notes” at the top, then “Send the notes”. You see the whole text and choose the session.
+5) Press Enter in the session. Before that nothing is sent.
+! The notes stay after the app is closed too. Nothing is written in the project or in Git.
+! If the file changes, the note is not moved to another line: it says that the file has changed.
+- A note on a removed line: choose the line in the text on the left. If there is one text, choose the line under what was removed.
+
+## versions
+How do I keep the files as they are now, and go back to them?
+? version return undo restore broken earlier state
+A kept version is a copy of the files of the project on this computer, and Git is not touched. Going back first shows what will happen.
+1) Right-click the project and choose “Versions…”.
+2) Write a name by which you will know it, and press “Keep a version”.
+3) To go back, press “Go back to it…”. You will see which files will disappear, change and appear.
+4) Read the list and press “Put the files back”. The files of now are kept by themselves before that.
+5) If it is not what you wanted, press “Undo the return…”.
+! Keys, databases, very large files and what Git does not follow are not kept and not changed.
+! The versions are on the same disk: they are not a backup. For that there is “Save the project…”.
+! Going back is new: it has been tried on made-up projects, and not on real ones, in a power cut or in a OneDrive folder. Begin with a project that is in Git too.
+
+# Several sessions together
+
+## copies
+How can two sessions work without writing over each other's files?
+? separate copy parallel overwrite conflict take changes branch worktree
+A session can work in a separate copy of the project, in a folder of its own. The project does not change until you take the changes.
+1) Right-click the project and choose “Separate copies…”. Switch on “Offer a separate copy for a new session (trial)”.
+2) In a new session choose “A separate copy (trial)” and press “Make the copy”. Then start it.
+3) When it is ready, open “Separate copies…” again and press “Take the changes…”. You will see which files will disappear, change and appear.
+4) Clear the tick of what you do not want, and press the button that takes them.
+5) If it is not what you wanted, open “Versions…” and go back to the one from before the taking.
+! A file changed both in the project and in the copy is not taken by itself: you choose. You can also ask the session with “Let the session bring them together…”.
+! The copy has no packages, no databases and no files with keys. A file such as .env comes in only with your tick, and then the copy works with the same database as the project.
+! It is a trial: it has been tried on made-up projects, and not on real ones, nor yet with the real Claude Code and Codex. Begin with a project that is in Git too. For now “Changes” shows the project and not the copy.
+! The copy is not a wall: the session should not write in the project, but the app cannot stop it.
+
+## tasks
+How do I divide work between several sessions?
+? tasks plan lead assign team proposal
+One lead session proposes tasks, and you approve them and hand them to the others.
+1) Right-click the tab of the session that will lead and choose “Make lead”.
+2) Open “Together”, then “Tasks”.
+3) Press “Ask for a proposal…” and write what you want.
+4) Look through the proposed tasks, approve them and choose which session works on each.
+- Sessions with OpenCode do not take part.
+
+## done
+How do I know that a task is really done?
+? check proof accept condition tests trust
+Beside each condition it says how it is known to be met. The word of the session is not enough.
+1) Open “Tasks” and the task that waits for a review.
+2) At the condition write how you checked it, or with “Choose a command…” choose the command that proves it.
+3) Press “This is the check”.
+4) When all conditions are checked, press “Accept”.
+! The app does not know whether the command really proves the condition. You judge that.
+- If the files change after the check, the task says that a new one is needed.
+
+## table
+How do several sessions think about one question?
+? table discussion debate opinion turn shared file
+The sessions write one after another in one shared file and read each other.
+1) Open “Together”, then “Table”, and press “New table”.
+2) Write the question and choose who sits at the table.
+3) With “Give a turn…” you choose who writes now. You press Enter.
+4) At the end, “Close the table…”.
+! If models of different companies are at the table, all of them read the same words. The app asks you first.
+
+## opinions
+How do I get several independent opinions?
+? compare models answers second opinion vote
+One question goes to several at once, and none of them sees the answer of another.
+1) Open “Together”, then “Independent opinions”.
+2) Write the question and tick from two to eight.
+3) Press “Ask”.
+4) When the last one has answered, you see them side by side, without names.
+5) “Compare…” lets one model say where they agree. “Save in the project” keeps them in a file.
+! Each session spends one message of its subscription. A model at Ollama is paid, and the most that it can cost is written beside it.
+
+## board
+How do I see what waits for me in a project?
+? board decisions choice how far the project has got answer done next
+The lead session writes on one board what waits for you, what is ready and what comes next. You answer with a press.
+1) In the project press “Board”, then “Turn the board on”.
+2) Press “Ask for a board…”. The text goes into the field of the lead session, and you send it.
+3) Choose an answer, write it in your own words, or press “Done, next one”.
+4) If you approve in this session, the answer goes after 3 seconds, and “Take back” stops it. Otherwise you press “Send” too.
+! The board stands in the file tablo.json in the folder of the project. If your project goes into Git, so does the board. Do not write passwords in it.
+- A text from a file outside the project is shown, with its path. A file that usually holds keys is not read.
+
+# Ideas and the end of the day
+
+## idea > ideas
+How do I write down an idea without stopping work?
+? note thought later remember list
+A small field from anywhere: you write, and you are back where you were.
+1) Press Ctrl+Shift+I, write the idea and press Enter.
+2) All of them are in “Ideas”.
+3) From there an idea goes into the field of a session, or with “Make a task…” it becomes the beginning of a task.
+! With “Keep them in a file of the project…” the ideas go into a file that the sessions read and that goes into Git. Do not write passwords in it.
+
+## start-day > start-day
+How do I continue in the morning from where I got to yesterday?
+? yesterday sessions start the day morning all at once resume
+The sessions of the last working day start again with one press, each in its own conversation.
+1) Open “Day”, then “Start the day”. On the first opening of a day a line in “Overview” leads there too.
+2) Tick the ones to start. Below you see what is left in their accounts.
+3) If you want them to tell you where they got to, tick “Send them a text too”.
+4) Press “Start the chosen”. They start one after another, and “Stop here” stops the rest.
+! Without a text, nothing is sent and nothing is spent. With a text, each session uses its own limit.
+- In a terminal the text is only put in the field; you press Enter.
+
+## day > day
+What have I done today, and can I stop?
+? day end report summary hours time record evening
+By project you see what the sessions have done, and which of them has recorded how far it is.
+1) Open “Day”. It has the hours, the turns, the accepted tasks and the changed files.
+2) With “Write a summary…” the app makes a text of them and puts it in the field of a session.
+3) In “End of day” tick the sessions without a record and ask them with one press.
+4) “Open the record” shows what each has written.
+! Each asking is one message from the limit of the session. The hours are those of the sessions, not yours.
+- The record of the days is on this computer only, without names and without text, and is turned off on the same page.
+
+## project-cost > costs
+How much time, tokens and money has each project taken?
+? hours worked report client table excel sum month week
+For 7 or 30 days you see how much each project was worked on, with how many sessions, tokens and money.
+1) Open “Accounts and limits”, then “What it costs”.
+2) Press the name of a project. Under it are the accounts and the models, each with its numbers.
+3) “Copy” gives a table that you can paste into Excel.
+! It is not a bill. For the subscriptions you see hours and tokens, and no money is worked out.
+! Terminals do not report their tokens, so the number there is incomplete or not known.
+- The tokens are counted from the day on which this page came to you. The hours are those of the sessions, not yours.
+
+# Other models
+
+## other-model > models
+How do I start another model?
+? ollama openrouter hugging face together fireworks deepinfra api key service deepseek qwen glm kimi
+You connect the service once, and its models work in all projects.
+1) Open “Other models”.
+2) At the service paste your key from it and press “Connect”.
+3) In the tab of a new session choose “Another model”.
+4) Choose a model from the list and press “Start, paid”.
+! It is a trial. You pay from your account at the service, and what you write and what is read goes to it.
+- If the service is not in the list, “Add another service” takes any that gives an address compatible with OpenAI.
+
+## free-model > models
+How do I start a free model on this computer?
+? ollama local offline no money downloaded here
+A model downloaded with Ollama works here, without a key and without money.
+1) Install Ollama from its page and download a model there. The app does not do it for you.
+2) Open “Other models”. Under “Ollama on this computer” it says which models are suitable for a session.
+3) In a new session choose “Another model”, then the model.
+4) Press “Start”.
+! The model needs a strong computer. To work with files it has to remember at least 64,000 tokens at once.
+
+## antigravity
+How do I use Gemini with a subscription from Google?
+? gemini google antigravity agy subscription plan terminal
+With Antigravity CLI, the program of Google for a terminal. It is not built in here: you install it and start it yourself.
+1) Install it from the page of Google: antigravity.google/docs/getting-started?tab=cli
+2) Open the project and press “Terminal” at the very bottom.
+3) Type agy and press Enter. The first time, log in with your Google account in the browser that opens.
+4) Type /model to choose a model.
+5) If the list has only Claude models, leave agy, type agy update, and then start agy again.
+! It is an ordinary terminal. You do not see here whether agy is working or waiting, how much of the limit is left, or which account it uses, and agy gets no keys from “Secrets”.
+- It was tried on Windows 11 with agy 1.6.7 and the Google AI Pro plan on a personal account, in one short session.
+
+## cost > models
+What does another model cost, and who gets my words?
+? price money spending bill privacy data company credit
+You pay the service, and it gets what you write and what the session reads from the project.
+1) The price is beside each model in “Other models”, and, where the service tells it, how much you have left.
+2) In the conversation, under the field, you see what has been spent so far by our count. That is not an invoice.
+3) So that no new sessions start with a service, press “Remove” beside it. For one project take away its tick in “Settings” of the project.
+! A session in a terminal that already runs goes on and is paid for after “Remove” too, until you stop it.
+! OpenRouter and Hugging Face pass the text on to the company that runs the model too.
+! The files of the project are read without asking. In a project that must not leave the computer, do not start another model.
+
+## opencode
+What does another model read without asking, and what does it ask about?
+? opencode permission card .env search command asking
+It depends on which program the model goes through: OpenCode or Claude Code. It is written under “More” in the new session.
+1) OpenCode without asking: it reads the files of the project and searches in them.
+2) OpenCode with a question: each change, command and helper, everything outside the project, and a file whose name suggests that it holds keys. Searching skips such files. Only .env is forbidden: see the next question.
+3) For a few known commands the card of OpenCode also offers “Until the end of the session”. Then exactly that command does not ask again. What is allowed in this way is written above the conversation, and is taken back from there.
+4) Claude Code without asking: it reads files and runs commands that only read. It does not read .env. It asks about a file whose name suggests that it holds keys, and about a command that names .env or such a file. A search, or a command that reads and does not say the name, can still show what is in them, without asking.
+! Files with keys are known only by their names. A copy of .env under another name, or a key written in config.js, is read without asking and goes to the company of the model. Keep the keys in “Secrets”.
+! OpenCode is a trial. You need OpenCode 2.6.7: the button “Download” is in “Other models”. What the command itself starts is not checked.
+
+## env-names
+What does another model know about my .env?
+? .env names values variables keys file
+The names in it, for example SHOP_KEY, but not the values. So it can write code that uses them.
+1) Tell the model what you want. When it needs the names, it runs the command desk-secret names by itself.
+2) Through Claude Code a question about this command comes first. Through OpenCode there is no question.
+3) At the top right it is written that the session got the names, and from which file.
+! The names themselves go to the company of the model.
+! A password written before the sign = like a name cannot be recognised and would be shown.
+- A line that is not surely a name is left out, so a name can be missing. For Claude and Codex with a subscription nothing changes.
+
+## helpers
+How can a session ask a cheaper model?
+? helper helpers cheap ollama limit per day
+A session with Claude Code or Codex gives a small task to a model at Ollama and reads its answer.
+1) Add a key from ollama.com in “Secrets”. Choose “For chosen projects” and tick this project; otherwise every session in every project will know that the key is there and can ask for it.
+2) Right-click the project and choose “Helpers”.
+3) Tick a model, choose the key and write the most that it may cost in a day.
+4) Press “Save for this project” and start a new session.
+! It is a trial and it is paid. The text of the task goes to Ollama. The model does not read files.
+
+# Keys and connections
+
+## key > secrets
+How does a session use a key without seeing it?
+? secret password api token env add allow
+The key is in “Secrets”. The session asks for it by name, and the app asks you before it gives it.
+1) Open “Secrets” and press “Add a secret”.
+2) Write a name and paste the value. In “Address of the server” and “What it is for” write where and for what it is used.
+3) The key is for all projects. If you do not want that, choose “For chosen projects” and tick them. Press “Save”.
+4) Start a new session. It learns the names, the addresses and the notes by itself.
+5) Tell it what to do. A question with the whole command comes at the top right: choose “Only this time”, “Until the end of the session” or “No”.
+! The command gets the key. Allow only one that you understand.
+! After “Until the end of the session” this session uses the key in other commands too, without asking and without showing them to you first. It asks only when the command is written code. To be without that choice, tick “Ask me every time a session wants to use it”.
+! The name, the address and the note are not secret: the sessions see them, and with another model its company does too.
+- It is a trial: it has been tried only with stand-ins, not yet with the real Claude Code or Codex.
+
+## lock-keys > secrets
+How do I lock the keys with a password?
+? lock windows hello finger pin face protection forgotten
+Without the password nobody can see or copy a key or give it to a session. Their names can still be seen.
+1) Open “Secrets” and press “Lock with a password”.
+2) Write the password twice, tick “I understand that a forgotten password cannot be recovered” and press “Turn on”.
+3) When a key is needed, the app asks for it. Closing the app, locking Windows and sleep lock them again.
+! While it is unlocked, a program that runs as you can take the keys.
+! A session that you told “Until the end of the session” uses the key after the lock too.
+! A forgotten password cannot be restored. Then you take the keys again from where they came.
+- Windows Hello works too, but it has been tried only with a made-up answer.
+
+## tools > servers
+How do I connect n8n or another tool?
+? mcp server flow automation connection workflow
+There are two ways. With a key the session runs commands to the address. With an MCP server it gets ready tools.
+1) With a key, the easier one: add the key in “Secrets” and write the address in “Address of the server”.
+2) Start a new session and tell it what you want. It asks for the key with the whole command.
+3) With an MCP server: open “MCP servers” and press “Add a server”.
+4) Write the program or the address, and choose the projects and the key, if it needs one.
+5) Look at exactly what will start and press “Yes, it may”. It is for new sessions with Claude Code and for a conversation with Codex, but not for OpenCode. Use a key there.
+! It is a trial, without a real n8n. The server works with your rights: add only one that you trust.
+
+# Settings and the app
+
+## look > settings
+How do I change the language, the colours and the size of the letters?
+? theme dark light font large text english bulgarian appearance
+All about the look is in “Settings”.
+1) Open “Settings”. In a project the same is also under “Appearance”, at the bottom right.
+2) Choose “Language”, “Theme” and the look of the window.
+3) Larger letters in the terminal or the file: Ctrl and +. Smaller: Ctrl and -. As they were: Ctrl and 0.
+
+## shortcuts > keys
+Which keys save time, and how are they changed?
+? key shortcut combination ctrl shift fast change
+Almost everything has a key, and each one can be changed.
+1) Ctrl+K finds a project, session, page or command by a word.
+2) Ctrl+Shift+J goes to the first one that needs you. Ctrl+Shift+N opens a new session.
+3) The others are in “Settings”, under “Keys”.
+4) At the command press “Change” and then the new key.
+
+## another-computer > projects
+How do I take a project to another computer, or make a copy?
+? usb disk archive backup move export save import
+The project becomes one file: with the files, the Git history, the text of the sessions and the drafts.
+1) Right-click the project and choose “Save the project…”.
+2) Choose where. At the end the app checks the file and says what was left out.
+3) On the other computer open “Overview” and press “Import a project…”.
+4) Whether the copy is whole, you see with “Check the copy…”.
+! The logins and the keys from “Secrets” do not go in. The text of the sessions does: if the disk may fall into other hands, tick “Lock the file with a password”.
+~ 5
+
+## data
+Where is my data, and what must I not give to anyone?
+? folder security encrypted private localappdata database
+The data is in the folder of your Windows user, and the projects stay in their own folders.
+1) To see it, copy %LOCALAPPDATA%\Project Desk into the address line of Explorer and press Enter.
+! Do not give it to anyone and do not copy it to another computer: whoever has it can log in with your accounts.
+! The keys from “Secrets” are encrypted. That protects against another user and another computer, but not against a program that runs as you, unless they are locked with a password.
+! The text of the sessions, the ideas, the messages and the kept versions of the files are not encrypted.
+~ 6
+
+## new-version > diagnostics
+How do I get a new version?
+? update upgrade github download installer claude codex opencode
+The app can tell you that there is a new version, but it does not download it by itself.
+1) In “Settings” there is “Check now”. From there, “Diagnostics” has the choice “Check for a new version”.
+2) “Open the page” opens the page in the browser, and you download from there.
+3) Close the app and start the new installer, or replace its folder. The data stays.
+4) For Claude Code and Codex: stop the sessions and press “How to update” in the tab of a new session.
+5) With a newer Codex, the app checks whether it understands its messages and asks you before the first conversation. If it does not, Codex works in a terminal.
+! The question goes to GitHub, and for OpenCode to npm, only if you have allowed it. Nothing is sent about your projects.
+- OpenCode: the app works only with 2.6.7. Download it from “Other models”, and then you can update your own OpenCode.
+~ 7
+
+## trouble > diagnostics
+Something does not work. What do I do?
+? error problem does not start red proxy certificate missing broken bug
+The most common cases, and what helps with each.
+1) A program is not found: install it, close the app and start it again.
+2) A conversation with Codex does not start because of the version: choose “In a terminal” and see whether there is a new version of the app.
+3) A red line in a conversation with Claude Code: write down the words, press “Stop the process” and continue with “In a terminal”.
+4) No connection from a network at work: in “Settings”, “Diagnostics” tick “Pass them on to sessions and terminals” and start the session again.
+5) A file is missing after a sudden stop: open the project and press “Create the file again”.
+! If it says that there is an error in the database of the projects, close the app and change nothing in the folder with the data. Your files are not affected.
+~ 8
+
+## remove-all
+How do I remove everything?
+? uninstall delete log out removal
+The app and its data are removed. Your projects, Claude Code and Codex stay.
+1) Log out of the accounts: in a session in a terminal for each one type /logout.
+2) Close the app, from the corner by the clock too.
+3) Uninstall it from the settings of Windows. If it is only a folder, delete the folder.
+4) Delete the folder with the data: %LOCALAPPDATA%\Project Desk.
+! With the data go the logins, the keys, the text of the sessions and the drafts. Write down first what you need.
+~ 9
+
+## where > projects
+I cannot find something. Where is it?
+? menu page lost button hidden looking for missing
+The pages are in the menu on the left, above the projects, and the rest is in the project itself.
+1) Press Ctrl+K and type a word: it finds pages, settings and commands too.
+2) The menu has “Overview”, “Other models”, “Secrets”, “Help” and the other pages. If it is not there, Ctrl+Shift+B shows it.
+3) “Tasks”, “Table” and “Independent opinions” are in the project, under “Together”.
+4) The name, the group and the accounts of a project are in its “Settings”, by right-clicking it.
+5) A closed session is in “Closed”, at the right of the row with the tabs.

@@ -4,17 +4,17 @@ import { invoke } from "@tauri-apps/api/core";
 export type Tick = { number: number; folder: string };
 export type Project = Tick & { name: string };
 /** What the list tells of a secret. The value is not here. `all`: for every project, those that come
- * later too; then there are no ticks. */
-export type Secret = { number: number; name: string; all: boolean; projects: Tick[]; ask: boolean; changed: number; valueSince: number; accounts: string[] };
+ * later too; then there are no ticks. `address` and `note`: what the sessions are told of it. */
+export type Secret = { number: number; name: string; address: string; note: string; all: boolean; projects: Tick[]; ask: boolean; changed: number; valueSince: number; accounts: string[] };
 /** `stays`: so many keys are used by sessions after the lock too. */
 export type Lock = { state: "off" } | { state: "locked" | "open"; stays: number };
 /** `withWindows`: it locks when Windows is locked and at sleep. */
-export type Page = { secrets: Secret[]; projects: Project[]; longestName: number; lock: Lock; withWindows: boolean; hello: boolean; shortestPassword: number };
+export type Page = { secrets: Secret[]; projects: Project[]; longestName: number; longestNote: number; lock: Lock; withWindows: boolean; hello: boolean; shortestPassword: number };
 /** Without `new` the lock is switched off, and without `old` there was none. `hello`: Windows Hello in place
  * of `old`, which he has forgotten. */
 export type Passwords = { old: string | null; new: string | null; again: string | null; hello: boolean };
 /** `value: null` leaves the old one. */
-export type Draft = { name: string; value: string | null; all: boolean; projects: Tick[]; ask: boolean };
+export type Draft = { name: string; address: string; note: string; value: string | null; all: boolean; projects: Tick[]; ask: boolean };
 /** A copy that waits for its end. `late`: its time is over and the clipboard cannot be cleared. */
 export type Copied = { number: number; left: number; late: boolean };
 

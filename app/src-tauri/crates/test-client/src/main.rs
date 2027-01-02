@@ -22,6 +22,7 @@
 //! Under the name `git.exe` it writes down what is asked of Git and lets the real one answer: see
 //! `git.rs`.
 //!
+//! Asked as `codex app-server generate-json-schema` it describes itself by the words of `codex.describes`.
 //! Started as `codex app-server` it gives the place to the stand-in of the library
 //! `desk-codex`, `desk-codex-stand-in.exe` beside it, which plays that server. Under the name
 //! `desk-claude-stand-in.exe` it gives it to that of `desk-claude`: see `claude.rs`.
@@ -316,6 +317,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     {
         println!("{}", account::log_in(who)?);
         return Ok(());
+    }
+    if std::env::args_os().any(|a| a == "generate-json-schema") {
+        // What it says of itself stands beside it, one word on a line, as `codex.version` does.
+        let beside = std::env::current_exe()?.with_file_name("codex.describes");
+        let words = std::fs::read_to_string(beside).unwrap_or_default();
+        let done = Command::new(std::env::current_exe()?.with_file_name(STAND_IN))
+            .args(words.lines())
+            .args(std::env::args_os().skip(1))
+            .status()?;
+        std::process::exit(done.code().unwrap_or(1));
     }
     if std::env::args_os()
         .next_back()

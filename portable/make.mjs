@@ -34,10 +34,14 @@ const LIMITS = "desk-claude-limits.exe";
 const HELPS = "desk-helper.exe";
 /** What Claude Code starts in place of an MCP server of the user. There too. */
 const SERVES = "desk-mcp.exe";
+/** Searches for OpenCode without the lines of files that hold keys. There too. */
+const SEARCHES = "desk-opencode-search.exe";
+/** The rules of „Табло“ for a session, and the check of it. There too. */
+const BOARDS = "desk-board.exe";
 const TOOLS = "tools";
 /** The way back to the version before, for the data, and how it goes by hand. They stand above the folder,
  * beside `start.cmd`: the folder itself is changed for another. The public copy of the source has neither. */
-const BACK = ["back-to-051.cmd", "back-to-051.txt"].filter((name) => existsSync(join(here, name)));
+const BACK = ["back-to-061.cmd", "back-to-061.txt"].filter((name) => existsSync(join(here, name)));
 /** Stand-ins for Claude Code and Codex. Only the trials need them. */
 const FOR_TESTS = ["desk-test-client.exe", "desk-opencode-play.exe", "desk-codex-stand-in.exe", "desk-claude-stand-in.exe", "desk-secret-stand-in.exe"];
 
@@ -48,11 +52,11 @@ function stop(why) {
 
 if (!existsSync(join(from, PROGRAM))) stop(`Няма ${PROGRAM} в ${from}. Първо програмата трябва да се построи.`);
 const built = readdirSync(from).filter((name) => /\.(exe|dll)$/i.test(name));
-const unknown = built.filter((name) => ![PROGRAM, HELPER, ASKS, HELPS, SERVES, LIMITS, ...FOR_TESTS].includes(name));
+const unknown = built.filter((name) => ![PROGRAM, HELPER, ASKS, HELPS, SERVES, LIMITS, SEARCHES, BOARDS, ...FOR_TESTS].includes(name));
 if (unknown.length) stop(`Този скрипт не знае дали се пренася: ${unknown.join(", ")}. Добави го към списъците в make.mjs.`);
 const uses = readFileSync(join(app, "src-tauri/Cargo.toml"), "utf8");
 if (uses.includes("desk-claude-state") && !built.includes(HELPER)) stop(`Програмата вече ползва ${HELPER}, а той не е построен до нея.`);
-const inTools = [[ASKS, "desk-secret-use"], [HELPS, "desk-secret-use"], [SERVES, "desk-secret-use"], [LIMITS, "desk-claude-state"]].map(([name, crate]) => {
+const inTools = [[ASKS, "desk-secret-use"], [HELPS, "desk-secret-use"], [SERVES, "desk-secret-use"], [LIMITS, "desk-claude-state"], [SEARCHES, "desk-opencode"], [BOARDS, "desk-board"]].map(([name, crate]) => {
   const there = [name, join(TOOLS, name)].find((one) => existsSync(join(from, one)));
   if (uses.includes(crate) && !there) stop(`Програмата вече ползва ${name}, а той не е построен до нея.`);
   return [there, join(TOOLS, name)];
@@ -60,7 +64,7 @@ const inTools = [[ASKS, "desk-secret-use"], [HELPS, "desk-secret-use"], [SERVES,
 const { resources, externalBin } = JSON.parse(readFileSync(join(app, "src-tauri/tauri.conf.json"), "utf8")).bundle;
 if (resources || externalBin) stop("В tauri.conf.json вече има файлове, които вървят с програмата. Този скрипт не ги взема.");
 /** Each file where it is now, and where it goes. */
-const carried = built.filter((name) => ![ASKS, HELPS, SERVES, LIMITS, ...FOR_TESTS].includes(name)).map((name) => [name, name]);
+const carried = built.filter((name) => ![ASKS, HELPS, SERVES, LIMITS, SEARCHES, BOARDS, ...FOR_TESTS].includes(name)).map((name) => [name, name]);
 carried.push(...inTools.filter(([there]) => there));
 
 for (const [name] of carried) {
@@ -81,7 +85,7 @@ try {
   stop(e.message);
 }
 
-const mine = [PROGRAM, HELPER, ...Object.keys(PAGES), "LICENSE.txt", "THIRD-PARTY-LICENSES.txt", join(TOOLS, ASKS), join(TOOLS, HELPS), join(TOOLS, SERVES), join(TOOLS, LIMITS)];
+const mine = [PROGRAM, HELPER, ...Object.keys(PAGES), "LICENSE.txt", "THIRD-PARTY-LICENSES.txt", join(TOOLS, ASKS), join(TOOLS, HELPS), join(TOOLS, SERVES), join(TOOLS, LIMITS), join(TOOLS, SEARCHES)];
 /** The files in the folder, with those in its folders. */
 const filesIn = (folder) => readdirSync(folder, { recursive: true }).filter((name) => !statSync(join(folder, name)).isDirectory());
 if (existsSync(to)) {
@@ -110,5 +114,5 @@ console.log(`Програмата е версия ${numberIn(readFileSync(progra
 console.log("Пътища от този компютър в нея: 0.");
 console.log(`Папката е готова, ${(size / 1024 / 1024).toFixed(1)} MB: ${filesIn(to).join(", ")}`);
 console.log(to);
-if (BACK.length) console.log(`До нея: ${BACK.join(" и ")}, за връщане на данните към 0.5.1.`);
+if (BACK.length) console.log(`До нея: ${BACK.join(" и ")}, за връщане на данните към 0.6.1.`);
 if (!licences) console.log("БЕЗ ЛИЦЕНЗИТЕ: тази папка е само за твоите компютри. За да се даде на друг, трябва --licences.");

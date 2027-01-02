@@ -49,6 +49,9 @@ pub enum Event {
     /// The relay did not let this through to OpenCode, and the turn ends. The model reads one of
     /// [`Held::WORDS`] in its place.
     Held(Held),
+    /// Our own search could not be made ready, so OpenCode has none in the text of files. Its own would
+    /// print `.env`.
+    NoSearch,
     /// Not known to the library: for a count of what is missed.
     Other(String),
 }
@@ -73,6 +76,37 @@ pub struct Tool {
 pub struct Permission {
     pub id: u64,
     pub tool: Tool,
+    /// The fields of the request that are not known here, by their names: who shows it can say that there is
+    /// more than what is shown.
+    pub unknown: Vec<String>,
+}
+
+impl Permission {
+    /// `params` of `session/request_permission`.
+    pub(crate) fn read(id: u64, params: &Value, tool: Tool) -> Self {
+        const AROUND: [&str; 3] = ["sessionId", "toolCall", "options"];
+        const OF_TOOL: [&str; 9] = [
+            "toolCallId",
+            "name",
+            "title",
+            "kind",
+            "status",
+            "rawInput",
+            "content",
+            "locations",
+            "_meta",
+        ];
+        const META: [&str; 1] = ["opencode/child-session"];
+        let call = &params["toolCall"];
+        let others = |of: &Value, known: &[&str]| -> Vec<String> {
+            let all = of.as_object().into_iter().flatten();
+            let said = all.filter(|(name, value)| !known.contains(&&***name) && !value.is_null());
+            said.map(|(name, _)| name.clone()).collect()
+        };
+        let parts =
+            [others(params, &AROUND), others(call, &OF_TOOL), others(&call["_meta"], &META)];
+        Self { id, tool, unknown: parts.concat() }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -181,5 +215,26 @@ pub fn read_end(answer: &Result<Value, String>) -> TurnEnd {
             "max_tokens" | "max_turn_requests" => TurnEnd::TooLong,
             other => TurnEnd::Failed(other.into()),
         },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn what_a_request_says_beside_the_known_is_named() {
+        let call = json!({ "toolCallId": "c", "name": "shell", "title": "dir", "kind": "execute", "status": "pending",
+            "rawInput": { "command": "dir", "anything": 1 }, "content": [], "locations": [],
+            "_meta": { "opencode/child-session": {} } });
+        let of = |params: &Value| Permission::read(1, params, Tool::default()).unknown;
+        let plain = json!({ "sessionId": "s", "toolCall": call, "options": [] });
+        assert_eq!(of(&plain), [] as [&str; 0]);
+        let mut more = plain;
+        (more["risk"], more["quiet"]) = (json!("high"), Value::Null);
+        more["toolCall"]["network"] = json!(true);
+        more["toolCall"]["_meta"]["opencode/new"] = json!({});
+        assert_eq!(of(&more), ["risk", "network", "opencode/new"]);
     }
 }

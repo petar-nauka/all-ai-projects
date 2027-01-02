@@ -574,7 +574,7 @@ fn what_gets_no_draft_is_named() {
     let most = "a".repeat(DRAFT_LIMITS.text as usize);
     p.files.write_draft(p.root, draft(&p, "а.md", &most)).unwrap();
     assert_eq!(refused("а.md", &format!("{most}a")), "draftTooLarge");
-    for keys in [".env", "Сайт/.ENV", ".env.local"] {
+    for keys in [".env", "Сайт/.ENV", ".env.local", "prod.env", ".env/auth.json"] {
         assert_eq!(refused(keys, "KEY=1"), "draftOfKeys", "{keys}");
     }
     p.files.write_draft(p.root, draft(&p, ".env.example", "KEY=")).unwrap();

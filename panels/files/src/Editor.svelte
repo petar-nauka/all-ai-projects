@@ -18,6 +18,7 @@
   import Preview from "./Preview.svelte";
   import { passage, type Passage } from "./proposal";
   import QuickOpen from "./QuickOpen.svelte";
+  import { holdsKeys } from "./holdsKeys";
   import SendExcerpt from "./SendExcerpt.svelte";
   import { clock, W, when } from "./words";
 
@@ -229,7 +230,7 @@
 
 <svelte:window onkeydowncapture={keys} onblur={() => void docs.keepNow()} />
 
-<div class="editor" bind:this={editor}>
+<div class="editor" data-letters="files" bind:this={editor}>
   <div class="top">
     <div class="line" bind:clientWidth={width}>
       {#if many}
@@ -404,6 +405,7 @@
     {files}
     {recipients}
     {part}
+    keys={holdsKeys(part.doc.path) ? [part.doc.path] : []}
     {hand}
     close={() => {
       part = null;

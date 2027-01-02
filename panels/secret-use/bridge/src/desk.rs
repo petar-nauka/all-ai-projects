@@ -12,8 +12,9 @@ use desk_secret_use::{
 use desk_secrets::{Hidden, Project, SecretError, State, Store};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsStr;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -66,6 +67,9 @@ pub struct Note {
     pub gone: bool,
     /// It is of the key of an MCP server. The view of its session says it too.
     pub server: bool,
+    /// It got the names in a `.env`. This stands beside any other, until he has read it
+    /// or the session is started again.
+    pub names: bool,
 }
 
 /// A question that waits, for the window itself: whose it is, and nothing of what is asked.
@@ -223,20 +227,24 @@ fn forget(now: &mut Now, session: &str) {
 /// The session has ended. Why its question went away he has still to read: the two can come in either
 /// order. The rest says nothing any more.
 fn over(now: &mut Now, session: &str) {
-    now.notes.retain(|note| note.session != session || note.gone);
+    now.notes.retain(|note| note.session != session || note.gone || note.names);
 }
 
 /// Something of the session has begun: what was refused before it is old now.
 fn old(now: &mut Now, session: &str) {
-    now.notes.retain(|note| note.session != session || note.closed);
+    now.notes.retain(|note| note.session != session || note.closed || note.names);
 }
 
 /// The newest for a session. That it may not ask is more than any single refusal.
 fn note(now: &mut Now, new: Note) {
+    if new.names {
+        now.notes.retain(|note| note.session != new.session || !note.names);
+        return now.notes.push(new);
+    }
     if !new.closed && now.notes.iter().any(|note| note.session == new.session && note.closed) {
         return;
     }
-    forget(now, &new.session);
+    now.notes.retain(|note| note.session != new.session || note.names);
     now.notes.push(new);
 }
 
@@ -267,6 +275,7 @@ impl Window for Place {
             read: false,
             gone: false,
             server: false,
+            names: false,
         };
         self.change(|now| match news {
             News::QuestionGone { number, session, words } => {
@@ -293,6 +302,9 @@ impl Window for Place {
                 now.ended.drain(..many);
             }
             News::Refused { session, words } => note(now, says(session, words)),
+            News::Named { session, words } => {
+                note(now, Note { names: true, ..says(session, words) });
+            }
             News::MayNotAsk { session, words } => {
                 note(now, Note { closed: true, ..says(session, words) });
             }
@@ -341,6 +353,11 @@ impl UseDesk {
     /// Before a session is started: what [`Word::variable`] gives goes into its variables.
     pub fn word(&self) -> io::Result<Word> {
         self.with(Uses::word).unwrap_or_else(|| Err(closes()))
+    }
+
+    /// See [`Uses::asks_by_itself`].
+    pub fn asks_by_itself(&self, session: &str, line: &str, path: &OsStr, tool: &Path) -> bool {
+        self.with(|uses| uses.asks_by_itself(session, line, path, tool)).unwrap_or(false)
     }
 
     /// When it runs.
@@ -483,7 +500,7 @@ impl UseDesk {
 
     pub fn let_ask_again(&self, session: &str) {
         self.with(|uses| uses.let_ask_again(session));
-        self.place.change(|now| forget(now, session));
+        self.place.change(|now| now.notes.retain(|note| note.session != session || note.names));
     }
 
     /// He has read what was told of this session.
@@ -537,6 +554,11 @@ impl UseDesk {
     pub fn asks_for_a_server(&self, project: &Project, codex: bool, said: &[KeySaid]) -> bool {
         let servers = self.carried_of(project, codex);
         self.with(|uses| uses.asks_for_a_server(project, codex, &servers, said)) == Some(true)
+    }
+
+    /// Whether he has ticked a helper for this project.
+    pub fn has_helpers(&self, project: &Project) -> bool {
+        self.helpers.choices(project).is_some()
     }
 
     /// For [`Session`].
@@ -797,6 +819,23 @@ mod tests {
     }
 
     #[test]
+    fn that_names_were_given_stands_beside_a_refusal_until_he_has_read_it() {
+        let (place, _) = place();
+        let given = |words: &str| News::Named { session: "а".into(), words: words.into() };
+        place.tell(given("от .env"));
+        place.tell(refused("а", "отказ"));
+        place.tell(given("от .env, app/.env"));
+        let both =
+            [("а".into(), "отказ".into(), false), ("а".into(), "от .env, app/.env".into(), false)];
+        assert_eq!(notes(&place), both);
+        place.tell(may_not("а"));
+        assert_eq!(notes(&place).len(), 2);
+        place.tell(started(5, "а"));
+        place.change(|now| over(now, "а"));
+        assert_eq!(notes(&place), both[1..]);
+    }
+
+    #[test]
     fn of_the_refusals_only_the_newest_for_a_session_stays() {
         let (place, _) = place();
         for (session, words) in [("а", "първи"), ("б", "друг"), ("а", "втори")] {
@@ -949,6 +988,7 @@ mod tests {
             first: std::process::id(),
             group: Arc::new(All),
             helpers: true,
+            names: false,
             codex: false,
             servers: vec![],
             marks: vec![],
@@ -1110,7 +1150,7 @@ mod tests {
             "at command how not_asked number secrets session since title"
         );
         assert_eq!(now["ended"][0]["how"], json!({"exit": 0}));
-        assert_eq!(names(&now["notes"][0]), "closed helper read server session words");
+        assert_eq!(names(&now["notes"][0]), "closed helper names read server session words");
         let said: Said = serde_json::from_value(json!("untilTheEnd")).unwrap();
         assert_eq!(said, Said::UntilTheEnd);
         let kept = Kept {

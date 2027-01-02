@@ -59,7 +59,8 @@ await trial(async () => {
   const seen = (id) => w.js(`(l=>l&&[l.dataset.kind,l.querySelector("input").checked,!l.querySelector("input").disabled])(document.querySelector(${q(row(id))}))`);
   const toPage = async () => {
     await w.click("#tab-overview");
-    await press("#ending");
+    await w.page("#day");
+    await w.page("#ending");
     await appears(".ending [data-what=count]");
   };
   const closeAll = async () => {
@@ -163,11 +164,15 @@ await trial(async () => {
   await toPage();
   await is(terminal, "later");
   check("the record is said to be older, and there is a tick again", [(await words(`${row(terminal)} .what`)).includes("след него е работила"), (await seen(terminal))[1]], [true, true]);
-  // And in „Денят“ the button to here.
-  await w.click(".ending [data-do=back]");
-  await press("#day");
-  await press(".day [data-do=ending]");
+  // The two parts of „Денят“, and the way back past both.
+  await press(".ending [data-part-of=day]");
+  await appears(".day [data-what=record]");
+  check("the first part, with the keyboard on its press", await w.js(`[document.activeElement?.dataset.partOf,document.activeElement?.ariaPressed]`), ["day", "true"]);
+  await press(".day #ending");
   await appears(".ending [data-what=count]");
+  await w.click(".ending [data-do=back]");
+  check("back leads past both parts", await w.js(`!document.querySelector(".ending, .day")&&!!document.querySelector("#day")`));
+  await toPage();
   await closeAll();
 
   console.log("After a new start of the program");

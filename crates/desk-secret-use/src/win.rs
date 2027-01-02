@@ -34,7 +34,8 @@ use windows_sys::Win32::Security::{
 use windows_sys::Win32::Storage::FileSystem::{
     BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO, FILE_FLAG_FIRST_PIPE_INSTANCE,
     FILE_FLAG_OVERLAPPED, FileBasicInfo, GetFileInformationByHandle, GetFileInformationByHandleEx,
-    PIPE_ACCESS_DUPLEX, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND, ReadFile, WriteFile,
+    GetFinalPathNameByHandleW, PIPE_ACCESS_DUPLEX, PIPE_ACCESS_INBOUND, PIPE_ACCESS_OUTBOUND,
+    ReadFile, WriteFile,
 };
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
@@ -423,6 +424,23 @@ pub fn identity(file: &File) -> Result<(u32, u64)> {
     checked(unsafe { GetFileInformationByHandle(file.as_raw_handle(), &raw mut about) })?;
     let number = u64::from(about.nFileIndexHigh) << 32 | u64::from(about.nFileIndexLow);
     Ok((about.dwVolumeSerialNumber, number))
+}
+
+/// Where an open file lies, without links and short names, and how many names it has on its disk.
+pub fn place(file: &File) -> Result<(PathBuf, u32)> {
+    let mut about = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the file is open and the structure is of the kind that the call writes.
+    checked(unsafe { GetFileInformationByHandle(file.as_raw_handle(), &raw mut about) })?;
+    let mut text = vec![0; 32 * 1024];
+    // SAFETY: the buffer is as long as it is said to be.
+    let length = unsafe {
+        GetFinalPathNameByHandleW(file.as_raw_handle(), text.as_mut_ptr(), text.len() as u32, 0)
+    } as usize;
+    // A longer one would be the length that is needed.
+    match text.get(..length) {
+        Some(path) if length > 0 => Ok((OsString::from_wide(path).into(), about.nNumberOfLinks)),
+        _ => Err(Error::last_os_error()),
+    }
 }
 
 /// From now on the user can read what is in this folder, start it and remove it, and nobody can write in it. As

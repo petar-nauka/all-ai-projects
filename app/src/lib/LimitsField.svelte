@@ -7,6 +7,7 @@
   import { openAddress, type Session } from "./desk";
   import { askLimits, letLimitsLine, type Limits, limitsOf, nothingYet, rowsOf, shortOf, stepOf } from "./limits";
   import { W } from "./limits-words";
+  import { paidAndLeft } from "./paidWords";
   import { room } from "./room.svelte";
   import { T as OfWindows } from "./windowsLoginWords";
 
@@ -39,7 +40,7 @@
   const terminal = $derived(!codex && session.way === "terminal");
   const talk = $derived(!codex && !terminal);
   const label = $derived(room.profileLabel(session.profile));
-  /** The service that is paid from a credit: there is no limit for the hours and the week. */
+  /** Another model, by use or free: there is no limit for the hours and the week. */
   const service = $derived(room.serviceOf(session.profile));
   /** Nor with a login that is set in Windows: what stands here would be of the login in its folder. */
   const fromWindows = $derived(room.paidTo(session) === "windows");
@@ -112,8 +113,8 @@
   {#if open && failed && !byUse}<p class="failed" role="status" data-what="limits-failed">{W.failed}</p>{/if}
   {#if open && service}
     <div class="body">
-      <p data-what="credit">{W.credit(service.name)}</p>
-      <button data-control="quiet" data-do="money" title={service.moneyPage} onclick={() => openAddress(service.moneyPage)}>{W.spending}</button>
+      <p data-what="credit">{paidAndLeft(service, room.places)}</p>
+      {#if service.moneyPage}{const page = $derived(service.moneyPage)}<button data-control="quiet" data-do="money" title={page} onclick={() => openAddress(page)}>{W.spending}</button>{/if}
       {@render everyone()}
     </div>
   {:else if open && fromWindows}

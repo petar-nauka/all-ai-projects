@@ -27,6 +27,10 @@ pub(crate) struct Request {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Asks {
     List,
+    /// The names in the `.env` files of a folder of the project, without the values.
+    Names {
+        folder: Option<String>,
+    },
     Run {
         /// The variable, and the name or the number of the secret.
         secrets: Vec<(String, String)>,

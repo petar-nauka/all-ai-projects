@@ -272,7 +272,7 @@ export const M = inBoth(
       },
       notice: (hour) => `The message for ${hour} was not sent`,
       closing: (n) =>
-        `${count(n, "message is waiting for its time and will not go", "messages are waiting for their time and will not go")} while the program is closed.`,
+        `${count(n, "message is waiting for its time and will not go", "messages are waiting for their time and will not go")} while the app is closed.`,
     },
 
     limit: {

@@ -271,6 +271,8 @@ fn maker(profile: &Profile) -> Option<String> {
 fn told(now: &Arrangement, profiles: &[Profile]) -> Vec<Session> {
     let all = now.projects.iter().flat_map(|project| {
         let open = project.sessions.sessions.iter().filter(|s| !s.closed);
+        // The file of a table lies in the project: one that works in a copy has another.
+        let open = open.filter(|s| s.copy.is_none());
         let known = open.map(|s| (s, profiles.iter().find(|p| p.id == s.profile)));
         // OpenCode takes no part yet: nothing of a table is given to it.
         let known = known.filter(|(_, p)| p.is_none_or(|p| p.client != Client::OpenCode));

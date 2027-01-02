@@ -7,10 +7,12 @@ use crate::view::{GroupView, MarkView, ProjectView, Row, Switch, Update, Where, 
 use desk_accounts::Answer;
 use desk_claude_state::Standing;
 use desk_overview::{
-    Class, Conversation, Diagnostic, Entry, Group, Heard, Kept, Kind, Overview, Place, State, Time,
+    Class, Conversation, Diagnostic, Entry, Group, Heard, Kept, Kind, Look, Overview, Place, State,
+    Time,
 };
 use desk_tasks::{State as TaskState, Task};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -70,6 +72,8 @@ struct Picture {
     /// The name of each task and its question while it waits.
     tasks: BTreeMap<i64, (String, Option<String>)>,
     questions: BTreeMap<i64, String>,
+    /// What can be answered on the row of a session, in the form of the window.
+    answers: BTreeMap<i64, Value>,
     front: Option<i64>,
     silent: bool,
     trouble: Option<String>,
@@ -267,6 +271,18 @@ impl Desk {
         });
     }
 
+    /// What of the session can be answered without opening it, for the page as it is, after its question.
+    /// It is dropped with the question.
+    pub fn set_answer(&self, session: i64, answer: Option<Value>) {
+        self.change(|p| {
+            match answer {
+                Some(answer) => p.answers.insert(session, answer),
+                None => p.answers.remove(&session),
+            };
+            Heard::default()
+        });
+    }
+
     /// The session that the user really sees, in a window that has the keyboard. `None` when the
     /// window is hidden, another program is in front, or something else is on the screen.
     pub fn set_front(&self, session: Option<i64>) {
@@ -312,6 +328,14 @@ impl Desk {
     /// background. Not of a session of which nothing was heard.
     pub fn rests(&self, session: i64) -> bool {
         lock(&self.0.picture).overview.own(session).is_some_and(|own| own.rests())
+    }
+
+    /// Whether its last turn was stopped or failed: it does nothing, but nobody says whether a command of it
+    /// still goes on.
+    pub fn broke_off(&self, session: i64) -> bool {
+        let picture = lock(&self.0.picture);
+        let look = picture.overview.own(session).map(|own| own.look());
+        matches!(look, Some(Look::Stopped | Look::Failed))
     }
 
     /// As if the notice of this session was pressed.
@@ -534,6 +558,8 @@ impl Picture {
                 self.questions.remove(&session);
             }
         }
+        let questions = &self.questions;
+        self.answers.retain(|session, _| questions.contains_key(session));
         let shown: Vec<_> = self.notices.iter().map(|(session, kind)| (*session, *kind)).collect();
         for (session, kind) in shown {
             let class = Some(kind.class());
@@ -579,10 +605,13 @@ impl Picture {
             let own = self.questions.get(&entry.session);
             own.or(task.and_then(|(_, question)| question.as_ref())).cloned()
         };
+        let waits = entry.group == Group::Waits;
+        let answer = self.answers.get(&entry.session).filter(|_| waits).cloned();
         Row {
+            answer,
             words: entry.words(),
             short: short::of_entry(&entry.what),
-            question: (entry.group == Group::Waits).then(asked).flatten(),
+            question: waits.then(asked).flatten(),
             project_name: self.names.projects.get(&entry.project).cloned(),
             session_name: self.sessions.get(&entry.session).and_then(|(_, name)| name.clone()),
             account_name: self.names.accounts.get(&entry.account).cloned(),

@@ -46,12 +46,12 @@ await trial(async () => {
 
   console.log("Where it is");
   check("nothing is kept yet and nothing is copied", [existsSync(join(data, "secrets.desk")), copied()], [false, null]);
-  await w.click("#secrets");
+  await w.page("#secrets");
   await appears("[data-empty]");
   check("„Тайни“ opens beside „Акаунти“", await words(".secrets h1"), "Тайни");
   check("its way back says where to", await words(".secrets [data-do=back]"), "← Общ преглед");
   await w.click(".secrets [data-do=back]");
-  await appears("#secrets");
+  await appears("section.overview");
   check("and goes there, where the key is named", await w.js(`[...document.querySelectorAll("footer")].some(e=>e.innerText.includes("Ctrl+Shift+T тайните и обратно"))`));
   await w.click(`[data-tab="1"] .name`);
   const front = `document.querySelector("[data-tab] [role=tab][aria-selected=true]")?.closest("[data-tab]").dataset.tab ?? null`;
@@ -76,6 +76,7 @@ await trial(async () => {
   const offered = `[...document.querySelectorAll("dialog fieldset label:has([data-project])")].map(e=>e.innerText.trim())`;
   await w.click(".secrets [data-do=add]");
   await appears("dialog [data-field=name]");
+  await w.click("dialog [data-whom=chosen]");
   const known = await w.js(offered);
   check("both are offered, by name", [known.length, known[0].startsWith(shop)], [2, true]);
   await byKey();
@@ -83,17 +84,18 @@ await trial(async () => {
   check("the key does not take an open form away", await has("dialog [data-field=name]"));
   await put("name", NAMES[0]);
   await put("value", SHOP);
+  await w.click("dialog [data-whom=chosen]");
   await w.click(`dialog [data-project="1"]`);
   await w.click("dialog [data-do=act]");
   await goes("dialog");
   await w.until(`${secrets}.length===1`);
   check("the new one is in the list, for its project", await words("[data-for]"), `за ${shop}`);
-  check("a session does not know of it yet: said, with the way to the line", (await words("[data-not-known]"))?.startsWith("Сесия не знае за тези тайни, докато в CLAUDE.md"));
+  check("a new session learns of it by itself: said, with the way to its text", (await words("[data-told]"))?.startsWith("Нова сесия научава при старта си"));
   await w.click("[data-do=line]");
-  await appears(".uses [data-how][open] [data-line]");
-  check("„Към реда“ goes to it, with the keyboard there", await w.js(`document.activeElement?.matches(".uses [data-how] summary")`));
+  await appears(".uses [data-how][open]");
+  check("„Виж какво ѝ се казва“ goes to it, with the keyboard there", await w.js(`document.activeElement?.matches(".uses [data-how] summary")`));
   await w.click(".uses [data-do=back]");
-  await appears("[data-not-known]");
+  await appears("[data-told]");
   check("and the way back is to the page, with the keyboard on „Ползване на тайните“", await w.js("document.activeElement?.dataset.do"), "uses");
   await w.click(".secrets [data-do=add]");
   await put("name", NAMES[1]);
@@ -119,6 +121,7 @@ await trial(async () => {
   await w.js("1"); // The list may come late, and only a look waits for it.
   await w.click(".secrets [data-do=add]");
   await appears("dialog [data-field=name]");
+  await w.click("dialog [data-whom=chosen]");
   check("and one that was removed is offered no more", await w.js(offered), ["Друго име"]);
   await w.key("Escape", "Escape", 27);
   await goes("dialog");
@@ -196,13 +199,6 @@ await trial(async () => {
   console.log("skip „Спри всичко и затвори“ in the corner: the icon is only on the desktop that is seen");
 
   console.log("The nine looks");
-  const opened = `document.querySelector("#look-choice")?.matches(":popover-open")`;
-  const choose = async (what, value) => {
-    if (!(await w.js(opened))) await w.click("[data-do=look]");
-    await w.until(opened);
-    await w.click(`#look-choice input[name=${what}][value="${value}"]`);
-    await w.until(`document.querySelector('#look-choice input[name=${what}][value="${value}"]').checked`);
-  };
   const readable = async (what) => {
     const { least, window, panels } = await measureHere(w, what);
     check(`${what} can be read, ${least.toFixed(2)} to 1 at the least`, [...window, ...panels], []);
@@ -211,11 +207,8 @@ await trial(async () => {
   for (const look of ["modern", "2026", ...SEVEN])
     for (const theme of ["light", "dark"]) {
       if (await has(".secrets")) await w.click(".secrets [data-do=back]");
-      await choose("theme", theme);
-      await choose("colours", look);
-      await w.key("Escape", "Escape", 27);
-      await w.until(`!${opened}`);
-      await w.click("#secrets");
+      await w.wear({ theme, colours: look });
+      await w.page("#secrets");
       await appears(`[data-secret="2"]`);
       await press(1, "copy");
       await appears("[data-copied]");
@@ -238,7 +231,7 @@ await trial(async () => {
 
   console.log("What is left behind");
   await w.click(".secrets [data-do=back]");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("h1");
   check("„Диагностика“ names none of them", await w.js(`${q([...VALUES, ...NAMES])}.filter(v=>document.body.innerText.includes(v))`), []);
   all = family(w.pid);

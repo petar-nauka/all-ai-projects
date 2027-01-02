@@ -1,6 +1,6 @@
 //! The request against a server of our own on this computer. GitHub is never asked here.
 
-use desk_newer::{Answer, Patience, Repository, Server, ask};
+use desk_newer::{Answer, End, Patience, Repository, Server, Version, ask, ask_opencode, end_of};
 use std::io::{ErrorKind, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
@@ -162,6 +162,33 @@ fn it_is_led_once_and_only_to_the_same_server() {
     assert!(other.heard().is_empty());
 }
 
+/// The account was renamed: 0.6.1 asks the old name, and GitHub leads it to the number of the repository.
+#[test]
+fn a_renamed_account_still_tells_of_the_newest_version() {
+    let here = Here::new(|nth, port, one| {
+        let to = format!("Location: http://127.0.0.1:{port}/repositories/7/releases/latest\r\n");
+        let release = br#"{"tag_name":"v0.6.5","draft":false,"prerelease":false,"body":""}"#;
+        let answer = if nth == 0 {
+            whole("301 Moved Permanently", &to, br#"{"message":"Moved Permanently"}"#)
+        } else {
+            whole("200 OK", "", release)
+        };
+        say(one, &answer);
+    });
+    let old = Repository::new("an-old-name/some-program").unwrap();
+    let (end, release) = end_of(&ask(Server::Here(here.port), &old, SHORT));
+    assert_eq!(end, End::Told);
+    assert_eq!(Some(release.unwrap().version), Version::new("0.6.5"));
+    let first: Vec<_> = here.heard().iter().map(|lines| lines[0].clone()).collect();
+    assert_eq!(
+        first,
+        [
+            "GET /repos/an-old-name/some-program/releases/latest HTTP/1.1",
+            "GET /repositories/7/releases/latest HTTP/1.1",
+        ]
+    );
+}
+
 #[test]
 fn a_very_long_answer_is_not_read_to_its_end() {
     let here = Here::new(|_, _, one| {
@@ -207,5 +234,38 @@ fn one_that_never_answers_and_one_that_never_ends_are_left() {
         let at = Instant::now();
         assert_eq!(here.ask(), Answer::Nobody);
         assert!(at.elapsed() < Duration::from_secs(10), "{:?}", at.elapsed());
+    }
+}
+
+#[test]
+fn npm_is_asked_for_the_names_of_the_versions_alone() {
+    let says = |status: &'static str, body: &'static str| {
+        Here::new(move |_, port, mut one| {
+            let to = format!("http://127.0.0.1:{port}/other");
+            let head = format!(
+                "HTTP/1.1 {status}\r\nConnection: close\r\nLocation: {to}\r\nContent-Length: {}\r\n\r\n",
+                body.len()
+            );
+            let _ = one.write_all((head + body).as_bytes());
+        })
+    };
+    let tags = r#"{"beta":"0.0.0-beta-1","latest":"2.7.0"}"#;
+    let here = says("200 OK", tags);
+    assert_eq!(ask_opencode(Server::Here(here.port), SHORT), Version::new("2.7.0"));
+    let heard = here.heard();
+    assert_eq!(heard.len(), 1);
+    assert!(heard[0][0].starts_with("GET /-/package/@opencode%2fcli-windows-x64/dist-tags "));
+    let agent = heard[0].iter().find(|line| line.starts_with("User-Agent: "));
+    assert_eq!(agent.map(String::as_str), Some("User-Agent: desktop-client"));
+    for (status, body) in [
+        ("200 OK", "<html>"),
+        ("200 OK", r#"{"latest":"2.7.0-beta.1"}"#),
+        ("200 OK", r#"{"latest":7}"#),
+        ("404 Not Found", tags),
+        ("302 Found", tags),
+    ] {
+        let here = says(status, body);
+        assert_eq!(ask_opencode(Server::Here(here.port), SHORT), None, "{status} {body}");
+        assert_eq!(here.heard().len(), 1, "it is not led elsewhere");
     }
 }

@@ -23,6 +23,8 @@ pub const DESK_MCP: &str = env!("CARGO_BIN_EXE_desk-mcp");
 pub const STAND_IN: &str = env!("CARGO_BIN_EXE_desk-secret-stand-in");
 pub const COMMAND: &str = "desk-secret-stand-in";
 pub const KEY: &str = "example-Shop/key+7f3a=not-real";
+/// The name of a session with a model of another company.
+pub const NAMES: &str = "names";
 pub const OTHER: &str = "another_made_up_value_55";
 /// Long, because this computer may be busy with something else.
 pub const SOON: Duration = Duration::from_secs(60);
@@ -136,6 +138,8 @@ pub struct Desk {
     pub data: PathBuf,
     pub root: PathBuf,
     pub place: tempfile::TempDir,
+    /// What plays the client of the next session.
+    pub client: PathBuf,
 }
 
 pub fn desk() -> Desk {
@@ -199,7 +203,8 @@ pub fn desk_where(
     };
     let uses = Arc::new(Uses::start(setup, person.clone()).unwrap());
     let _ = person.uses.set(Arc::downgrade(&uses));
-    Desk { servers, uses: Some(uses), person, store, data, root, place }
+    let client = STAND_IN.into();
+    Desk { servers, uses: Some(uses), person, store, data, root, place, client }
 }
 
 /// What the window gives: the names that Windows needs, and a PATH with the stand-in in it.
@@ -269,7 +274,8 @@ impl Desk {
     ) -> Talk {
         let word = self.uses().word().unwrap();
         let (name, content) = word.variable();
-        let mut talk = Talk::start(&self.project(project).folder, &[(name, &content)]);
+        let folder = self.project(project).folder;
+        let mut talk = Talk::start(&self.client, &folder, &[(name, &content)]);
         let session = Session {
             id: id.into(),
             name: format!("Сесия {id}"),
@@ -279,6 +285,7 @@ impl Desk {
             first: talk.child.id(),
             group: talk.job.clone(),
             helpers: true,
+            names: id == NAMES,
             codex: codex.is_some(),
             servers,
             marks: codex.map(ForCodex::marks).unwrap_or_default(),
@@ -317,8 +324,8 @@ pub struct Done {
 }
 
 impl Talk {
-    fn start(folder: &str, variables: &[(&str, &str)]) -> Self {
-        let mut command = Command::new(STAND_IN);
+    fn start(client: &Path, folder: &str, variables: &[(&str, &str)]) -> Self {
+        let mut command = Command::new(client);
         command.arg("session").envs(variables.iter().copied()).current_dir(folder);
         // What an asker has must not reach a command.
         command.env("NODE_OPTIONS", "--made-up").env("CLAUDE_CONFIG_DIR", "made up");

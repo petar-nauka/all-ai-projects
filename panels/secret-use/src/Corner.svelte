@@ -239,7 +239,7 @@
       {@attach () => () => (over = false)}
       onmousedown={(e) => (e.target as Element).closest("[data-text]") || e.preventDefault()}
     >
-      {#each notes as note (note.session)}{@render word(note)}{/each}
+      {#each notes as note (`${note.names} ${note.session}`)}{@render word(note)}{/each}
       {#each told.now.running as run (run.number)}{@render line(run)}{/each}
       {#each told.now.helpers.running as run (run.number)}{@render task(run, seconds(run, now), true)}{/each}
       {#each told.now.helpers.waiting as run (run.number)}{@render task(run, H.waits, true)}{/each}

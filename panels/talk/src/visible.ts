@@ -1,5 +1,6 @@
-/** Signs that have no picture, or that turn the direction of the letters around. */
-const HIDDEN = /\r(?!\n)|(?![\r\n\t])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u115f\u1160\u2800\u3164\uffa0]/gu;
+/** Signs that have no picture, or that turn the direction of the letters around. The same as `is_hidden_sign` in
+ * core/src/view.rs: `hidden-signs.json` holds both to one list. */
+const HIDDEN = /\r(?!\n)|(?![\r\n\t])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\u115f\u1160\u2065\u2800\u3164\uffa0]/gu;
 /** The sign that joins several pictures into one, as in a family, hides nothing. */
 const JOINER = /[\p{Extended_Pictographic}\p{Emoji_Modifier}\ufe0f]\u200d(?=\p{Extended_Pictographic})/gu;
 

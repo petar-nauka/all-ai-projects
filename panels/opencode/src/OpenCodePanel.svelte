@@ -11,6 +11,7 @@
   is what the window draws on some of them, by its name; without it they keep their words.
   With `reads` nothing can start: the window says why. `stopped` is why nothing may be sent now to a
   program that works; what it has begun goes on. `first` is what the window says before the first message.
+  `warnsOf` is what the window says of a file that the line names with `@`, before it is sent.
 -->
 <script lang="ts">
   import type { Snippet } from "svelte";
@@ -21,15 +22,16 @@
   import Beside from "./Beside.svelte";
   import CostLine from "./CostLine.svelte";
   import Head from "./Head.svelte";
+  import UntilEnd from "./UntilEnd.svelte";
   import OwnEntry from "./OwnEntry.svelte";
   import { OpenCodeTalk } from "./talk.svelte";
-  import { folds, restOf, W } from "./words";
+  import { folds, restOf, untilEndOf, W, wantedOf } from "./words";
   // The last: what the frame says for its cards and their words wins over a rule of the same weight
   // in the components above.
   import Panel from "desk-talk/Panel.svelte";
 
-  type Given = { program: string; place: string; head?: boolean; reads?: boolean; paid?: Paid; stopped?: string; keep?: boolean; sign?: Signs; first?: Snippet };
-  let { program, place, head: line = true, reads = false, paid: given, stopped, keep = true, sign, first }: Given = $props();
+  type Given = { program: string; place: string; head?: boolean; reads?: boolean; paid?: Paid; stopped?: string; toOwn?: () => void; keep?: boolean; sign?: Signs; first?: Snippet; warnsOf?: (path: string) => string | null };
+  let { program, place, head: line = true, reads = false, paid: given, stopped, toOwn, keep = true, sign, first, warnsOf }: Given = $props();
   const talk = $derived(new OpenCodeTalk(place));
   const above = $derived(conversationAt(place));
   $effect.pre(() => above.shows(talk));
@@ -50,14 +52,14 @@
     if (top.why === "authentication_failed") return W.card.noKey(service);
     if (top.why === "billing_error") return W.card.noCredit(service);
     if (top.why === "rate_limit") return W.card.limit(service);
-    return top.why === "model_not_found" ? W.card.noModel(model, service) : "";
+    return top.why === "model_not_found" ? (service === "OpenRouter" ? W.card.nobody(model) : W.card.noModel(model, service)) : "";
   });
 </script>
 
 <div class="opencode">
-<Panel {talk} who={WHO} {program} waits {reads} {paid} {keep} {sign} headed={line || above.details} bind:asked={above.asked} {folds} quotes {deaf} service={top?.paid.service}>
+<Panel {talk} who={WHO} {program} waits {reads} {paid} {keep} {sign} headed={line || above.details || !!top?.allowed.length} bind:asked={above.asked} {folds} wants={wantedOf} untilEnd={(one) => untilEndOf(top?.about[one.number]?.session)} quotes {deaf} service={top?.paid.service} {warnsOf}>
   {#snippet head()}
-    {#if top}<Head {top} {above} {line} {paid} />{/if}
+    {#if top}<Head {top} {above} {line} {paid} /><UntilEnd allowed={top.allowed} takeBack={talk.takeBack} />{/if}
   {/snippet}
   {#snippet own(entry, link)}<OwnEntry {entry} {link} />{/snippet}
   {#snippet last()}
@@ -74,7 +76,9 @@
   {#snippet notices(then)}
     {const problem = $derived(top?.problem)}
     {#if problem?.kind === "version"}
-      <div class="card" data-problem="version" role="alert"><p>{W.card.version(visible(problem.found ?? W.card.noVersion), problem.checked)}</p></div>
+      <div class="card" data-problem="version" role="alert"><p>{W.card.version(visible(problem.found ?? W.card.noVersion), problem.checked)}</p>
+        {#if toOwn}<div class="buttons"><button data-control="main" data-do="to-own" onclick={toOwn}>{W.card.toOwn(problem.checked)}</button></div>{/if}
+      </div>
     {:else if problem?.kind === "strayed"}
       <div class="card" data-problem="strayed" role="alert"><p>{W.card.strayed}</p></div>
     {:else if problem?.kind === "managed"}

@@ -37,6 +37,7 @@ test = false
 
 [dependencies]
 desk-helper = { path = "../desk-helper" }
+desk-keys-in-files = { path = "../desk-keys-in-files" }
 desk-secrets = { path = "../desk-secrets" }
 desk-web = { path = "../desk-web" }
 desk-words = { path = "../desk-words" }

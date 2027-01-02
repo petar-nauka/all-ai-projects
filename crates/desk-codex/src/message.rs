@@ -800,6 +800,24 @@ pub struct Unknown {
     pub message: Value,
 }
 
+/// In the words of Codex: `cached` is a part of `input`, and the thinking is a part of `output`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Tokens {
+    pub input: u64,
+    pub cached: u64,
+    pub output: u64,
+}
+
+impl Tokens {
+    fn read(value: &Value) -> Option<Self> {
+        Some(Self {
+            input: count(&value["inputTokens"])?,
+            cached: count(&value["cachedInputTokens"])?,
+            output: count(&value["outputTokens"])?,
+        })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Event {
     Conversation {
@@ -867,6 +885,9 @@ pub enum Event {
         used: u64,
         /// `None`: Codex does not say how much it can hold.
         whole: Option<u64>,
+        /// Everything that the conversation has used until now, and its last question.
+        total: Option<Tokens>,
+        last: Option<Tokens>,
     },
     /// Codex gave this turn to another model than the one of the conversation.
     Rerouted {
@@ -928,6 +949,8 @@ pub(crate) fn read_notification(method: &str, params: &Value) -> Option<Event> {
             // Of the last question to the model, which holds the whole conversation.
             used: count(&params["tokenUsage"]["last"]["totalTokens"])?,
             whole: count(&params["tokenUsage"]["modelContextWindow"]),
+            total: Tokens::read(&params["tokenUsage"]["total"]),
+            last: Tokens::read(&params["tokenUsage"]["last"]),
         },
         "model/rerouted" => {
             Event::Rerouted { conversation, turn: turn()?, model: text(&params["toModel"])? }

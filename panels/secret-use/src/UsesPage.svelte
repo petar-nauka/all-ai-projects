@@ -1,5 +1,5 @@
 <!-- The page of the uses: which session worked with which secret, when and with which command, what
-  runs and is allowed now, what was refused, and the line from which a session learns that it can ask.
+  runs and is allowed now, what was refused, and the text that a session gets at its start.
   The corner over it has only the question. -->
 <script lang="ts">
   import { tick } from "svelte";
@@ -7,23 +7,28 @@
   import type { Kept, Permission } from "./bridge";
   import Command from "./Command.svelte";
   import { told } from "./now.svelte";
-  import { allowedWords, endWords, LINE, namesWords, permissionWords, plainPieces, shortCommand, troubleWords, usedWords, W, when } from "./words";
+  import { allowedWords, endWords, namesWords, permissionWords, plainPieces, shortCommand, troubleWords, usedWords, W, when } from "./words";
 
   type Props = {
-    /** Puts a text into the clipboard. The window does it. */
-    copy: (text: string) => Promise<unknown>;
+    /** The sessions that he can choose between, and what one of them is told at its start: the window makes
+     * it. Null: that one cannot ask. */
+    sessions: { id: number; name: string }[];
+    tells: (session: number) => Promise<string | null>;
     /** The way to where he came from, when the page is one of a window. */
     back?: { words: string; go: () => void };
-    /** He comes for the line: it is open, whatever is in the list. */
+    /** He comes for that text: it is open, whatever is in the list. */
     line?: boolean;
   };
-  let { copy, back, line = false }: Props = $props();
+  let { sessions, tells, back, line = false }: Props = $props();
 
   const MANY = 50;
   let count = $state(MANY);
   let kept = $state.raw<Kept>();
   let trouble = $state("");
-  let news = $state("");
+  /** Whose text is shown, and the text. */
+  // svelte-ignore state_referenced_locally
+  let whose = $state(sessions[0]?.id);
+  let text = $state.raw<string | null>();
   /** Until he opens or folds it himself. */
   // svelte-ignore state_referenced_locally
   let how = $state<boolean | undefined>(line || undefined);
@@ -56,7 +61,13 @@
     (e.currentTarget as Element).closest("li")?.querySelector("summary")?.focus();
     void bridge.stop(number);
   }
-  const copyLine = () => copy(LINE).then(() => (news = W.copied), (why) => (news = `${W.notCopied} (${troubleWords(why)})`));
+  $effect(() => {
+    if (!how || whose === undefined) return;
+    let here = true;
+    text = undefined;
+    void tells(whose).catch(() => null).then((now) => here && (text = now));
+    return () => (here = false);
+  });
 </script>
 
 <section class="uses" aria-label={W.page}>
@@ -71,10 +82,12 @@
     <details class="how" bind:open={how} data-how>
       <summary>{W.howTitle}</summary>
       <p>{W.howText}</p>
+      <p>{W.howLater}</p>
       <p>{W.whoCan}</p>
-      <pre lang="en" data-line>{LINE}</pre>
-      <button type="button" data-control="quiet" data-do="copy" onclick={() => void copyLine()}>{W.copy}</button>
-      <span class="soft" role="status" data-news>{news}</span>
+      {#if sessions.length}
+        <label>{W.whose} <select data-field="whose" bind:value={whose}>{#each sessions as one (one.id)}<option value={one.id}>{one.name}</option>{/each}</select></label>
+        {#if text}<pre lang="en" data-line>{text}</pre>{:else if text === null}<p data-told-nothing>{W.toldNothing}</p>{/if}
+      {/if}
     </details>
 
     {#if kept?.why}<div class="trouble" data-why><p>{kept.why}</p></div>{/if}
@@ -87,7 +100,7 @@
             <button type="button" data-control="quiet" data-do="take-back" onclick={() => void letGo(one)}>{W.takeBack}</button>
           </li>
         {/each}
-        {#each notes as note (note.session)}
+        {#each notes as note (`${note.names} ${note.session}`)}
           <li data-note={note.session} data-closed={note.closed || undefined}>
             <p>{note.words}</p>
             <div class="ways">

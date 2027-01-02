@@ -8,7 +8,7 @@
 </script>
 
 {#if open}
-  <p class="cost soft" data-is="cost" data-cost={open.spent.cost} data-unknown={open.spent.unknown} title={W.cost.whence}>{costLine(open.spent, top.paid.priced, open.partly).join(" · ")}</p>
+  <p class="cost soft" data-is="cost" data-cost={open.spent.cost} data-unknown={open.spent.unknown} title={W.cost.whence}>{costLine(open.spent, top.paid, open.partly).join(" · ")}</p>
 {/if}
 
 <style>

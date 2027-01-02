@@ -4,7 +4,7 @@
   import { type Draft, keep, type Page, type Secret, type Tick } from "./bridge";
   import Dialog from "./Dialog.svelte";
   import Hold from "./Hold.svelte";
-  import { asTrouble, paysWords, projectWords, same, troubleWords, W } from "./words";
+  import { asTrouble, looksLikeKey, paysWords, projectWords, same, troubleWords, W } from "./words";
 
   /** `done` hears whether the value that was kept still stands in the clipboard. */
   /** `unlock`: it was locked while he typed. Gives whether it is open again. */
@@ -14,26 +14,44 @@
   // What the form begins with. It is made anew for each secret.
   // svelte-ignore state_referenced_locally
   let name = $state(secret?.name ?? "");
+  // svelte-ignore state_referenced_locally
+  let address = $state(secret?.address ?? "");
+  // svelte-ignore state_referenced_locally
+  let note = $state(secret?.note ?? "");
   let value = $state("");
   // svelte-ignore state_referenced_locally
   let ticks = $state.raw<Tick[]>(secret?.projects ?? []);
+  // A new one is for all: who has put it here wants it used (the owner, 2027-01-01).
   // svelte-ignore state_referenced_locally
-  let all = $state(secret?.all ?? false);
+  let all = $state(secret?.all ?? true);
   // svelte-ignore state_referenced_locally
   let ask = $state(secret?.ask ?? false);
   let clear = $state(false);
   /** The last paste in the form was the value. The clipboard is not read, and not cleared: the program
    * clears only what it copied itself. */
   let pasted = false;
+  /** What he was asked about, and when: the second press holds for the same text alone, and not for a double click. */
+  let asked = { text: "", at: 0 };
 
   /** The projects of the window, and after them those that the secret is for and that are gone. */
   // svelte-ignore state_referenced_locally
   const offered: Tick[] = [...page.projects, ...ticks.filter((tick) => !page.projects.some((p) => same(p, tick)))];
 
   const tick = (project: Tick, on: boolean) => (ticks = on ? [...ticks, { number: project.number, folder: project.folder }] : ticks.filter((t) => !same(t, project)));
+  /** A key in one of the fields that sessions see. What stands there from before was seen already. */
+  const sure = () => {
+    const seen = [[name, secret?.name], [address, secret?.address], [note, secret?.note]] as const;
+    const text = seen.filter(([now, was]) => now !== was && looksLikeKey(now)).map(([now]) => now).join("\n");
+    // The value itself is refused where it is kept, and without a question.
+    if (value.split("\n").some((line) => line.trim().length >= 8 && text.includes(line.trim()))) return;
+    if (!text || (text === asked.text && Date.now() - asked.at > 800)) return;
+    if (text !== asked.text) asked = { text, at: Date.now() };
+    throw { kind: "looksLikeKey", more: "" };
+  };
   const act = async () => {
+    sure();
     const stays = pasted && !!value;
-    const draft: Draft = { name, value: secret && !value ? null : value, all, projects: all ? [] : ticks, ask };
+    const draft: Draft = { name, address, note, value: secret && !value ? null : value, all, projects: all ? [] : ticks, ask };
     const put = () => keep(secret?.number ?? null, draft);
     await put().catch(async (why) => {
       if (asTrouble(why).kind !== "locked" || !(await unlock())) throw why;
@@ -80,6 +98,15 @@
         </p>
       {/if}
     {/if}
+  </div>
+  <div class="line">
+    <label for="secret-address">{W.address}</label>
+    <input id="secret-address" type="text" inputmode="url" data-field="address" placeholder={W.addressHint} maxlength={page.longestNote} spellcheck="false" autocomplete="off" aria-describedby="secret-note-who" bind:value={address} onpaste={() => (pasted = false)} />
+  </div>
+  <div class="line">
+    <label for="secret-note">{W.note}</label>
+    <input id="secret-note" type="text" data-field="note" placeholder={W.noteHint} maxlength={page.longestNote} spellcheck="false" autocomplete="off" aria-describedby="secret-note-who" bind:value={note} onpaste={() => (pasted = false)} />
+    <p class="note" id="secret-note-who">{W.noteWho}</p>
   </div>
   <fieldset>
     <legend>{W.projects}</legend>

@@ -17,13 +17,24 @@ name = "desk-opencode-stand-in"
 path = "src/bin/stand_in.rs"
 test = false
 
+# Stands as `rg.exe` in a folder of its own, before all others for OpenCode: see `src/search.rs`.
+[[bin]]
+name = "desk-opencode-search"
+path = "src/bin/search.rs"
+test = false
+
 [dependencies]
+desk-keys-in-files = { path = "../desk-keys-in-files" }
 desk-relay = { path = "../desk-relay" }
+desk-web = { path = "../desk-web" }
+flate2 = "1"
 serde_json = "1"
+sha2 = "0.10"
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
     "Win32_Storage_FileSystem",
     "Win32_System_JobObjects",
     "Win32_System_Registry",
@@ -33,3 +44,12 @@ windows-sys = { version = "0.101", features = [
 
 [dev-dependencies]
 tempfile = "3"
+
+# Only the speed of the tests: the sums (sha2) are slow when they are not optimized.
+[profile.dev.package.sha2]
+opt-level = 3
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

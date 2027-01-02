@@ -6,6 +6,7 @@ use desk_claude_talk::{
     Deed, Entry, Keep, LastTurn, Line, Opening, Request, Server, Standing, Talks, Told, Top,
     Trusted, Update, Waits, What,
 };
+use desk_costs::Says;
 use serde_json::{Value, json};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -132,6 +133,8 @@ pub struct Desk {
     pub root: TempDir,
     pub told: Arc<Mutex<Vec<Told>>>,
     pub deeds: Arc<Mutex<Vec<Deed>>>,
+    /// What the host heard of the tokens.
+    pub used: Arc<Mutex<Vec<Says>>>,
     pub modes: Vec<String>,
     pub program: PathBuf,
     /// The number that the window has for this conversation.
@@ -175,6 +178,7 @@ impl Desk {
             root,
             told,
             deeds: Arc::default(),
+            used: Arc::default(),
             modes,
             program,
             number,
@@ -246,10 +250,15 @@ impl Desk {
         self.shut();
         let kept = self.root.path().join("kept");
         let (told, deeds) = (Arc::clone(&self.told), Arc::clone(&self.deeds));
+        let used = Arc::clone(&self.used);
         let talks = Talks::new(Trusted::at(self.root.path().join("trusted")))
             .doing(move |window, place, deed| {
                 assert_eq!((window, place), (WINDOW, PLACE));
                 deeds.lock().unwrap().push(deed);
+            })
+            .counting(move |place, says| {
+                assert_eq!(place, PLACE);
+                used.lock().unwrap().push(says);
             })
             .telling(move |one| told.lock().unwrap().push(one))
             .keeping(move |_, _| {

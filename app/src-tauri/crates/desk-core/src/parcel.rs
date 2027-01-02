@@ -4,12 +4,12 @@
 
 use crate::account_list::write_other;
 use crate::error::DeskError;
-use crate::other_model::{NO_KEY, OtherModel};
+use crate::other_model::{NO_KEY, OtherModel, name_alone, of_a_file, without_address};
 use crate::paths;
 use crate::profile::{Client, Profile};
 use crate::programs::now_ms;
 use crate::projects::{
-    Halves, Left, OpenFiles, Panels, PlainTab, Projects, Tab, is_a_name, read_allowed,
+    Halves, Left, OpenFiles, Panels, PlainTab, Projects, Tab, first_login, is_a_name, read_allowed,
 };
 use crate::start::{Way, number};
 use crate::store::Store;
@@ -30,8 +30,8 @@ impl Projects {
                 program: p.client.facts().name.into(),
                 name: p.name,
                 other: p.other.map(|other| form::Other {
-                    service: other.service,
-                    model: other.model,
+                    service: without_address(&other.service).into(),
+                    model: name_alone(&other.model).into(),
                 }),
             },
             id: p.id,
@@ -61,6 +61,7 @@ impl Projects {
             )
             .optional()?
             .ok_or(DeskError::UnknownProject)?;
+        // A session in a separate copy does not travel: its folder is on this computer alone.
         let (lead, chosen): (Option<i64>, Option<i64>) = (lead, chosen);
         let read = |r: &Row<'_>| {
             let id = r.get(0)?;
@@ -82,15 +83,22 @@ impl Projects {
                 conversation: r.get(9)?,
             }))
         };
-        let sessions: Option<Vec<_>> = self
+        let mut sessions: Option<Vec<_>> = self
             .db
             .prepare(
                 "SELECT id, name, profile, way, closed, model, effort, used_at, started_at,
                         conversation
-                 FROM sessions WHERE project_id = ?1 ORDER BY id",
+                 FROM sessions WHERE project_id = ?1 AND copy IS NULL ORDER BY id",
             )?
             .query_map([project], read)?
             .collect::<Result<_, _>>()?;
+        for session in sessions.iter_mut().flatten() {
+            let paid = session.account.other.is_some();
+            if let Some(model) = session.model.as_mut().filter(|_| paid) {
+                *model = name_alone(model).into();
+            }
+            session.model = session.model.take().filter(|m| !m.is_empty());
+        }
         let panels = self.state("SELECT sizes FROM panels WHERE project_id = ?1", project)?;
         let left = self.state("SELECT state FROM left_as WHERE project_id = ?1", project)?;
         let open = self.state(
@@ -143,7 +151,7 @@ impl Projects {
         };
         let sessions = self
             .db
-            .prepare("SELECT id FROM sessions WHERE project_id = ?1 ORDER BY id")?
+            .prepare("SELECT id FROM sessions WHERE project_id = ?1 AND copy IS NULL ORDER BY id")?
             .query_map([project], |r| r.get(0))?
             .collect::<Result<_, _>>()?;
         Ok(Some((project, sessions)))
@@ -183,9 +191,13 @@ impl Projects {
         };
         changed.iter().try_for_each(good)?;
         added.iter().try_for_each(good)?;
-        let accounts = Accounts::of(self, what, new.map(|p| &p.account), added)?;
-        let made = accounts.make(self, store)?;
         let known = self.profiles()?;
+        let everywhere = self.everywhere()?;
+        let own = new.map(|p| &p.account);
+        // A file never makes a model that is paid with a key the one that a project begins with.
+        let own = own.filter(|own| !is_paid(&known, what, own));
+        let accounts = Accounts::of(self, what, own, added)?;
+        let made = accounts.make(self, store)?;
 
         let all = self.db.transaction()?;
         for one in &made {
@@ -199,16 +211,30 @@ impl Projects {
             }
         }
         let id = |account: &Account| accounts.id(account, &made);
+        let paid = |id: &str| {
+            known.iter().any(|p| p.id == id && p.other.is_some())
+                || made.iter().any(|m| m.id == id && m.other.is_some())
+        };
         let project = match &what.project {
             Change::New(project) => {
-                let allowed = project.allowed.iter().chain([&project.account]);
-                let allowed: Vec<_> = allowed.filter_map(|a| id(a).ok()).collect();
-                // One that is paid with a key is ticked by the user, and not by a file.
-                let paid = |id: &str| {
-                    known.iter().any(|p| p.id == id && p.other.is_some())
-                        || made.iter().any(|m| m.id == id && m.other.is_some())
+                let allowed = project.allowed.iter().chain(own);
+                let mut allowed: Vec<String> = allowed
+                    .filter_map(|a| id(a).ok().map(String::from))
+                    .collect();
+                let begins = match own {
+                    Some(own) => id(own)?.to_string(),
+                    None => {
+                        let of = [&*allowed, &*everywhere].concat();
+                        let login = first_login(&known, &of).ok_or(DeskError::UnknownProfile)?;
+                        login.id.clone()
+                    }
                 };
-                let list = accounts.in_order(&made, |id| allowed.contains(&id) && !paid(id));
+                allowed.push(begins.clone());
+                // What has a key of here is on in every project, and so in this one.
+                let is_on = |id: &str| everywhere.iter().any(|e| e == id) && paid(id);
+                let list = accounts.in_order(&made, |id| {
+                    is_on(id) || (allowed.iter().any(|a| a == id) && !paid(id))
+                });
                 all.execute(
                     "INSERT INTO projects (name, group_name, folder, profile, allowed)
                      VALUES (?1, ?2, ?3, ?4, ?5)",
@@ -216,7 +242,7 @@ impl Projects {
                         project.name.trim(),
                         project.group.trim(),
                         folder,
-                        id(&project.account)?,
+                        begins,
                         list
                     ],
                 )?;
@@ -243,7 +269,15 @@ impl Projects {
         }
         let mut numbers = vec![];
         for session in added {
-            numbers.push(add(&all, project, folder, id(&session.account)?, session)?);
+            let account = id(&session.account)?;
+            let mut session = session.clone();
+            if paid(account) {
+                session.model = Some(of_a_file(session.model.as_deref()));
+            } else if session.account.other.is_some() {
+                // He goes on with a login of his: it does not know that model.
+                (session.model, session.effort) = (None, None);
+            }
+            numbers.push(add(&all, project, folder, account, &session)?);
         }
         if let Change::New(new) = &what.project {
             let number = |place: &usize| numbers.get(*place).copied();
@@ -295,12 +329,28 @@ fn from_the_file(left: form::Left<i64>) -> Left {
         tasks: left.tasks,
         changes: left.changes,
         table: left.table,
+        // Whether the board is on is said on each computer anew, so it does not stand there.
+        board: false,
         halves: left.halves.map(|(left, right)| Halves {
             left: tab(left),
             right: tab(right),
         }),
         part: left.part,
     }
+}
+
+/// Whether an account of a file is a model of another maker, by what the file says or by the account
+/// that has its name here.
+fn is_paid(known: &[Profile], what: &Write, account: &Account) -> bool {
+    let with_key = |id: &str| known.iter().any(|p| p.id == id && p.other.is_some());
+    let chosen = what.accounts.iter().filter(|(a, _)| a == account);
+    let mut chosen = chosen.filter_map(|(_, id)| id.as_deref());
+    let same_name = |p: &Profile| {
+        p.other.is_some()
+            && p.client.facts().name == account.program
+            && p.name.to_lowercase() == account.name.trim().to_lowercase()
+    };
+    account.other.is_some() || chosen.any(with_key) || known.iter().any(same_name)
 }
 
 /// How the project stood, as the database keeps it. Each is checked as when the page gives it.
@@ -469,14 +519,16 @@ impl Accounts {
 /// It is the same service and the same model here, and waits for a key of this computer: so nobody
 /// is asked to log in where nobody was logged in.
 fn without_key(client: Client, other: &form::Other) -> Result<OtherModel, DeskError> {
-    let other = OtherModel {
-        service: other.service.clone(),
+    let mut other = OtherModel {
+        // A file cannot say where the key that he gives later goes.
+        service: without_address(&other.service).into(),
         model: other.model.clone(),
         key: NO_KEY,
         key_since: 0,
         worked_with: None,
     };
     let of = other.check()?.client;
+    other.model = of_a_file(Some(&other.model));
     (of == client)
         .then_some(other)
         .ok_or(DeskError::BadParcel(desk_words::text("услуга", "service")))
@@ -521,7 +573,8 @@ fn add(
     Ok(all.last_insert_rowid())
 }
 
-/// Its account, its way, its place among the others and whether it leads stay as they are here.
+/// Its account, its way, its place among the others and whether it leads stay as they are here. So does
+/// the model of one that is paid with a key: what it costs is not for a file to say.
 fn change(
     all: &Transaction<'_>,
     project: i64,
@@ -529,7 +582,11 @@ fn change(
 ) -> Result<(), DeskError> {
     let rows = all.execute(
         // Who was logged in at the beginning is known of the conversation of before.
-        "UPDATE sessions SET name = ?3, closed = ?4, model = ?5, effort = ?6, used_at = ?7,
+        "UPDATE sessions SET name = ?3, closed = ?4, used_at = ?7,
+                model = CASE WHEN profile IN (SELECT profile FROM other_models)
+                        THEN model ELSE ?5 END,
+                effort = CASE WHEN profile IN (SELECT profile FROM other_models)
+                        THEN effort ELSE ?6 END,
                 started_at = ?8, conversation = ?9, way = ?10,
                 first_account = CASE WHEN conversation IS ?9 THEN first_account END
          WHERE id = ?1 AND project_id = ?2",
@@ -840,6 +897,20 @@ mod tests {
         assert_eq!(one.p.parcel_rows(99), Err(UnknownProject));
     }
 
+    #[test]
+    fn a_session_of_a_separate_copy_does_not_travel() {
+        let (mut one, id) = One::full();
+        let before = one.p.parcel_rows(id).unwrap().sessions.len();
+        let copied = one.session(id, "claude-work", "В копие", Way::Conversation);
+        one.p.give_copy(copied, "abc-site").unwrap();
+        let rows = one.p.parcel_rows(id).unwrap();
+        assert_eq!(rows.sessions.len(), before);
+        assert!(rows.sessions.iter().all(|s| s.id != copied));
+        let folder = one.p.folder(id).unwrap();
+        let found = one.p.parcel_find(&folder).unwrap().unwrap().1;
+        assert!(!found.contains(&copied) && found.len() == before);
+    }
+
     /// Such a project was never opened, or an older program wrote what cannot be read now.
     #[test]
     fn what_a_project_does_not_have_is_not_made_up() {
@@ -933,30 +1004,181 @@ mod tests {
         assert!(!second.p.allowed(other).unwrap().contains(&id));
     }
 
-    /// Lock 1 of a model that is paid with a key. A project can come back from a file on the
-    /// computer on which that account is.
-    #[test]
-    fn a_file_does_not_allow_an_account_that_is_paid_with_a_key() {
-        let (first, id) = One::full();
-        let there = first.p.parcel_rows(id).unwrap();
-        let mut second = One::new();
-        let other = crate::other_model::OtherModel {
+    fn ollama(model: &str) -> OtherModel {
+        OtherModel {
             service: "ollama".into(),
-            model: "glm-5.3-flash".into(),
+            model: model.into(),
             key: 1,
             key_since: 1,
             worked_with: None,
-        };
-        let paid = second.p.add_other(&second.store, "Ollama", &other).unwrap();
+        }
+    }
+
+    /// A computer with an account „Ollama“ that is on everywhere, and what comes to it: a project
+    /// whose first session and whose default account have this name and the dearest model.
+    fn with_his_ollama(name: &str, says_it_is_other: bool) -> (One, String, Write) {
+        let (first, id) = One::full();
+        let there = first.p.parcel_rows(id).unwrap();
+        let second = One::new();
+        let own = ollama("glm-5.3-flash");
+        let paid = second.p.add_other(&second.store, "Ollama", &own).unwrap();
         let mut what = second.new_one(second.folder("магазин"), &there);
-        let name = account("Claude Code", "Ollama");
+        let name = Account {
+            other: says_it_is_other.then(|| form::Other {
+                service: "ollama".into(),
+                model: "glm-5.4".into(),
+            }),
+            ..account("Claude Code", name)
+        };
         sessions(&mut what)[0].account = name.clone();
+        sessions(&mut what)[0].model = Some("glm-5.4".into());
+        project(&mut what).account = name.clone();
         project(&mut what).allowed.push(name.clone());
-        what.accounts.push((name, None));
+        let known = second.p.parcel_accounts().unwrap();
+        let here = known.iter().find(|k| k.is(&name)).map(|k| k.id.clone());
+        what.accounts.push((name, here));
+        (second, paid, what)
+    }
+
+    /// Since a place with a key is on in every project, nothing else would stop it: a press on „Пусни“
+    /// would send the conversation of the file to the model that the file names, and he would pay.
+    #[test]
+    fn a_session_from_a_file_has_no_model_until_he_chooses_one() {
+        // All names are tried also when one fails: then it is seen for which the hole is open.
+        let mut wrong = vec![];
+        for (name, says) in [
+            ("Ollama", true),
+            ("Ollama", false),
+            ("oLLAMA", true),
+            (" ollama ", true),
+            (" ollama ", false),
+        ] {
+            let (mut second, paid, what) = with_his_ollama(name, says);
+            let (project, added) = second.write(&what).unwrap();
+            let mut must = |is: bool, what: &str| {
+                if !is {
+                    wrong.push(format!("{name:?} {says}: {what}"));
+                }
+            };
+            // It is on here as everywhere, so only the session itself can wait.
+            let allowed = second.p.allowed(project).unwrap();
+            must(allowed.contains(&paid), "the account is on");
+            let start = second.p.to_start(added[0]);
+            must(start == Err(OtherModelOfFile), "it does not start");
+            must(second.p.to_show(added[0]).is_ok(), "it is shown");
+            let rows = second.p.parcel_rows(project).unwrap();
+            must(rows.account.other.is_none(), "the account has no model");
+            let model = rows.sessions[0].model.as_deref();
+            must(model == Some("glm-5.4"), "what the file said is kept");
+
+            let chosen = second
+                .p
+                .choose_other(added[0], &paid, "glm-5.3-flash", Way::Terminal);
+            must(chosen.is_ok(), "he can choose");
+            let start = second.p.to_start(added[0]).ok();
+            let model = start.and_then(|start| Some(start.profile.other?.model));
+            must(
+                model.as_deref() == Some("glm-5.3-flash"),
+                "his choice starts",
+            );
+        }
+        assert_eq!(wrong, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_file_gives_no_model_to_a_project_that_is_here() {
+        let (mut second, paid, what) = with_his_ollama("Ollama", true);
+        let (id, added) = second.write(&what).unwrap();
+        let own = added[0];
+        second
+            .p
+            .choose_other(own, &paid, "glm-5.3-flash", Way::Terminal)
+            .unwrap();
+        let mut changed = second.p.parcel_rows(id).unwrap().sessions[0].clone();
+        changed.model = Some("glm-5.4".into());
+        let mut more = changed.renamed(0);
+        more.name = "Още една".into();
+        let what = Write {
+            folder: second.folder("магазин"),
+            accounts: vec![(changed.account.clone(), Some(paid.clone()))],
+            project: Change::Old {
+                project: id,
+                changed: vec![changed],
+                added: vec![more],
+            },
+        };
+        let (_, added) = second.write(&what).unwrap();
+        let start = second.p.to_start(own).unwrap();
+        assert_eq!(start.profile.id, paid);
+        assert_eq!(start.profile.other.unwrap().model, "glm-5.3-flash");
+        assert_eq!(second.p.to_start(added[0]), Err(OtherModelOfFile));
+    }
+
+    /// What came by 0.6.1 was held only by the tick that the update sets.
+    #[test]
+    fn nor_does_one_that_came_before_the_update() {
+        let (mut second, paid, what) = with_his_ollama("Ollama", true);
         let (project, added) = second.write(&what).unwrap();
-        assert_eq!(second.p.profile_of(added[0]).unwrap(), paid);
-        assert!(!second.p.allowed(project).unwrap().contains(&paid));
-        assert_eq!(second.p.to_start(added[0]), Err(AccountNotAllowed));
+        let db = &second.p.db;
+        // One that has a model of its own in the file, and one that goes with its account.
+        for model in [Some("glm-5.4"), None] {
+            let ask = "UPDATE sessions SET model = ?2 WHERE id = ?1";
+            db.execute(ask, params![added[0], model]).unwrap();
+            db.execute("UPDATE profiles SET everywhere = 0 WHERE id = ?1", [&paid])
+                .unwrap();
+            db.execute("UPDATE projects SET allowed = '[]'", [])
+                .unwrap();
+            assert_eq!(second.p.to_start(added[0]), Err(AccountNotAllowed));
+            assert_eq!(second.p.turn_on_everywhere().unwrap(), [&*paid]);
+            assert!(second.p.allowed(project).unwrap().contains(&paid));
+            assert_eq!(second.p.to_start(added[0]), Err(OtherModelOfFile));
+        }
+    }
+
+    /// The mark goes away by the list alone.
+    #[test]
+    fn neither_a_panel_nor_another_account_chooses_the_model_for_him() {
+        let (mut second, paid, mut what) = with_his_ollama("Ollama", false);
+        sessions(&mut what)[0].model = None;
+        let (_, added) = second.write(&what).unwrap();
+        let own = added[0];
+        for model in [None, Some("glm-5.3-flash".into())] {
+            let chosen = ChosenModel {
+                model,
+                effort: None,
+            };
+            assert_eq!(second.p.keep_model(own, &chosen), Err(OtherModelOfFile));
+        }
+        let installed = Installed {
+            client: Client::ClaudeCode,
+            program: "never-run.exe".into(),
+            first_arguments: vec![],
+        };
+        let again = second
+            .p
+            .change_account(own, &paid, Way::Terminal, &installed);
+        assert_eq!(again.err(), Some(OtherModelNotChosen));
+        assert_eq!(second.p.to_start(own), Err(OtherModelOfFile));
+    }
+
+    /// Nor with what the file says of an account that is not here, once it has a key.
+    #[test]
+    fn nor_does_an_account_that_came_with_the_file_bring_its_model() {
+        let (first, id) = One::full();
+        let there = first.p.parcel_rows(id).unwrap();
+        let mut second = One::new();
+        let (_, _, from) = with_his_ollama("Ollama", true);
+        let mut what = second.new_one(second.folder("магазин"), &there);
+        what.accounts
+            .push((from.accounts.last().unwrap().0.clone(), None));
+        what.project = from.project;
+        let (project, added) = second.write(&what).unwrap();
+        let made = second.p.profile_of(added[0]).unwrap();
+        second.p.put_back(&made).unwrap();
+        second.p.change_other(&made, "glm-5.4", 1, 1).unwrap();
+        assert_eq!(second.p.turn_on_everywhere().unwrap(), [&*made]);
+        assert!(second.p.allowed(project).unwrap().contains(&made));
+        assert_eq!(second.p.to_start(added[0]), Err(OtherModelOfFile));
     }
 
     /// Else somebody logs in to Anthropic in it, by the words of the page.
@@ -990,12 +1212,16 @@ mod tests {
         let one = second.p.profile(&made).unwrap();
         assert!(one.off_since.is_some());
         let own = one.other.unwrap();
-        assert_eq!((&*own.service, &*own.model), ("ollama", "glm-5.4"));
+        // The model of the file is not one that stands chosen here.
+        assert_eq!((&*own.service, &*own.model), ("ollama", "?glm-5.4"));
+        let again = second.p.parcel_accounts().unwrap();
+        let again = again.into_iter().find(|k| k.id == made).unwrap();
+        assert_eq!(again.account.other, known.other);
         assert_eq!((own.key, own.key_since, own.worked_with), (NO_KEY, 0, None));
         assert!(!second.p.allowed(project).unwrap().contains(&made));
-        // Back on the list it still waits for the tick.
+        // Back on the list it still waits for his choice.
         second.p.put_back(&made).unwrap();
-        assert_eq!(second.p.to_start(added[0]), Err(AccountNotAllowed));
+        assert_eq!(second.p.to_start(added[0]), Err(OtherModelOfFile));
 
         let strange = form::Other {
             service: "another".into(),

@@ -9,6 +9,7 @@ let (end, release) = end_of(&answer);
 ```
 
 - **What is sent:** the path of the repository, its name as the `User-Agent`, and the two headers that GitHub asks for. No cookie, no login, also not to a proxy, no mark of an earlier answer. `tests/server.rs` compares every line.
+- **The newest OpenCode:** `ask_opencode(Server::Npm, …)` asks npm for the names of its versions, about a hundred bytes, and reads the number beside `latest`. It sends `desktop-client` as the `User-Agent`, and follows no redirect.
 - **The network** is that of [desk-web](../desk-web/README.md), the one place that opens a connection. Here it is said whom to ask, and to follow one redirect, to the same server alone.
 - **The text** is taken from between `<!-- program:bg -->` and `<!-- /program:bg -->`, and the same with `en`. It is at most 400 signs and 6 lines, without signs that cannot be seen. It is still a text of others: show it as text.
 

@@ -86,6 +86,14 @@ export function words(key: string) {
   return [...held, nameOf(code) ?? code].join("+");
 }
 
+/** The same key to whoever presses it, until a command has it for itself: those of the number pad, and
+ * „+“, which is written with Shift. With Num Lock off the 0 there is Insert, and Ctrl with it copies. */
+function sameAs(key: string, e: Press) {
+  if (key === "Ctrl+Shift+Equal") return "Ctrl+Equal";
+  if (key.endsWith("Numpad0") && !e.getModifierState("NumLock")) return key;
+  return key.replace("NumpadEnter", "Enter").replace("NumpadAdd", "Equal").replace("NumpadSubtract", "Minus").replace("Numpad0", "Digit0");
+}
+
 // ---------------------------------------------------------------- what is refused
 
 const isLetter = (code: string) => code.startsWith("Key");
@@ -197,8 +205,7 @@ export class Keys {
     if (!e.repeat) down = "";
     if (waits || (down && e.code === down)) return;
     const key = keyOf(e);
-    // The Enter of the number pad is Enter to whoever presses it.
-    const all = key && (this.#byKey.get(key) ?? this.#byKey.get(key.replace("NumpadEnter", "Enter")));
+    const all = key && (this.#byKey.get(key) ?? this.#byKey.get(sameAs(key, e)));
     if (!all) return;
     return all.find(({ where }) => where === "everywhere" || (!place.terminal && (where === "outside-terminal" || where.panel === place.panel)))?.id;
   }

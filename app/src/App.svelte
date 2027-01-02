@@ -9,18 +9,22 @@
   import HourBox from "./lib/messages/HourBox.svelte";
   import { hours } from "./lib/messages/hours.svelte";
   import MessageMenu from "./lib/messages/MessageMenu.svelte";
+  import { beginChangeNotes } from "./lib/changeNotes";
   import { messages } from "./lib/messages/messages.svelte";
   import SeveralBox from "./lib/messages/SeveralBox.svelte";
   import { several } from "./lib/messages/several.svelte";
+  import { boards } from "./lib/board/boards.svelte";
   import { ending } from "./lib/ending/ending.svelte";
   import { opinions } from "./lib/opinions/opinions.svelte";
   import { closingHeard, sayFront, sayLive, sessionEnded } from "./lib/desk";
   import { harness } from "./lib/harness.svelte";
   import { ideas } from "./lib/ideas.svelte";
-  import { frontColour } from "./lib/look.svelte";
+  import { changeLetters, frontColour } from "./lib/look.svelte";
   import LeftEdge from "./lib/LeftEdge.svelte";
   import Overview from "./lib/Overview.svelte";
   import ProjectView from "./lib/ProjectView.svelte";
+  import StartPlace from "./lib/start-day/StartPlace.svelte";
+  import { startDay } from "./lib/start-day/startDay.svelte";
   import QuickChoice from "./lib/QuickChoice.svelte";
   import Tabs from "./lib/Tabs.svelte";
   import { room } from "./lib/room.svelte";
@@ -86,9 +90,12 @@
   }
 
   messages.begin();
+  beginChangeNotes();
   void harness.ask();
   several.follow();
   ending.follow();
+  startDay.follow();
+  boards.follow();
   opinions.follow();
 
   onMount(() => {
@@ -105,11 +112,13 @@
     window.addEventListener("desk-sessions", renew);
     // And this by src-tauri/src/records.rs, for „Край на деня“.
     window.addEventListener("desk-records", ending.load);
+    window.addEventListener("desk-records", boards.hear);
     const deaf = whenNoticePressed(room.go);
     return () => {
       deaf();
       window.removeEventListener("desk-sessions", renew);
       window.removeEventListener("desk-records", ending.load);
+      window.removeEventListener("desk-records", boards.hear);
       window.removeEventListener("desk-closing", askToClose);
       window.removeEventListener("desk-leaving", leaving);
       window.removeEventListener("desk-account", hear);
@@ -162,6 +171,13 @@
     "tabs.previous": () => room.step(-1),
   };
 
+  /** Whose letters a key changes: the terminal or the file in which the keyboard is. */
+  function lettersAt(at: EventTarget | null) {
+    if (!(at instanceof Element)) return null;
+    if (at.closest(".terminal")) return "lettersInTerminal";
+    return at.closest("[data-letters=files]") ? "lettersInFiles" : null;
+  }
+
   /** Before a terminal, an editor or a panel sees the key: these are also the ways out of a
    * program that has the keyboard. */
   function keys(e: KeyboardEvent) {
@@ -169,6 +185,13 @@
     if (!id) return;
     // While a box of the window is open, the editor behind it gets no keys.
     if ((choosing || writing || messages.menu || several.open || hours.box || room.leaving) && id.startsWith("files.")) return e.preventDefault();
+    if (id === "letters.larger" || id === "letters.smaller" || id === "letters.first") {
+      e.preventDefault();
+      e.stopPropagation();
+      const where = lettersAt(e.target);
+      if (where && !boxed()) changeLetters(where, id === "letters.first" ? 0 : id === "letters.larger" ? 1 : -1);
+      return;
+    }
     const project = room.current;
     const does = id === "window.changes" ? project && (() => room.changesByKey(project)) : DOES[id];
     // The same key puts the quick choice away, and the list of the messages. An idea is written over any other box too.
@@ -194,11 +217,12 @@
   </div>
   {#if room.edgeSeen}<LeftEdge />{/if}
   {#if room.ready}
-    <!-- Only what is in front exists on the page. -->
+    <!-- Only what is in front exists on the page, and the session that is being started. -->
+    <StartPlace />
     <div class="front" role="tabpanel" id="front" aria-labelledby={`tab-${room.current?.id ?? "overview"}`}>
       {#if room.current}
         {#key room.current.id}
-          <ProjectView project={room.current} />
+          <ProjectView project={room.current} {newIdea} />
         {/key}
       {:else}
         <Overview {newIdea} />

@@ -105,5 +105,6 @@ export class CodexTalk extends Talk<bridge.Top, bridge.Own> {
   compact = () => this.do(bridge.compact(this.place));
   approves = (to: bridge.Approves, sure = false) => this.do(bridge.approves(this.place, to, sure));
   trust = (yes: boolean | null) => this.do(bridge.trust(this.place, yes));
+  letIn = () => this.do(bridge.letIn(this.place));
   accountSeen = () => this.do(bridge.accountSeen(this.place));
 }

@@ -466,14 +466,14 @@ await trial(async () => {
   await w.until(`!document.querySelector('[data-tab="1"]')`);
   await sleep(300);
   await w.click("#tab-overview");
-  await w.click(`li[data-project="1"] [data-do=ask]`);
+  await w.ofProject(1, "remove");
   await w.until(`document.querySelector("li[data-project='1'] [data-what=drafts]")`);
   check("it says that a text goes too, also when the tab is closed", await w.js(text("li[data-project='1'] [data-what=drafts]")), "Незаписани текстове, пазени като чернови: 1. Те ще се изтрият.");
   await w.picture("7-remove");
   await w.click(`li[data-project="1"] [data-do=remove]`);
   await w.until(`!document.querySelector('li[data-project="1"]')`);
   check("its drafts are gone, those of the other are not", [draftsOf(1), inDrafts(2, "остава"), onDisk("Проект 1", NOTES).includes("отива си")], [null, 1, false]);
-  await w.click(`li[data-project="2"] [data-do=ask]`);
+  await w.ofProject(2, "remove");
   await w.click(`li[data-project="2"] [data-do=remove]`);
   await w.until(question);
   check("an open one: it asks, and does not promise a draft", [await w.js(`!!document.querySelector("dialog [data-what=drafted]")`), (await w.js(text("dialog"))).includes("написаното след последния запис се губи")], [false, true]);

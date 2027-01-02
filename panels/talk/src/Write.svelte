@@ -55,6 +55,8 @@
     gets?: (files: number) => string;
     /** Another maker whose model answers here, by its name: said where a text of before is given to it. */
     service?: string | null;
+    /** What is to be said of a file that the text names with `@`, before it is sent. */
+    warnsOf?: (path: string) => string | null;
   };
 </script>
 
@@ -62,7 +64,7 @@
   import { tick } from "svelte";
   import { talkKeys } from "./keys.svelte";
   import Above from "./Above.svelte";
-  import { after, again, endOf, outside, slashed, sought, withName, type Name } from "./names";
+  import { after, again, endOf, named, outside, slashed, sought, withName, type Name } from "./names";
   import PictureView from "./PictureView.svelte";
   import Queued from "./Queued.svelte";
   import { placed, quoted } from "./quote";
@@ -85,7 +87,7 @@
     /** How much of the panel this takes. */
     space?: number;
   } & Parts;
-  let { talk, who, most, menus, choices, rules, warns, below, deaf, reads = false, slash, gets, service, sign, tight, held, space = $bindable(0) }: Given = $props();
+  let { talk, who, most, menus, choices, rules, warns, below, deaf, reads = false, slash, gets, service, warnsOf, sign, tight, held, space = $bindable(0) }: Given = $props();
 
   let menu = $state<string | null>(null);
   let line: HTMLTextAreaElement;
@@ -136,6 +138,7 @@
   });
   /** One row: the line and the stop. What is attached is never out of sight. */
   const brief = $derived(tight && !draft.pictures.length && !draft.files.length && !menu && !top?.queued);
+  const ofNamed = $derived(warnsOf ? named(draft.text, draft.files).flatMap((path) => warnsOf(path) ?? []) : []);
   const paths = $derived([...new Set(draft.files.map((one) => one.whole))]);
   /** The text cut at the names, to mark them. */
   const pieces = $derived.by(() => {
@@ -491,6 +494,8 @@
   {#if large}<PictureView picture={large} close={() => (large = null)} remove={discard} />{/if}
 
   {#if held}<p class="held" data-is="held">{W.write.drop}</p>{/if}
+
+  {#if ofNamed.length}<div class="warn" data-is="named" role="status">{#each ofNamed as said, n (n)}<p>{said}</p>{/each}</div>{/if}
 
   <Above {talk} {who} {service} />
 

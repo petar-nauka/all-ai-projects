@@ -86,6 +86,11 @@ pub struct Appearance {
     /// The same: whoever had the program before there was a choice goes on in Bulgarian.
     #[serde(default, with = "word")]
     pub language: Language,
+    /// How much larger the letters are than the look gives, in halves of a point.
+    #[serde(default, rename = "lettersInTerminal")]
+    pub letters_in_terminal: i8,
+    #[serde(default, rename = "lettersInFiles")]
+    pub letters_in_files: i8,
 }
 
 mod word {
@@ -144,6 +149,8 @@ mod tests {
                 terminals: Terminals::Dark,
                 forms: Forms::Compact,
                 language: Language::English,
+                letters_in_terminal: 3,
+                letters_in_files: -2,
             };
             p.set_appearance(chosen).unwrap();
             assert_eq!(p.appearance(), chosen);
@@ -154,6 +161,8 @@ mod tests {
         assert_eq!(p.appearance().colours, Colours::Of2026);
         assert_eq!(p.appearance().forms, Forms::Compact);
         assert_eq!(p.appearance().language, Language::English);
+        assert_eq!(p.appearance().letters_in_terminal, 3);
+        assert_eq!(p.appearance().letters_in_files, -2);
 
         p.db.execute("UPDATE appearance SET choice = '{\"theme\":\"pink\"}'", [])
             .unwrap();
@@ -169,9 +178,9 @@ mod tests {
         let words = |a: Appearance| serde_json::to_string(&a).unwrap();
         assert_eq!(
             words(Appearance::default()),
-            r#"{"colours":"modern","theme":"system","terminals":"follow","forms":"plain","language":"bg"}"#
+            r#"{"colours":"modern","theme":"system","terminals":"follow","forms":"plain","language":"bg","lettersInTerminal":0,"lettersInFiles":0}"#
         );
-        let other = r#"{"colours":"2026","theme":"dark","terminals":"dark","forms":"lined","language":"en"}"#;
+        let other = r#"{"colours":"2026","theme":"dark","terminals":"dark","forms":"lined","language":"en","lettersInTerminal":3,"lettersInFiles":-1}"#;
         assert_eq!(words(serde_json::from_str(other).unwrap()), other);
         assert_eq!(
             words_of_all(),
@@ -182,6 +191,7 @@ mod tests {
         let read: Appearance = serde_json::from_str(before).unwrap();
         assert_eq!((read.theme, read.forms), (Theme::Dark, Forms::Plain));
         assert_eq!(read.language, Language::Bulgarian);
+        assert_eq!((read.letters_in_terminal, read.letters_in_files), (0, 0));
         let of_later = other.replace(r#""en""#, r#""de""#);
         let read: Appearance = serde_json::from_str(&of_later).unwrap();
         assert_eq!(

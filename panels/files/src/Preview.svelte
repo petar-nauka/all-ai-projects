@@ -85,6 +85,7 @@
     overflow: auto;
     outline-offset: -2px;
     overflow-wrap: break-word;
+    font-size: calc(1em + var(--files-letters-more, 0px));
     line-height: 1.6;
   }
   .page :global {

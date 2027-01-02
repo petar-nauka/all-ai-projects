@@ -4,7 +4,7 @@ use std::ffi::OsString;
 use std::io::{Error, Result};
 use std::mem::{size_of, zeroed};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::{ChildExt, CommandExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
@@ -17,6 +17,7 @@ use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT,
     SetNamedSecurityInfoW,
 };
+use windows_sys::Win32::Security::Cryptography::{BCRYPT_SHA256_ALG_HANDLE, BCryptHash};
 use windows_sys::Win32::Security::{
     DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, UNPROTECTED_DACL_SECURITY_INFORMATION,
 };
@@ -25,7 +26,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     FindFirstChangeNotificationW, FindNextChangeNotification,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectBasicAccountingInformation,
     JobObjectBasicProcessIdList, JobObjectExtendedLimitInformation, QueryInformationJobObject,
@@ -92,6 +93,15 @@ impl Job {
         // The second number says how many are in the list.
         let count = room[0] >> 32;
         (given != 0).then(|| room[HEAD..].iter().take(count).map(|id| *id as u32).collect())
+    }
+
+    /// Whether this process is in it. When Windows gives no answer: no.
+    pub fn holds(&self, process: BorrowedHandle<'_>) -> bool {
+        let mut is = 0;
+        // SAFETY: both handles are open, and the answer is written into a number that is ours.
+        let given =
+            unsafe { IsProcessInJob(process.as_raw_handle(), self.0.as_raw_handle(), &mut is) };
+        given != 0 && is != 0
     }
 
     /// The processor time of all that was ever in it, also of what has ended.
@@ -184,6 +194,17 @@ pub fn close_folder(folder: &Path) -> Result<()> {
             code => Err(Error::from_raw_os_error(code as i32)),
         }
     }
+}
+
+/// In small letters and digits. `None` when Windows does not give it.
+pub fn sha_256(all: &[u8]) -> Option<String> {
+    let (mut sum, length) = ([0_u8; 32], u32::try_from(all.len()).ok()?);
+    // SAFETY: the first is a fixed handle of Windows, with no key. Both rooms are as long as is said.
+    let answer = unsafe {
+        let (by, to) = (BCRYPT_SHA256_ALG_HANDLE, sum.as_mut_ptr());
+        BCryptHash(by, null(), 0, all.as_ptr(), length, to, sum.len() as u32)
+    };
+    (answer == 0).then(|| sum.iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
 /// This thread goes before those of other programs, also on a busy computer. For one that only waits.

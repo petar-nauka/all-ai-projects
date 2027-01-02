@@ -62,7 +62,7 @@ await trial(async () => {
   await w.until(`document.querySelector("[data-is=trust]")||document.querySelector(".panel[data-ready=true]")`);
   if (await has("[data-is=trust]")) await press("trust-yes");
   await appears(".panel[data-ready=true]");
-  await press("tasks");
+  await w.beside("tasks");
   await appears("[data-view=create]");
   await press("[data-view=create]");
   await w.click("[data-field=proposal]");
@@ -141,9 +141,9 @@ await trial(async () => {
   check("it decides, though the command had failed", (await conditions()).at(-1), "✓ Ти: Пуснах го сам (…)");
   writeFileSync(join(project, "src/a.txt"), "друго");
   // It looks when „Задачи“ is opened, after a turn and after a save in the editor.
-  await press("tasks");
+  await w.beside("tasks");
   await goes(".tasks");
-  await press("tasks");
+  await w.beside("tasks");
   await appears("[data-is=stale]");
   check("a change that nobody was seen to make", (await words("[data-is=stale] li")).replace(WHEN, "…"), "src/a.txt · променен на … · не се знае от кого");
   await w.picture("3-changed-later");
@@ -152,7 +152,7 @@ await trial(async () => {
   const codex = await w.make("codex-work", "conversation");
   await press("start");
   await appears(".panel[data-ready=true]");
-  if (!(await has(".tasks"))) await press("tasks");
+  if (!(await has(".tasks"))) await w.beside("tasks");
   await appears("[data-view=create]");
   await press("[data-view=create]");
   await w.click("[data-field=proposal]");

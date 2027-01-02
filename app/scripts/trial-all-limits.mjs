@@ -43,7 +43,7 @@ await trial(async () => {
     check(what, expected.filter((one) => !now.includes(one)).map((one) => `not there: ${one} in ${now}`), []);
   };
   const toPage = async () => {
-    await press("#all-limits");
+    await w.page("#all-limits");
     await w.until(`document.querySelector(${q(`${PAGE} table`)})`);
   };
 
@@ -141,7 +141,7 @@ await trial(async () => {
   console.log("An account goes off the list");
   await press(`${PAGE} [data-do=back]`);
   await w.click("#tab-overview");
-  await press("#accounts");
+  await w.page("#accounts");
   await press('[data-account-of="claude-personal"] [data-do=take-off]');
   await press("[data-do=take-off-yes]");
   await w.until(`document.querySelector('[data-off="claude-personal"]')`);

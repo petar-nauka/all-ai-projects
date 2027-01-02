@@ -174,7 +174,7 @@ run: try {
   await w.mouse(1, 1);
   check("no row shows a sign at rest", await js(`[...document.querySelectorAll(".more")].filter(e=>e.checkVisibility()).length`), 0);
   await click(row("rest/12"), "right");
-  check("the right button opens the menu and no project", [await many(), await items()], [0, ["open", "favourite", "group", "remove"]]);
+  check("the right button opens the menu and no project", [await many(), await items()], [0, ["favourite", "group", "open", "remove"]]);
   check("one row shows its sign, and only one", await js(`[...document.querySelectorAll(".more")].filter(e=>e.checkVisibility()).length`), 1);
   // On the name of another project, beside the menu and not under it.
   const beside = await js(`(()=>{const m=document.querySelector("[data-menu]").parentElement.getBoundingClientRect();const e=[...document.querySelectorAll("[data-project]")].find(e=>{const b=e.getBoundingClientRect();return b.bottom<m.top-4&&b.top>60});const b=e.getBoundingClientRect();return [b.x+40,b.y+13]})()`);
@@ -200,7 +200,7 @@ run: try {
   await w.mouse(...spot);
   const before = await many();
   await click(`${row("rest/12")} .more`);
-  check("the sign on the row opens the same menu and no project", [await many() - before, await items()], [0, ["open", "favourite", "group", "remove"]]);
+  check("the sign on the row opens the same menu and no project", [await many() - before, await items()], [0, ["favourite", "group", "open", "remove"]]);
   await click('[data-menu="group"]');
   check("the question for a group has the groups, none and a new one", await js(`[...document.querySelectorAll("dialog label")].map(e=>e.innerText.trim())`), ["Клуб", "Сайтове", "Уроци", "Без група", "Нова група"]);
   check("nothing to move yet", await js(`document.querySelector('[data-do="act"]').disabled`));
@@ -353,8 +353,7 @@ run: try {
   await js(`made.orders=false`);
   await focus("favourites/5");
   await key("ContextMenu", "ContextMenu", 93);
-  check("the key for a menu opens it, with the keyboard inside", [await items(), await at()], [["open", "favourite", "group", "out", "remove"], "open"]);
-  await down();
+  check("the key for a menu opens it, with the keyboard inside", [await items(), await at()], [["favourite", "group", "out", "open", "remove"], "favourite"]);
   await enter();
   check("a favourite is taken out with the keyboard, which stays with the project", [await told(), await at()], ["махни от любими „Календар на клуба“", `${CLUB}/5`]);
   await key("F10", "F10", 121, 8);
@@ -557,16 +556,16 @@ run: try {
   await fresh();
   const words = () => js(`[...document.querySelectorAll("[data-menu]")].map(e=>e.innerText.replace(/\\s+/g," ").trim())`);
   await click(row("favourites/1"), "right");
-  check("the menu of a favourite in the middle", await words(), ["Отвори Enter", "Махни от любими", "По-нагоре Ctrl+Shift+↑", "По-надолу Ctrl+Shift+↓", "Премести в група…", "Извади от групата", "Премахни от програмата…"]);
+  check("the menu of a favourite in the middle", await words(), ["Махни от любими", "По-нагоре Ctrl+Shift+↑", "По-надолу Ctrl+Shift+↓", "Премести в група…", "Извади от групата", "Премахни от програмата…"]);
   await click('[data-menu="up"]');
   await sleep(50);
   check("„По-нагоре“, and the keyboard is on the project", [await favourites(), await told(), await at()], [["Пробен магазин", "Рецепти", "Календар на клуба"], "премести „Пробен магазин“ на място 1 в любими", "favourites/1"]);
   await click(row("favourites/1"), "right");
-  check("the first has no „По-нагоре“", await items(), ["open", "favourite", "down", "group", "out", "remove"]);
+  check("the first has no „По-нагоре“", await items(), ["favourite", "down", "group", "out", "remove"]);
   await click('[data-menu="down"]');
   check("„По-надолу“", await favourites(), AS_IT_WAS);
   await click(row("group:Сайтове/1"), "right");
-  check("in its group the same project has neither", await items(), ["open", "favourite", "group", "out", "remove"]);
+  check("in its group the same project has neither", await items(), ["favourite", "group", "out", "remove"]);
   await escape();
   await search("пробен");
   await focus("found/1");

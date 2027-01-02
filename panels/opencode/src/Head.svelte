@@ -6,7 +6,7 @@
   import { around, pieces } from "desk-words";
   import type { Above } from "./above.svelte";
   import type { Top } from "./bridge";
-  import { dayOf, priceOf, tokensOf, W } from "./words";
+  import { priceLine, tokensOf, W } from "./words";
 
   let { top, above, line, paid }: { top: Top; above: Above; line: boolean; paid: Required<Paid> } = $props();
 
@@ -34,9 +34,10 @@
 {/if}
 
 <div class="details" hidden={!above.details}>
-  <p data-is="price">{W.head.price(priceOf(top.paid.input), priceOf(top.paid.output), top.paid.service, dayOf(top.paid.priced))}</p>
-  <p>{W.head.key}</p>
-  <p>{W.head.reads}</p>
+  <p data-is="price">{priceLine(top.paid)}</p>
+  {#if !top.paid.here}<p>{W.head.key}</p>{/if}
+  <p>{top.paid.here ? W.head.readsHere : W.head.reads}</p>
+  <p data-is="search">{top.noSearch ? W.head.noSearch : W.head.search}</p>
   {#if top.conversation}
     <p data-is="tokens">{tokensOf(top.conversation.spent)}</p>
     <p>{number.before}<code>{top.conversation.id}</code>{number.after}</p>

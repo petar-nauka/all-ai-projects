@@ -2,7 +2,7 @@
 //! in the folder of one project, and nothing else. A session that is a conversation outside a
 //! terminal is in `talks.rs`. Which account may work is asked in `accounts.rs`.
 
-use crate::{Desk, accounts, kept, other_models, parcels, path, quiet};
+use crate::{Desk, accounts, kept, other_models, parcels, path};
 use desk_claude_state::INTERRUPT_SINCE;
 use desk_claude_talk::Who;
 use desk_core::error::DeskError;
@@ -73,8 +73,8 @@ pub fn start(desk: &Desk, name: &str) -> Option<Start> {
 
 /// A PowerShell with no account, in the folder of a project.
 pub fn plain(desk: &Desk, project: i64) -> Result<start::Start, String> {
-    if desk.quiet.is_coming_into(project) {
-        return Err(quiet::comes().into());
+    if let Some(why) = desk.quiet.why_not(project) {
+        return Err(why.words().into());
     }
     let folder = desk.projects()?.folder(project).map_err(crate::text)?;
     let root = &desk.launcher.store.root;
@@ -130,7 +130,9 @@ fn session(desk: &Desk, id: i64) -> Option<start::Start> {
             if let Some(other) = &what.profile.other {
                 other_models::add_to_start(&mut start.arguments, other).ok()?;
             }
-            let servers = desk.secret_uses.servers(desk, id).arguments();
+            let uses = &desk.secret_uses;
+            uses.tell(desk, id, Client::ClaudeCode, &mut start.arguments);
+            let servers = uses.servers(desk, id).arguments();
             start.arguments.extend(servers);
         }
         // It has no terminal here: `prepare` has refused it.
@@ -139,6 +141,8 @@ fn session(desk: &Desk, id: i64) -> Option<start::Start> {
         Client::Codex => {
             desk.tasks.starts(id, false);
             desk.picture.nothing_known(id);
+            let uses = &desk.secret_uses;
+            uses.tell(desk, id, Client::Codex, &mut start.arguments);
             // None of his MCP servers goes here: see `gets` in `secret_use`.
         }
     }
@@ -350,11 +354,14 @@ mod tests {
             }
             let picture = Picture::for_tests(&root);
             let desk = Desk {
+                own_opencode: Default::default(),
                 tasks: crate::tasks::Work::open(&root, picture.shown()),
                 tables: crate::tables::Tables::open(&root),
                 ideas: desk_ideas::Ideas::new(&root),
+                boards: crate::board::Boards::new(&root),
                 harness: desk_harness::Offers::new(&root),
                 days: crate::day::Days::new(&root),
+                project_versions: crate::versions::Work::new(&root, &root),
                 projects: Projects::open(&root).map(Mutex::new),
                 launcher: Launcher {
                     store: store.clone(),
@@ -371,6 +378,7 @@ mod tests {
                 loads: Default::default(),
                 went: Default::default(),
                 other_models: Default::default(),
+                model_places: Default::default(),
                 versions: Default::default(),
                 picture,
             };

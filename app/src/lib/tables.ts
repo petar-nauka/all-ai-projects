@@ -6,7 +6,7 @@ import { room } from "./room.svelte";
 import type { Session } from "./desk";
 import { doesNow } from "./marks";
 
-export { TablePanel } from "../../../panels/table/src";
+export { newOpinions, TablePanel } from "../../../panels/table/src";
 export { keepTables };
 export type { Host, Kept, OpinionsHost } from "../../../panels/table/src";
 

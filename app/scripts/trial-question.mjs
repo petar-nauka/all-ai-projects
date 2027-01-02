@@ -208,6 +208,7 @@ await trial(async () => {
 
   console.log("Nothing to be asked, a conversation at rest that does not answer");
   await w.choose(talk);
+  await w.until(`document.querySelector("article [data-do=start]") || document.querySelector(".panel[data-ready=true]")`);
   if (await has("article [data-do=start]")) await w.click("article [data-do=start]");
   await w.until(`document.querySelector(".panel[data-ready=true]")`);
   await openFile(NOTES);

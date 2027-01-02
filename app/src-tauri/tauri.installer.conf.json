@@ -4,7 +4,7 @@
     "active": true,
     "targets": ["nsis"],
     "publisher": "All AI Projects",
-    "resources": { "desk-claude-event.exe": "desk-claude-event.exe", "desk-secret.exe": "tools/desk-secret.exe", "desk-helper.exe": "tools/desk-helper.exe", "desk-mcp.exe": "tools/desk-mcp.exe", "desk-claude-limits.exe": "tools/desk-claude-limits.exe", "README-BG.txt": "Прочети ме.txt", "README-EN.txt": "Read me.txt", "LICENSE.txt": "LICENSE.txt", "THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt" },
+    "resources": { "desk-claude-event.exe": "desk-claude-event.exe", "desk-secret.exe": "tools/desk-secret.exe", "desk-helper.exe": "tools/desk-helper.exe", "desk-mcp.exe": "tools/desk-mcp.exe", "desk-claude-limits.exe": "tools/desk-claude-limits.exe", "desk-opencode-search.exe": "tools/desk-opencode-search.exe", "desk-board.exe": "tools/desk-board.exe", "README-BG.txt": "Прочети ме.txt", "README-EN.txt": "Read me.txt", "LICENSE.txt": "LICENSE.txt", "THIRD-PARTY-LICENSES.txt": "THIRD-PARTY-LICENSES.txt" },
     "windows": {
       "allowDowngrades": false,
       "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },

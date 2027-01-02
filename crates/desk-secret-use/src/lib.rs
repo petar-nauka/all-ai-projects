@@ -1,15 +1,18 @@
 //! A session runs one command with a secret in it and does not see the secret. See README.md.
 #![cfg(windows)]
 
+mod alone;
 mod client;
 mod command;
 mod line;
 mod mcp;
+mod names;
 mod question;
 mod record;
 mod refusal;
 mod replace;
 mod room;
+mod told;
 mod uses;
 mod win;
 mod wire;
@@ -24,6 +27,7 @@ pub use mcp::{
 pub use question::{Answer, NO, News, ONCE, Question, UNTIL_THE_END, Use};
 pub use record::{Allowed, How, Wanted, What, Written, past_uses};
 pub use refusal::{LONGEST_COMMAND, Refusal, Unreadable};
+pub use told::{Gives, told};
 pub use uses::{
     BeforeStart, ForClaude, ForCodex, KeySaid, McpKept, RunningServer, StartMark, Starting,
 };

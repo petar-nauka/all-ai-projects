@@ -5,7 +5,7 @@ import { ends, endsToo, KINDS, W, why } from "./words";
 export type Shown = {
   notes: string[];
   /** Two are compared, one is only shown. */
-  texts: { label: string; text: string }[];
+  texts: { side: "old" | "new"; label: string; text: string }[];
 };
 
 export function shown(file: File, { old, new: now, same }: Texts): Shown {
@@ -16,16 +16,16 @@ export function shown(file: File, { old, new: now, same }: Texts): Shown {
     else if (same === "bom") notes.push(now.bom ? W.same.bomAdded : W.same.bomRemoved);
     else if (same === "whole") notes.push(file.kind === "renamed" ? W.same.name : file.taken === "no" ? W.same.other : W.same.taken);
     else {
-      texts.push({ label: W.old, text: old.text });
+      texts.push({ side: "old", label: W.old, text: old.text });
       // One line without an end says nothing of the ends of the others.
       if (old.ends !== now.ends && old.ends !== "none" && now.ends !== "none") notes.push(endsToo(old.ends, now.ends));
     }
-    texts.push({ label: W.now, text: now.text });
+    texts.push({ side: "new", label: W.now, text: now.text });
   } else if (old.is === "none" && now.is === "none") notes.push(W.nowhere);
   else if (old.is !== "text" && now.is !== "text" && why(old) === why(now)) notes.push(why(now));
   else
-    for (const [label, side] of [[W.old, old], [W.now, now]] as const) {
-      if (side.is === "text") texts.push({ label, text: side.text });
+    for (const [which, label, side] of [["old", W.old, old], ["new", W.now, now]] as const) {
+      if (side.is === "text") texts.push({ side: which, label, text: side.text });
       // That a new file was not there, and a deleted one is not, is said by its kind.
       else if (side.is !== "none") notes.push(`${label}: ${why(side)}`);
     }

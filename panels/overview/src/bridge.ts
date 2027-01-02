@@ -35,6 +35,8 @@ export type Row = {
   accountName: string | null;
   taskName: string | null;
   question: string | null;
+  /** What can be answered here, as the window gave it from Rust. Only the window knows its form. */
+  answer?: unknown;
   words: string;
   /** One word of it, for a narrow place. */
   short: string;

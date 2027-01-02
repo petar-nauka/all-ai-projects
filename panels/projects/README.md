@@ -93,7 +93,7 @@ Each call may return a promise. When something cannot be done it throws, a sente
 | `foldGroup(name, yes)` | A press on a group, or the arrows | Gives the new `folded` |
 | `goesWith(id)` | „Премахни от програмата…“ | Says, in sentences, what goes with the project and what stays. It changes nothing |
 | `save(id)` | „Запази проекта…“ in the menu of a project. Without this function the menu has no such row | Opens the page that makes one file of it |
-| `harness(id)` | „Подреди по Project Harness…“ in the menu of a project. Without this function the menu has no such row | Shows what would be written in its folder. It writes nothing |
+| `harness(id)` | „Правила за агентите…“ in the menu of a project. Without this function the menu has no such row | Shows what would be written in its folder. It writes nothing |
 | `remove(id)` | „Премахни“ in that question, never before the words of `goesWith` are shown | Removes it from the program |
 
 A group has no life of its own: it is there while a project has its name.

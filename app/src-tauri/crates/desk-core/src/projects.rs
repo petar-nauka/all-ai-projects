@@ -7,9 +7,10 @@ use crate::paths;
 use crate::profile::Profile;
 use crate::programs::now_ms;
 use crate::sessions::Sessions;
+use crate::start::Way;
 use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
@@ -30,7 +31,7 @@ const FURTHER: i64 = 100_000;
 
 /// The numbered changes of the form. A database at form N has had the first N of them.
 /// A change that has been given to the user is never edited: a new one is added after it.
-const CHANGES: [&str; 18] = [
+const CHANGES: [&str; 19] = [
     "CREATE TABLE projects (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         name       TEXT NOT NULL,
@@ -196,6 +197,10 @@ const CHANGES: [&str; 18] = [
         server TEXT NOT NULL,
         mark   BLOB NOT NULL
     ) STRICT;",
+    // `copy` is the name of a folder in `copies` of the data folder, in which the session works in place
+    // of the folder of its project. `copies` is a `CopyChoice` in JSON.
+    "ALTER TABLE sessions ADD COLUMN copy TEXT;
+    ALTER TABLE projects ADD COLUMN copies TEXT;",
 ];
 
 const LONGEST_NAME: usize = 80;
@@ -296,6 +301,9 @@ pub struct Left {
     /// The shared tables stood there. Not of an older program either.
     #[serde(default)]
     pub table: bool,
+    /// The board stood there. Nor of an older one.
+    #[serde(default)]
+    pub board: bool,
     /// Nor these two. The part stays also when there is one session again.
     #[serde(default)]
     pub halves: Option<Halves>,
@@ -311,6 +319,7 @@ impl Default for Left {
             tasks: false,
             changes: false,
             table: false,
+            board: false,
             halves: None,
             part: EQUAL,
         }
@@ -355,6 +364,10 @@ pub struct Edge {
     /// were groups in the row does not have it: they are all open then.
     #[serde(default)]
     pub row: Vec<String>,
+    /// How a new session of each program begins, as he chose last. It is no part of the edge; it
+    /// stands here so that the database needs no new form, and an earlier program passes over it.
+    #[serde(default)]
+    pub ways: BTreeMap<String, Way>,
 }
 
 impl Default for Edge {
@@ -366,6 +379,7 @@ impl Default for Edge {
             works_open: false,
             folded: vec![],
             row: vec![],
+            ways: BTreeMap::new(),
         }
     }
 }
@@ -423,6 +437,14 @@ pub enum Work {
     Session(i64),
     /// Inside the folder of the project, with `/`.
     File(String),
+}
+
+/// For the separate copies of a project. They are off until he says so.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CopyChoice {
+    pub on: bool,
+    /// Files with keys, and ignored ones, that he lets into the copies, by their paths in the project.
+    pub with: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -586,14 +608,8 @@ impl Projects {
             return Err(DeskError::AlreadyAProject(name));
         }
         let known = self.profiles()?;
-        let everywhere: Vec<String> = self
-            .db
-            .prepare("SELECT id FROM profiles WHERE everywhere = 1")?
-            .query_map([], |row| row.get(0))?
-            .collect::<Result<_, _>>()?;
-        let first = known
-            .iter()
-            .find(|p| p.off_since.is_none() && everywhere.contains(&p.id))
+        let everywhere = self.everywhere()?;
+        let first = first_login(&known, &everywhere)
             .or(known.first())
             .ok_or(DeskError::UnknownProfile)?;
         let allowed = write_allowed(&known, |id| everywhere.iter().any(|e| e == id));
@@ -602,6 +618,15 @@ impl Projects {
             params![name, path, first.id, allowed],
         )?;
         Ok(self.db.last_insert_rowid())
+    }
+
+    /// The accounts that are allowed in each project that is added.
+    pub(crate) fn everywhere(&self) -> Result<Vec<String>, DeskError> {
+        Ok(self
+            .db
+            .prepare("SELECT id FROM profiles WHERE everywhere = 1")?
+            .query_map([], |row| row.get(0))?
+            .collect::<Result<_, _>>()?)
     }
 
     /// `profile` is the default account and has to be among the allowed ones. They are given as
@@ -863,6 +888,29 @@ impl Projects {
         Ok(())
     }
 
+    /// Whether the sessions of this project may have copies of their own, and what goes into them.
+    pub fn copies(&self, id: i64) -> Result<CopyChoice, DeskError> {
+        let choice: Option<String> = self
+            .db
+            .query_row("SELECT copies FROM projects WHERE id = ?1", [id], |row| {
+                row.get(0)
+            })
+            .optional()?
+            .ok_or(DeskError::UnknownProject)?;
+        // What cannot be read is off.
+        Ok(choice
+            .and_then(|s| serde_json::from_str(&s).ok())
+            .unwrap_or_default())
+    }
+
+    pub fn set_copies(&self, id: i64, choice: &CopyChoice) -> Result<(), DeskError> {
+        let choice = serde_json::json!(choice).to_string();
+        found(self.db.execute(
+            "UPDATE projects SET copies = ?2 WHERE id = ?1",
+            params![id, choice],
+        )?)
+    }
+
     pub fn folder(&self, id: i64) -> Result<PathBuf, DeskError> {
         self.db
             .query_row("SELECT folder FROM projects WHERE id = ?1", [id], |row| {
@@ -921,6 +969,15 @@ impl Projects {
 
 pub(crate) fn is_a_name(s: &str) -> bool {
     (1..=LONGEST_NAME).contains(&s.chars().count()) && !s.chars().any(char::is_control)
+}
+
+/// The login that a project begins with: one of these, else any. A model that is paid with a key is
+/// chosen for each session and is never what a project begins with.
+pub(crate) fn first_login<'a>(known: &'a [Profile], of: &[String]) -> Option<&'a Profile> {
+    let mut logins = known.iter().filter(|p| p.other.is_none());
+    let mut offered = logins.clone().filter(|p| p.off_since.is_none());
+    let first = offered.clone().find(|p| of.contains(&p.id));
+    first.or_else(|| offered.next()).or_else(|| logins.next())
 }
 
 fn offered<'a>(known: &'a [Profile], id: &str) -> Option<&'a Profile> {
@@ -1432,6 +1489,7 @@ mod tests {
             works_open: true,
             folded: vec!["Архив".into()],
             row: vec!["Клиенти".into()],
+            ways: BTreeMap::from([("claude-code".into(), Way::Conversation)]),
         };
         p.set_edge(&edge).unwrap();
         for bad in [
@@ -1457,7 +1515,7 @@ mod tests {
         drop(p);
         let p = place.open();
         assert_eq!(p.arrangement().unwrap().edge, edge);
-        // As a program from before the groups in the row has written it.
+        // As a program from before the groups in the row and the ways has written it.
         let before =
             r#"{"shown":false,"width":300,"waiting":false,"worksOpen":true,"folded":["Архив"]}"#;
         p.db.execute("UPDATE edge SET state = ?1", [before])
@@ -1466,6 +1524,7 @@ mod tests {
             p.edge().unwrap(),
             Edge {
                 row: vec![],
+                ways: BTreeMap::new(),
                 ..edge
             }
         );
@@ -1546,6 +1605,7 @@ mod tests {
             tasks: false,
             changes: false,
             table: true,
+            board: true,
             halves: Some(Halves {
                 left: Tab::Session(7),
                 right: Tab::Terminal(3),
@@ -1594,6 +1654,7 @@ mod tests {
             .unwrap();
         let was = &p.arrangement().unwrap().projects[0].left;
         assert_eq!((was.tasks, was.changes, was.table), (true, false, false));
+        assert!(!was.board);
         assert_eq!((&was.halves, was.part), (&None, 500), "nor did it know two");
         p.db.execute("UPDATE left_as SET state = 'x'", []).unwrap();
         let unread = p.arrangement().unwrap();
@@ -1987,7 +2048,7 @@ mod tests {
 
         let db = Connection::open(place.data().join(DATABASE_FILE)).unwrap();
         assert_eq!(form_of(&db).unwrap(), last);
-        for gone in ["count(*) FROM half", "count(*) FROM mcp_servers"] {
+        for gone in ["count(*) FROM half", "count(copies) FROM projects"] {
             db.query_row(&format!("SELECT {gone}"), [], |_| Ok(()))
                 .expect_err("the half-made change must be gone");
         }
@@ -2032,17 +2093,18 @@ mod tests {
                 "INSERT INTO projects (name, group_name, folder, profile)
                  VALUES ('Нов', '', 'C:\\x', 'codex-work');
                  INSERT INTO sessions (project_id, program, profile, folder, name, used_at)
-                 VALUES (1, 'Codex', 'codex-work', 'C:\\x', 'Нова', 1);",
+                 VALUES (1, 'Codex', 'codex-work', 'C:\\x', 'Нова', 1);
+                 INSERT INTO mcp_servers (server, mark) VALUES ('{}', x'00');",
             )
             .unwrap();
         // Whatever gives numbers: a table that is added later is asked here too.
         let numbered = numbers(&old.db).unwrap();
         assert_eq!(
             numbered.iter().map(|(of, _)| &**of).collect::<Vec<_>>(),
-            ["projects", "sessions"]
+            ["mcp_servers", "projects", "sessions"]
         );
         for (of, _) in &numbered {
-            let newest = format!("SELECT max(id) FROM {of}");
+            let newest = format!("SELECT max(rowid) FROM {of}");
             let newest: i64 = old.db.query_row(&newest, [], |r| r.get(0)).unwrap();
             assert!(newest > 100_000 && newest > later, "{of}: {newest}");
         }

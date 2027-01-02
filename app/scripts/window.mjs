@@ -471,6 +471,47 @@ async function start(data, more, file, begun) {
     await until(`document.querySelector("[role=menu] button")`);
     if (item) await click(`[role=menu] [data-do=${item}]`);
   };
+  const has = (selector) => js(`!!document.querySelector(${JSON.stringify(selector)})`);
+  /** To a page by its button, as `#secrets`, from wherever he is. Some stand on a page of their own. */
+  const ON = { "#keys": "#settings", "#diagnostics": "#settings", "#all-limits": "#accounts", "#costs": "#accounts", "#ending": "#day" };
+  const page = async (id) => {
+    if (ON[id] && !(await has(id))) {
+      await page(ON[id]);
+      return click(id);
+    }
+    // Where the left column is not seen the menu stands over „Общ преглед“, and in a low window half of it in „Още“.
+    if (!(await has(id)) && !(await has("#more"))) await click("#tab-overview");
+    await until(`document.querySelector(${JSON.stringify(`${id}, #more`)})`);
+    if (await has(id)) return click(id);
+    await click("#more");
+    await click(`[role=menu]:popover-open [data-menu=${id.slice(1)}]`);
+  };
+  /** What stands beside the sessions: `tasks`, `table` or `opinions`, each behind „Заедно“. Once more puts it away. */
+  const beside = async (what) => {
+    await click(".wide [data-do=together]");
+    await click(`[role=menu]:popover-open [data-do=${what}]`);
+  };
+  /** A choice of the look, by its name and value: in „Облик“ of a project, and elsewhere in „Настройки“ and back. */
+  const wear = async (choices) => {
+    const near = await has("[popovertarget=look-choice]");
+    const at = near ? "#look-choice:popover-open" : ".settings";
+    if (near) await click("[popovertarget=look-choice]");
+    else await page("#settings");
+    for (const [name, value] of Object.entries(choices)) {
+      const field = `${at} input[name=${name}][value="${value}"]`;
+      await until(`document.querySelector(${JSON.stringify(field)})`);
+      if (!(await js(`document.querySelector(${JSON.stringify(field)}).checked`))) await click(field);
+      await until(`document.querySelector(${JSON.stringify(field)}).checked`);
+    }
+    if (near) await key("Escape", "Escape", 27);
+    else await click(".settings [data-do=back]");
+    await until(`!document.querySelector(${JSON.stringify(at)})`);
+  };
+  /** An act from the menu of a project, by the sign at the end of its row in „Общ преглед“. */
+  const ofProject = async (id, act) => {
+    await click(`li[data-project="${id}"] [data-do=more]`);
+    await click(`[role=menu]:popover-open [data-menu=${act}]`);
+  };
   const choose = async (id) => {
     await click(`[data-at="session-${id}"] [role=tab]`);
     await until(`document.querySelector(${JSON.stringify(chosen(id))})`);
@@ -497,12 +538,12 @@ async function start(data, more, file, begun) {
     if (LATE) await js("window.answersLate?.()");
     return js(expression);
   };
-  const w = { send, js: look, until, click, drag, key, type, line, picture, cross, gone, close, since, size, usable, menu, choose, make };
+  const w = { send, js: look, until, click, drag, key, type, line, picture, cross, gone, close, since, size, usable, menu, ofProject, page, beside, wear, choose, make };
   return { ...w, pid, stop: () => child.kill() };
 }
 
 /** Takes away what form 12 and those after it of the database have, for data of an earlier one. */
-export const BEFORE_12 = "DROP TABLE mcp_servers; DROP TABLE records; ALTER TABLE projects DROP COLUMN left_at; ALTER TABLE projects DROP COLUMN last_work; DROP TABLE helper_choices; DROP TABLE helper_costs; DROP TABLE windows_logins; DROP TABLE other_models; DROP TABLE profiles; DROP TABLE edge; ALTER TABLE projects DROP COLUMN favourite; ALTER TABLE projects DROP COLUMN last_front;";
+export const BEFORE_12 = "ALTER TABLE projects DROP COLUMN copies; ALTER TABLE sessions DROP COLUMN copy; DROP TABLE mcp_servers; DROP TABLE records; ALTER TABLE projects DROP COLUMN left_at; ALTER TABLE projects DROP COLUMN last_work; DROP TABLE helper_choices; DROP TABLE helper_costs; DROP TABLE windows_logins; DROP TABLE other_models; DROP TABLE profiles; DROP TABLE edge; ALTER TABLE projects DROP COLUMN favourite; ALTER TABLE projects DROP COLUMN last_front;";
 /** The row of the sessions as wide as the window: with the left edge fewer tabs are in sight. */
 export const withoutEdge = async (w) => {
   await w.key("KeyB", "B", 66, 10);

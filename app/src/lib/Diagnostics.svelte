@@ -15,7 +15,7 @@
   import { room } from "./room.svelte";
   import { shortState, troubleWords } from "./tasks";
 
-  let { back }: { back: () => void } = $props();
+  let { back }: { back: { words: string; go: () => void } } = $props();
 
   let desk = $state<Overview | null>(null);
   let work = $state.raw<TasksStanding | null>(null);
@@ -106,7 +106,7 @@
 
 <div class="page">
   <header>
-    <button data-control="quiet" onclick={back}>{P.toOverview}</button>
+    <button data-control="quiet" data-do="back" onclick={back.go}>{back.words}</button>
     <h1>{P.diagnostics}</h1>
   </header>
 

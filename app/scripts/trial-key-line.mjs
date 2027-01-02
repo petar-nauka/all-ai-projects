@@ -109,17 +109,16 @@ await trial(async () => {
     await w.js(`document.querySelector(${q(selector)}).select()`);
     await w.type(value);
   };
-  const HELPERS = 'li[data-project="1"] [data-do=helpers]';
   const toPage = async () => {
     await go();
-    if (!(await has(".helpers"))) await press(HELPERS);
+    if (!(await has(".helpers"))) await w.ofProject(1, "helpers");
     await appears(".helpers [data-form=choice]");
   };
   const chats = () => heard.filter((one) => one.path === "/api/chat");
 
   console.log("A key with a new line after it");
   w = await openIt();
-  await w.click("#secrets");
+  await w.page("#secrets");
   await press(".secrets [data-do=add]");
   await w.click("dialog [data-field=name]");
   await w.type("Ключ за помощници");
@@ -128,6 +127,7 @@ await trial(async () => {
   check("the field holds the new line", await w.js(`${VALUE}.value===${q(`${KEY}\n`)}`));
   await appears("dialog [data-edges]");
   check("the page says that something stands around the key", await has("dialog [data-edges] [data-do=trim]"));
+  await w.click("dialog [data-whom=chosen]");
   await w.click('dialog [data-project="1"]');
   await w.click("dialog [data-do=act]");
   await goes("dialog");

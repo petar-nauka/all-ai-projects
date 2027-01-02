@@ -164,7 +164,7 @@ const work = async () => {
       .filter((e) => { try { return readFileSync(join(e.parentPath, e.name), "utf8").includes('"approves":"claude"'); } catch { return false; } }).length;
   const save = async () => {
     await w.click("#tab-overview");
-    await press(`li[data-project="1"] [data-do=save]`);
+    await w.ofProject(1, "save");
     await at("choose");
     const before = readdirSync(stick);
     answer(stick);

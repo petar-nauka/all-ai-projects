@@ -17,14 +17,25 @@ const spent = { cost: 0, into: 0, out: 0, unknown: 0, unknownAtMost: 0 };
 const none = { asks: 0, commands: 0, helpers: 0 };
 const top = (more = {}) => ({
   server: alive, turn: null, rests: null, earlier: null, unread: null, missing: false, problem: null, waiting: 0, works: none, thinks: false, sleeps: false, wakes: false,
-  paid: { model: "glm-5.3-flash", service: "Ollama", input: 150, output: 500, priced: "2026-12-31" }, conversation: { id: "c-1", model: "glm-5.3-flash", spent, partly: false },
-  about: {}, last: null, why: null, unknown: {}, ...more,
+  paid: { model: "glm-5.3-flash", service: "Ollama", here: false, price: [150, 500], priced: "2026-12-31" }, conversation: { id: "c-1", model: "glm-5.3-flash", spent, partly: false },
+  about: {}, last: null, why: null, noSearch: false, allowed: [], unknown: {}, ...more,
 });
 const problem = (kind, more = {}) => ({ problem: { kind, ...more }, server: ended() });
 const failed = (why) => ({ last: "failed", why });
-const about = (more = {}) => ({ helper: null, inScript: false, outside: false, background: false, ...more });
+const about = (more = {}) => ({ helper: null, inScript: false, outside: false, background: false, session: null, ...more });
 const heldBack = (why, place = "") => ({ kind: "heldBack", why, place });
+const request = (number, what, command, more = {}) => ({
+  kind: "request", number, what, reason: null, command, folder: "C:\\p", root: null, network: null, permissions: null, changes: [], elsewhere: false, raw: {}, state: "waiting", ...more,
+});
+/** Each tool that OpenCode asks for, as `view.rs` gives it. */
+const REQUESTS = [
+  ["grep", "n8n"], ["grep", "long ".repeat(20)], ["glob", "*.md"], ["read", ".npmrc"], ["webfetch", "https://example.com"], ["websearch", "a"], ["subagent", "b"],
+  ["execute", "c"], ["external_directory", "C:\\o"],
+].map(([what, command], n) => request(n + 1, what, command));
 const ENTRIES = [
+  ...REQUESTS.map((one) => ({ ...one, state: "accepted" })),
+  { kind: "step", tool: "read", about: "config/.env", status: "failed" },
+  { kind: "step", tool: "grep", about: "config/key.pem", status: "failed", shut: true },
   ...["completed", "failed", "declined"].map((status) => ({ kind: "step", tool: "read", about: "a.md", status })),
   { kind: "step", tool: "moon", about: "", status: "completed" },
   ...["works", "done", "stopped", "failed", "endUnknown"].map((state) => ({ kind: "helper", id: state, title: "a", state, why: "", steps: ["b"], text: "" })),
@@ -61,9 +72,11 @@ const TALKS = {
   works: [{ turn: "1" }],
   stops: [{ turn: "stops" }],
   sleeps: [{ sleeps: true }],
+  noSearch: [{ noSearch: true }],
+  allowed: [{ allowed: [{ kind: "command", command: "npm test", folder: "C:\\p", seen: "1" }, { kind: "searches" }] }],
   asks: [
-    { turn: "1", about: { 1: about({ helper: "a", outside: true }), 2: about({ inScript: true, background: true }) } },
-    { waiting: [1, 2].map((number) => ({ kind: "request", number })) },
+    { turn: "1", about: { 1: about({ helper: "a", outside: true }), 2: about({ inScript: true, background: true }), 3: about({ session: { kind: "command", command: "npm test", folder: "C:\\p", seen: "1" } }), 4: about({ helper: "a", session: { kind: "searches" } }) } },
+    { waiting: REQUESTS },
   ],
 };
 

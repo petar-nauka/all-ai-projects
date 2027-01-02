@@ -7,7 +7,7 @@
   import { newsOf, type Newer } from "./newer.svelte";
   import { N } from "./newerWords";
 
-  let { newer }: { newer: Pick<Newer, "stands" | "fault" | "choose" | "open" | "hide"> } = $props();
+  let { newer }: { newer: Pick<Newer, "stands" | "fault" | "choose" | "chooseNpm" | "open" | "hide"> } = $props();
   const found = $derived(newer.stands?.lets && newer.stands.newer && !newer.stands.newer.hidden ? newer.stands.newer : null);
   const news = $derived(newer.stands && newsOf(newer.stands));
 </script>
@@ -32,6 +32,19 @@
     <div>
       <button data-control="quiet" data-do="newer-open" title={N.outside} onclick={newer.open}>{N.open}</button>
       <button data-control="quiet" data-do="newer-hide" onclick={newer.hide}>{N.hide}</button>
+    </div>
+    {@render fault()}
+  </section>
+{/if}
+
+<!-- Who let GitHub be asked before npm was named. Until the answer npm is not asked. -->
+{#if newer.stands?.lets && newer.stands.npm === null}
+  <section data-what="newer-ask-npm" aria-labelledby="newer-ask-npm">
+    <h3 id="newer-ask-npm">{N.askNpm}</h3>
+    <p>{N.aboutNpm} {N.later}</p>
+    <div>
+      <button data-control="quiet" data-do="newer-npm-yes" onclick={() => newer.chooseNpm(true)}>{N.yesNpm}</button>
+      <button data-control="quiet" data-do="newer-npm-no" onclick={() => newer.chooseNpm(false)}>{N.no}</button>
     </div>
     {@render fault()}
   </section>

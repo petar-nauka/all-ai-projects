@@ -71,8 +71,6 @@ export const W = inBoth(
     failed: `Лимитът не можа да се прочете от ${NAME}.`,
     failedShort: "не можа да се прочете",
 
-    // An account with a model of another service: it is paid from a credit there.
-    credit: (service: string) => `Плаща се от кредита ти в ${service}. Колко остава, се вижда само там.`,
     spending: "Виж разхода ↗",
 
     read: "Прочети пак",
@@ -137,14 +135,13 @@ export const W = inBoth(
 
     codexHasNone: "Codex says that this account has no such limit.",
     notReadYet: "Not read yet.",
-    noProgram: "It cannot be read: the file “tools\\desk-claude-limits.exe” is not beside the program.",
+    noProgram: "It cannot be read: the file “tools\\desk-claude-limits.exe” is not beside the app.",
     terminalSilent: "Claude Code in a terminal does not say the limit.",
     afterNextStart: "It will be read after you start this session again.",
     afterFirstAnswer: "Not reported yet. Claude Code reports it after its first answer, and only for an account with a subscription.",
     failed: `The app could not read the limit.`,
     failedShort: "could not be read",
 
-    credit: (service: string) => `It is paid from your credit at ${service}. You can see how much is left only there.`,
     spending: "See the spending ↗",
 
     read: "Read again",

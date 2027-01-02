@@ -84,7 +84,7 @@ await trial(async () => {
 
   console.log("The page");
   await w.click("#tab-overview");
-  await press("#messages");
+  await w.page("#messages");
   check("before the first change there is one text", [await w.js(`document.querySelectorAll(".messages [data-message]").length`), existsSync(join(data, "messages.json"))], [1, false]);
   await w.picture("1-page");
   await press(".messages [data-do=add]");
@@ -108,7 +108,7 @@ await trial(async () => {
   writeFileSync(join(data, "messages.json"), "[{");
   w = await begin();
   await w.click("#tab-overview");
-  await press("#messages");
+  await w.page("#messages");
   await appears(".messages [data-what=broken]");
   check("nothing can be changed", await w.js(`document.querySelector(".messages [data-do=add]").disabled`));
   await w.picture("2-damaged");

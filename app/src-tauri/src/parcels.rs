@@ -41,8 +41,13 @@ pub fn desk(app: &AppHandle, root: &Path, desk: Arc<Desk>) -> ParcelDesk {
     )
 }
 
-/// Whether a file comes now into the project of this place: then nothing starts in it.
+/// Whether a file comes now into the project of this place, or its files go back: then nothing starts in it.
 pub fn comes_into(desk: &Desk, place: &str) -> bool {
+    why_not(desk, place).is_some()
+}
+
+/// The words of it for the page.
+pub fn why_not(desk: &Desk, place: &str) -> Option<&'static str> {
     let project = match wanted(place) {
         Some(Wanted::Plain { project }) => Some(project),
         Some(Wanted::Session(id) | Wanted::Login(id)) => {
@@ -50,7 +55,7 @@ pub fn comes_into(desk: &Desk, place: &str) -> bool {
         }
         None => None,
     };
-    project.is_some_and(|project| desk.quiet.is_coming_into(project))
+    desk.quiet.why_not(project?).map(|why| why.words())
 }
 
 pub(crate) struct Here(pub(crate) Arc<Desk>);
@@ -122,7 +127,7 @@ impl Host for Here {
 
 impl Here {
     /// What the user calls this place, when it is of this project.
-    fn name_in(&self, project: i64, place: &str) -> Option<String> {
+    pub(crate) fn name_in(&self, project: i64, place: &str) -> Option<String> {
         let all = self.0.database().ok()?.arrangement().ok()?.projects;
         let one = all.into_iter().find(|p| p.id == project)?;
         match wanted(place)? {
@@ -226,11 +231,14 @@ pub(crate) mod tests {
         let root = all.join("data");
         let picture = crate::picture::Picture::for_tests(&root);
         Desk {
+            own_opencode: Default::default(),
             tasks: crate::tasks::Work::open(&root, picture.shown()),
             tables: crate::tables::Tables::open(&root),
             ideas: desk_ideas::Ideas::new(&root),
+            boards: crate::board::Boards::new(&root),
             harness: desk_harness::Offers::new(&root),
             days: crate::day::Days::new(&root),
+            project_versions: crate::versions::Work::new(&root, &root),
             picture,
             projects: projects.map(Mutex::new),
             launcher: Launcher {
@@ -248,6 +256,7 @@ pub(crate) mod tests {
             secret_uses: Default::default(),
             went: Default::default(),
             other_models: Default::default(),
+            model_places: Default::default(),
             versions: Default::default(),
         }
     }

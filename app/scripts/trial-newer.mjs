@@ -15,10 +15,14 @@ const NEWS = `По-бързо отваряне. <b>Не е удебелено</b
 const release = (tag, news = NEWS) => q({ tag_name: tag, draft: false, prerelease: false, html_url: "https://b.example/", body: `# Нова\n<!-- program:bg -->${news}<!-- /program:bg -->\n<!-- program:en -->Faster.<!-- /program:en -->` });
 
 await trial(async () => {
-  const asked = [];
+  const [asked, npm] = [[], []];
   let answer = (res) => res.end(release("v99.0.1"));
   const server = createServer((req, res) => {
     const lines = Array.from({ length: req.rawHeaders.length / 2 }, (_, i) => `${req.rawHeaders[2 * i]}: ${req.rawHeaders[2 * i + 1]}`);
+    if (req.url.startsWith("/-/package/")) {
+      npm.push([`${req.method} ${req.url}`, ...lines.sort()]);
+      return void res.end(q({ latest: "99.1.0" }));
+    }
     asked.push([`${req.method} ${req.url}`, ...lines.sort()]);
     answer(res);
   });
@@ -45,11 +49,11 @@ await trial(async () => {
   /** Many looks at the clock: in a trial the program takes one each 300 ms. */
   const aWhile = () => sleep(1500);
   const diagnostics = async () => {
-    await w.click("#diagnostics");
-    await appears("[data-what=version]");
+    await w.page("#diagnostics");
+    await appears("[data-what=heard]");
   };
   const overview = async () => {
-    await w.click(".page header button");
+    await w.click("#tab-overview");
     await appears("li[data-project]");
   };
   /** With Tab alone, as without a mouse. */
@@ -74,9 +78,9 @@ await trial(async () => {
   await start();
   await appears(ASK);
   check("it stands in the part below what waits, before the projects", await w.js(`(e=>[!!e.closest("[data-part=projects]"),!!(e.compareDocumentPosition(document.querySelector("li[data-project]"))&4)])(document.querySelector(${q(ASK)}))`), [true, true]);
-  check("it says what GitHub sees", (await words(ASK)).includes("GitHub вижда интернет адреса ти и че питаш за тази програма"));
+  check("it says what GitHub sees", (await words(ASK)).includes("GitHub и npm виждат интернет адреса ти, GitHub и че питаш за тази програма, а npm, че питаш за OpenCode."));
   await aWhile();
-  check("before the answer nobody is asked", asked.length, 0);
+  check("before the answer nobody is asked", [asked.length, npm.length], [0, 0]);
   await w.picture("1-question");
   await w.picture("1-question-dark", true);
   await w.size(720, 520);
@@ -93,6 +97,8 @@ await trial(async () => {
     "GET /repos/trial/some-program/releases/latest",
     "Accept: application/vnd.github+json", "Connection: Close", `Host: 127.0.0.1:${port}`, "User-Agent: some-program", "X-GitHub-Api-Version: 2026-03-10",
   ]]);
+  for (let i = 0; i < 100 && !npm.length; i++) await sleep(50);
+  check("and one to npm, for the names of the versions alone", npm, [["GET /-/package/@opencode%2fcli-windows-x64/dist-tags", "Accept: application/json", "Connection: Close", `Host: 127.0.0.1:${port}`, "User-Agent: desktop-client"]]);
   check("the question is gone and the number is there", [await has(ASK), (await words(`${NOTICE} h3`)).startsWith("Има нова версия: 99.0.1. Сега ползваш ")], [false, true]);
   check("what is new is a text: no sign of it is a page", [await w.js(text("[data-what=newer-news]")), await w.js(`document.querySelector("[data-what=newer-news]").children.length`)], [NEWS, 0]);
   await w.picture("3-notice");
@@ -112,6 +118,7 @@ await trial(async () => {
   check("it stays hidden, and a new start asks nobody", [await has(NOTICE), await has(ASK), asked.length], [false, false, 1]);
   await diagnostics();
   check("Диагностика still says it", (await words("[data-what=newer-number]")).startsWith("Има нова версия: 99.0.1."));
+  check("and the newer OpenCode", await words("[data-what=newer-opencode]"), "OpenCode: има 99.1.0, още не е изпитана тук.");
   check("and when it was checked", (await words(LAST)).startsWith("Последна проверка: "));
   await w.js(`document.querySelector("[data-what=newer-field]").scrollIntoView(),0`);
   await w.picture("4-diagnostics");
@@ -135,12 +142,26 @@ await trial(async () => {
   check("a refusal is told in the same words", (await words(LAST)).startsWith("GitHub не отговори както се очаква."));
   await w.picture("5-strange");
 
+  console.log("What GitHub has is older, or is this one");
+  const ours = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version;
+  for (const tag of ["v0.6.1", `v${ours}`]) {
+    const before = asked.length;
+    answer = (res) => res.end(release(tag));
+    await w.click("[data-do=newer-check]");
+    await w.until(`!document.querySelector("[data-do=newer-check]").disabled`);
+    const said = await words("[data-what=newer-field]");
+    await overview();
+    check(`${tag} is not offered to ${ours}`, [asked.length - before, await has(NOTICE), said.includes("Има нова версия"), said.includes("99.0.2")], [1, false, false, false]);
+    await diagnostics();
+  }
+  await w.picture("6-nothing-newer");
+
   console.log("Не after Да");
   answer = (res) => res.end(release("v99.0.3"));
   const before = asked.length;
   await w.click("[data-do=newer-lets]");
   await says("Още не е проверявано.");
-  check("nothing is left of it but the Не", kept(), { lets: false, asked: null, end: null, told: null, found: null, hidden: null });
+  check("nothing is left of it but the Не", kept(), { lets: false, npm: null, opencode: null, asked: null, end: null, told: null, found: null, hidden: null });
   await aWhile();
   await overview();
   check("no question, no notice, no request", [await has(ASK), await has(NOTICE), asked.length - before], [false, false, 0]);

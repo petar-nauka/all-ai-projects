@@ -33,7 +33,7 @@ test("the window finds what it takes", () => {
     "ClaudePanel", "Mark", "Said", "SignName", "Signs", "Standing", "addPicture", "closeConversation", "conversationAt",
     "conversations", "forgetConversation", "handOver", "keepConversations", "nameFile", "putInto", "takeBack", "watchConversations",
   ]);
-  assert.deepEqual(all(between(read("src/ClaudePanel.svelte"), "type Given = {", "};"), /(\w+\??):/g), ["program", "place", "head?", "waits?", "reads?", "paid?", "stopped?", "keep?", "sign?", "endsToo?", "first?", "login?"]);
+  assert.deepEqual(all(between(read("src/ClaudePanel.svelte"), "type Given = {", "};"), /(\w+\??):/g), ["program", "place", "head?", "waits?", "reads?", "paid?", "stopped?", "keep?", "sign?", "endsToo?", "first?", "login?", "warnsOf?", "path"]);
 });
 
 /** The source of the bridge without its tests and its remarks. */

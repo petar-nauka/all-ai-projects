@@ -563,8 +563,8 @@ await trial(async () => {
   console.log(`     its mark: ${await markOf(2)}`);
   await w.picture("14-again");
   await w.picture("14-again-dark", true);
-  await press("[data-do=tasks]");
-  await appears("[data-do=tasks][aria-pressed=true]");
+  await w.beside("tasks");
+  await appears("[data-do=together][aria-pressed=true]");
   // At the upper and the lower edge too: a button that is half under the field can still be pressed.
   const inFull = `[...document.querySelectorAll(".panel [data-is=earlier] button")].map(b=>{const r=b.getBoundingClientRect();return [r.top+2,r.y+r.height/2,r.bottom-2].every(y=>document.elementFromPoint(r.x+r.width/2,y)===b)})`;
   const stand = async (how, sizes) => {
@@ -588,7 +588,7 @@ await trial(async () => {
   await w.click(".panel .write textarea");
   await w.key("KeyA", "a", 65, CTRL);
   await w.type(UNSENT);
-  await press("[data-do=tasks]");
+  await w.beside("tasks");
   await goesOn(".panel [data-do=go-on]");
   check("„Продължи“ goes back to it", [started("claude-personal").arguments.slice(-2), said("claude-personal").length, names()], [["--resume", other], then[2], PAIR]);
   const again = started("claude-personal").arguments;
@@ -633,16 +633,15 @@ await trial(async () => {
   await appears(mark(2, "over"));
 
   console.log("Texts that are not kept");
-  await w.click("[data-do=look]");
-  await w.until(opened);
-  await w.click("#look-choice input[name=keep-texts]");
+  await w.page("#settings");
+  await w.click(".settings input[name=keep-texts]");
   await appears("[data-do=texts-off]");
   check("the question names with whom the conversations are that end", (await words("[data-what=ends]"))?.includes("Claude Code (1)"));
   await press("[data-do=texts-off]");
-  await goes("#look-choice .ask");
+  await goes(".settings .ask");
   // The question goes at the press, the tick when all is removed.
-  await w.until(`document.querySelector("#look-choice input[name=keep-texts]").checked===false`);
-  await w.key("Escape", "Escape", 27);
+  await w.until(`document.querySelector(".settings input[name=keep-texts]").checked===false`);
+  await w.click(".settings [data-do=back]");
   check("they are gone from the disk, and the program with them", [holds(HELD), await run([])], [[], []]);
   await w.choose(2);
   await w.until(`document.querySelector(".panel")?.innerText.includes("Тук няма запазен текст") && document.querySelector(".panel [data-do=go-on]")`);

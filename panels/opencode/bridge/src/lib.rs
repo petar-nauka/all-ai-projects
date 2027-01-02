@@ -4,6 +4,7 @@
 
 #![cfg(windows)]
 
+mod allowed;
 mod diff;
 // The same search as for Claude Code, from one file. How a file is named in a message is another way.
 #[cfg_attr(not(test), expect(dead_code, reason = "only `find` is of use here"))]
@@ -13,18 +14,21 @@ mod kept;
 mod talk;
 mod view;
 
+pub use allowed::Allowed;
 pub use desk_opencode::{
-    Begun, CHECKED_VERSION, Load, Model, Patience, Price, Server as To, own_variables,
+    Address, After, AsksItself, Before, Begins, CHECKED_VERSION, Goal, Holds, Load, Model,
+    Patience, Price, Server as To, Service, keys, own, own_variables, secret,
 };
 pub use desk_talk::kept::{Keep, LARGEST as LARGEST_KEPT};
 pub use desk_talk::{
-    By, Change, Drag, Earlier, Fallen, Found, LastTurn, Line, Mark, Named, NotGiven, NotTaken,
-    Other, Outcome, Picture, Request, Rests, Search, Sent, Server, Spot, Turn, Waits,
+    By, Change, Drag, Earlier, Fallen, Found, Glance, LastTurn, Line, Mark, Named, NotGiven,
+    NotTaken, Other, Outcome, Picture, Request, Rests, Search, Sent, Server, Spot, Turn, Waits,
 };
 pub use kept::{is_kept, remove_kept};
 pub use talk::{Decision, Key, Let, MaySend, Opening, Standing, Talks, Told, What};
 pub use view::{About, Doing, Entry, Letter, Open, Own, Paid, Problem, Spent, Top, Update};
 
+use desk_costs::{Says, Uses};
 use desk_talk::drops::{self, Drops};
 use desk_words::{say as words, text};
 use std::collections::HashMap;
@@ -95,6 +99,7 @@ pub struct Setup<R: Runtime> {
     opener: Opener,
     told: Option<Tell<R>>,
     folders: Option<Folders<R>>,
+    uses: Option<Uses>,
 }
 
 impl<R: Runtime> Setup<R> {
@@ -106,7 +111,13 @@ impl<R: Runtime> Setup<R> {
         list: impl Fn(&str) -> Option<What> + Send + Sync + 'static,
         opener: impl Fn(&str) -> Result<(), String> + Send + Sync + 'static,
     ) -> Self {
-        Self { list: Arc::new(list), opener: Box::new(opener), told: None, folders: None }
+        Self {
+            list: Arc::new(list),
+            opener: Box::new(opener),
+            told: None,
+            folders: None,
+            uses: None,
+        }
     }
 
     /// `told` hears every change of how a conversation stands, one after another, on a thread that is
@@ -126,8 +137,14 @@ impl<R: Runtime> Setup<R> {
         self
     }
 
+    /// `uses` hears what each conversation has used, with its place: see [`Talks::counting`].
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
+        self
+    }
+
     pub fn build(self) -> TauriPlugin<R> {
-        let Self { list, opener, told, folders } = self;
+        let Self { list, opener, told, folders, uses } = self;
         Builder::new("desk-opencode-talk")
             .invoke_handler(tauri::generate_handler![
                 open,
@@ -136,6 +153,7 @@ impl<R: Runtime> Setup<R> {
                 say,
                 outcome,
                 decide,
+                take_back,
                 stop,
                 end,
                 close,
@@ -159,6 +177,9 @@ impl<R: Runtime> Setup<R> {
                     }
                     handle.state::<Codes>().show(&one.window, None);
                 });
+                if let Some(uses) = uses {
+                    talks = talks.counting(move |place, says| uses(place, says));
+                }
                 if let Some(folders) = folders {
                     let handle = app.clone();
                     talks = talks.keeping(move |window, place| folders(&handle, window, place));
@@ -199,6 +220,22 @@ impl<R: Runtime> Setup<R> {
 /// waits: for a list of what waits. The one who hears `told` may ask from there.
 pub fn asks<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<String> {
     app.state::<Codes>().talks.asks(window, place)
+}
+
+/// What waits there, whole, when it can be answered without opening the conversation, and the answer.
+pub fn glance<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<Glance> {
+    app.state::<Codes>().talks.glance(window, place)
+}
+
+/// It waits for OpenCode: not on the thread of the window. See [`Talks::decide_seen`].
+pub fn decide_seen<R: Runtime>(
+    app: &AppHandle<R>,
+    window: &str,
+    place: &str,
+    seen: &Glance,
+    allows: bool,
+) -> Result<(), String> {
+    app.state::<Codes>().talks.decide_seen(window, place, seen, allows)
 }
 
 type Answer<T = ()> = Result<T, String>;
@@ -275,11 +312,17 @@ async fn decide<R: Runtime>(
 ) -> Answer {
     let decision = match decision.as_str() {
         "accept" => Decision::Accept,
+        "acceptSession" => Decision::AcceptSession,
         "decline" => Decision::Decline,
         "cancel" => Decision::Cancel,
         _ => return Err(text("Няма такова решение.", "There is no such decision.").into()),
     };
     apart(&webview, move |t, owner| t.decide(owner, &place, number, decision)).await
+}
+
+#[tauri::command]
+async fn take_back<R: Runtime>(webview: Webview<R>, place: String, one: Allowed) -> Answer {
+    apart(&webview, move |t, owner| t.take_back(owner, &place, &one)).await
 }
 
 #[tauri::command]

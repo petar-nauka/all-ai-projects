@@ -127,7 +127,9 @@ impl Profile {
     /// A model of another maker. It keeps what the login has beside it: the id and the folder.
     pub(crate) fn with_model(self, other: OtherModel) -> Self {
         // One that a later version knows is called by its id, and `check` does not let it start.
-        let service = service(&other.service).map_or(other.service.as_str(), |s| s.name);
+        let name = service(&other.service).map_or(other.service.as_str(), |s| s.name);
+        // A platform that the user wrote has only the name that he gave it.
+        let service = if name.is_empty() { &self.name } else { name };
         // Beside Claude Code and Codex the program itself is chosen, and not the service.
         let first = match self.client {
             Client::OpenCode => self.client.facts().name,
@@ -155,7 +157,12 @@ impl Profile {
             (_, _, None) => Err(DeskError::OtherModelNotChosen),
             (Provider::Other(name), SignIn::Key, Some(other)) => {
                 let service = other.check()?;
-                let right = service.name == name && service.client == self.client;
+                let of = if service.name.is_empty() {
+                    &self.name
+                } else {
+                    service.name
+                };
+                let right = of == name && service.client == self.client;
                 right.then_some(()).ok_or(DeskError::UnknownService)
             }
             (_, _, Some(_)) => Err(DeskError::OtherModelWithLogin),

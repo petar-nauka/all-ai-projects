@@ -272,7 +272,7 @@ await trial(async () => {
 
   console.log("A session stays with its first account");
   await w.click("#tab-overview");
-  await w.click("#accounts");
+  await w.page("#accounts");
   const mine = "[data-account-of=claude-personal]";
   await w.until(`${text(mine)}?.includes("ana@example.com")`);
   check("the time of the last check is there", /^\d\d:\d\d$/.test(await words(`${mine} [data-what=last-check]`)));

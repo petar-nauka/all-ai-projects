@@ -40,6 +40,22 @@ const TOOLS = [
   ["overview", "Общ преглед"],
 ];
 
+// The signs of the menu at the left, which stand before their words.
+const MENU = [
+  ["overview", "Общ преглед"],
+  ["ideas", "Идеи"],
+  ["day", "Денят"],
+  ["messages", "Съобщения"],
+  ["accounts", "Акаунти и лимити"],
+  ["models", "Други модели"],
+  ["secrets", "Тайни"],
+  ["servers", "MCP сървъри"],
+  ["settings", "Настройки"],
+  ["help", "Помощ"],
+  ["more", "Още"],
+  ["together", "Заедно"],
+];
+
 const TABS = [
   { program: "claude-code", name: "План", account: "Личен", mark: ["works", "▶\uFE0E", "работи"], lead: true, front: true },
   { program: "codex", name: "Проверка", account: "Служебен", mark: ["waits", "?", "чака теб"] },
@@ -74,7 +90,8 @@ const frame = (scheme, title) => `<section class="frame" data-scheme="${scheme}"
 <div data-part="rows"><h3>Редът с табовете</h3>${row}</div>
 <div data-part="table"><div class="tables"><div><h3>Програмите</h3>${table(PROGRAMS)}</div>
 <div><h3>Малките знаци на реда</h3>${table(SMALL)}</div>
-<div><h3>Знаците, които стоят сами в бутон</h3>${table(TOOLS)}</div></div></div>
+<div><h3>Знаците, които стоят сами в бутон</h3>${table(TOOLS)}</div>
+<div><h3>Менюто вляво</h3>${table(MENU)}</div></div></div>
 <div data-part="tools"><h3>Над дървото с файлове (само картина)</h3>${tools}</div>
 <div data-part="buttons"><h3>В бутон</h3>${buttons}</div></section>`;
 

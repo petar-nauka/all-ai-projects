@@ -1,0 +1,37 @@
+[package]
+name = "desk-board"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+publish = false
+description = "The board of a project: reads its tablo.json, says what is missing in it, and checks its texts"
+
+# Its own workspace: it does not depend on the program in project-desk/app.
+[workspace]
+
+# A session calls it by this name.
+[[bin]]
+name = "desk-board"
+path = "src/bin/desk_board.rs"
+test = false
+
+[dependencies]
+desk-files = { path = "../desk-files" }
+desk-keys-in-files = { path = "../desk-keys-in-files" }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+# Only the speed of the tests: the fingerprint (sha2) is slow when it is not optimized.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.release]
+strip = true
+# Without this the compiler writes the paths of this computer into the program.
+trim-paths = "all"

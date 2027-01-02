@@ -1,10 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod accounts;
+mod answer;
 mod around;
+mod board;
+mod change_notes;
 mod closing;
+mod copies;
 mod copy;
 mod corner;
+mod costs;
 mod day;
 mod files;
 mod harness;
@@ -20,13 +25,16 @@ mod load;
 mod look;
 mod messages;
 mod missed;
+mod model_places;
 mod named;
 mod network;
 mod newer;
 mod other_models;
+mod own_opencode;
 mod paper;
 mod parcels;
 mod picture;
+mod places;
 mod quiet;
 mod records;
 mod secret_use;
@@ -37,6 +45,7 @@ mod talks_of_claude;
 mod talks_of_opencode;
 mod tasks;
 mod terminals;
+mod versions;
 
 use desk_changes_bridge::{ChangesDesk, Git};
 use desk_core::appearance::Appearance;
@@ -87,14 +96,21 @@ pub(crate) struct Desk {
     pub(crate) went: terminals::Went,
     /// What a session with a model of another maker needs for its next start.
     pub(crate) other_models: other_models::OtherModels,
+    /// Where models are asked from, and what is left there.
+    pub(crate) model_places: model_places::ModelPlaces,
+    pub(crate) own_opencode: own_opencode::OwnOpenCode,
     /// Of Claude Code and Codex, so that a program is not started each time to say it.
     pub(crate) versions: programs::Versions,
     /// What he writes down while he works.
     pub(crate) ideas: desk_ideas::Ideas,
+    /// In which projects „Табло“ is on, and which text of it a session wrote.
+    pub(crate) boards: board::Boards,
     /// Which new projects are asked about Project Harness, and what it made in each.
     pub(crate) harness: desk_harness::Offers,
     /// What each session did on each day, in hours and states.
     pub(crate) days: day::Days,
+    /// What is kept of each project, for a return to it.
+    pub(crate) project_versions: versions::Work,
 }
 
 impl Desk {
@@ -347,11 +363,18 @@ fn change_project(
 fn remove_project(app: AppHandle, desk: State<'_, Arc<Desk>>, id: i64) -> Answered<Option<String>> {
     // First what can refuse, for a project that is there.
     desk.projects()?.folder(id).map_err(text)?;
+    desk.project_versions.lets_go(id)?;
+    copies::lets_go(&desk, id)?;
     desk.tasks.forget(id)?;
     desk.change(|projects| projects.remove(id))?;
     files::forget(&app, |project| project == id);
     ideas::without_project(&desk, id);
+    desk.boards.forget(id);
     harness::without_project(&desk, id);
+    desk.days.work().costs().forget_project(id);
+    // What could not be deleted is in the data folder, and no project gets this number again.
+    let _ = desk.project_versions.copies.forget_all(id);
+    let _ = desk.project_versions.without_project(id);
     Ok(files::remove_drafts(&desk.launcher.store.drafts(id)))
 }
 
@@ -428,7 +451,7 @@ fn known_version(desk: State<'_, Arc<Desk>>, client: Client) -> Option<String> {
 /// The program of an account, if it is on this computer.
 fn installed_for(desk: &Desk, profile: &str) -> Answered<programs::Installed> {
     desk.profile(profile)
-        .and_then(|p| programs::find(p.client, &path()))
+        .and_then(|p| programs::find(p.client, &own_opencode::path(desk, p.client)))
         .map_err(text)
 }
 
@@ -505,12 +528,17 @@ fn remove_session(desk: State<'_, Arc<Desk>>, id: i64) -> Answered<Sessions> {
 /// `-c projects=…` at its start, by what he answers about a `.codex/`: that is not known here.
 #[tauri::command(async)]
 fn plan_session(app: AppHandle, desk: State<'_, Arc<Desk>>, id: i64) -> Answered<Plan> {
-    if parcels::comes_into(&desk, &format!("session-{id}")) {
-        return Err(quiet::comes().into());
+    if let Some(why) = parcels::why_not(&desk, &format!("session-{id}")) {
+        return Err(why.into());
     }
     let what = desk.projects()?.to_start(id).map_err(text)?;
     let store = &desk.launcher.store;
-    let mut plan = match sessions::plan(store, &what, &path(), network::parent()) {
+    let mut plan = match sessions::plan(
+        store,
+        &what,
+        &own_opencode::path(&desk, what.profile.client),
+        network::parent(),
+    ) {
         // The panel says it, above the conversation that was kept.
         Err(why) if talks::only_shown(&what, &why) => Plan {
             program: why.to_string(),
@@ -522,6 +550,7 @@ fn plan_session(app: AppHandle, desk: State<'_, Arc<Desk>>, id: i64) -> Answered
             servers: vec![],
             servers_stay: vec![],
             servers_only_in_talk: vec![],
+            servers_in_project: vec![],
             servers_of_files: vec![],
             servers_of_files_more: 0,
             servers_unread: false,
@@ -563,7 +592,13 @@ fn plan_session(app: AppHandle, desk: State<'_, Arc<Desk>>, id: i64) -> Answered
     }
     // As it goes: there is no command of a server and no key in it.
     let servers = desk.secret_uses.servers(&desk, id);
-    let given = servers.shown();
+    let mut given = servers.shown();
+    if !plan.arguments.is_empty() {
+        let mut told = vec![];
+        let uses = &desk.secret_uses;
+        uses.tell(&desk, id, what.profile.client, &mut told);
+        given.splice(0..0, told);
+    }
     let given = given.iter().map(|one| one.to_string_lossy().into_owned());
     // The library of Codex puts its own word last.
     let talks = what.profile.client == Client::Codex && what.way == Way::Conversation;
@@ -571,6 +606,7 @@ fn plan_session(app: AppHandle, desk: State<'_, Arc<Desk>>, id: i64) -> Answered
     plan.arguments.splice(at..at, given);
     (plan.servers, plan.servers_stay) = servers.names();
     plan.servers_only_in_talk = servers.only_in_talk;
+    plan.servers_in_project = servers.in_project;
     if what.profile.client == Client::ClaudeCode {
         let others = desk_claude_talk::servers_of(&what.folder);
         plan.servers_unread = others.unread;
@@ -635,6 +671,13 @@ fn main() {
             network::before_the_data(&root);
             let first = desk_words::text("Личен", "Personal");
             let projects = Projects::open_or_begin(&root, first);
+            // What he has connected before works in every project too, once: see `places.rs`.
+            let turned_on = projects.as_ref().ok().and_then(|p| {
+                let all = p.turn_on_everywhere().ok()?.into_iter();
+                let names = all.filter_map(|id| Some(p.profile(&id).ok()?.label));
+                Some(names.collect::<Vec<_>>())
+            });
+            let turned_on = places::until_read(&root, turned_on.unwrap_or_default());
             let listed = projects.as_ref().ok().and_then(|p| p.profiles().ok());
             // A window that says what is wrong is more than none.
             let profiles = listed.unwrap_or_else(four_logins);
@@ -695,6 +738,7 @@ fn main() {
             let tools = of_a_trial
                 .into_iter()
                 .chain([programs.join(secret_use::TOOLS)]);
+            let project_versions = versions::Work::new(&root, &programs);
             let limits = Arc::new(limits::Limits::open(&root, limits::program_in(tools)));
             let desk = Arc::new(Desk {
                 limits,
@@ -713,13 +757,19 @@ fn main() {
                 secret_uses,
                 went: Default::default(),
                 other_models: Default::default(),
+                model_places: model_places::ModelPlaces::with(turned_on),
+                own_opencode: Default::default(),
                 versions: Default::default(),
                 ideas: desk_ideas::Ideas::new(&root),
+                boards: board::Boards::new(&root),
                 harness: desk_harness::Offers::new(&root),
                 days,
+                project_versions,
             });
+            versions::settle(&desk);
             desk.secret_uses.has(&desk);
             records::follow(app.handle(), &desk);
+            desk.days.work().listen(&desk);
             app.manage(Arc::clone(&desk));
             app.manage(closing::Closing::default());
             app.manage(files::Folders::default());
@@ -800,7 +850,9 @@ fn main() {
                 sheets,
                 works,
                 works_too,
-            ] = [(); 16].map(|()| Arc::clone(&desk));
+                counts,
+                counts_too,
+            ] = [(); 18].map(|()| Arc::clone(&desk));
             let conversations = desk_conversation::Setup::new(talks::me(), move |name| {
                 talks::conversation(&of_talks, name)
             })
@@ -809,6 +861,7 @@ fn main() {
                 talks::heard_of(app, &told, one);
             })
             .doing(move |_, _, place, deed| talks::did(&works_too, place, deed))
+            .counting(move |place, says| counts.days.work().says(place, says))
             .asking(move |app, _, place, heard| {
                 let goes = accounts::lets_talk(&asked, place, heard);
                 accounts::tell(app);
@@ -821,6 +874,7 @@ fn main() {
             .keeping(move |_, _, place| kept::talk(&texts, place))
             .around(around::around(&desk))
             .trusting(root.join(talks::FOLDERS))
+            .letting_in(root.join(talks::UNTRIED))
             .opening(move |address| {
                 files::open_link(address, of_answers.as_deref()).map_err(|e| e.to_string())
             });
@@ -836,6 +890,7 @@ fn main() {
             )
             .telling(move |app, one| talks_of_claude::heard_of(app, &heard, one))
             .doing(move |_, _, place, deed| talks_of_claude::did(&works, place, deed))
+            .counting(move |place, says| counts_too.days.work().says(place, says))
             .asking(move |app, _, place| {
                 let goes = accounts::lets_claude_talk(&starts, place);
                 accounts::tell(app);
@@ -845,7 +900,7 @@ fn main() {
             .keeping(move |_, _, place| kept::talk(&sheets, place))
             .around(move |place, variables| around_claude(place, &[], variables));
             app.handle().plugin(of_claude.build())?;
-            let [of_opencode, heard, sheets] = [(); 3].map(|()| Arc::clone(&desk));
+            let [of_opencode, heard, sheets, counts] = [(); 4].map(|()| Arc::clone(&desk));
             let from_opencode = trial.then(|| root.join(files::LINKS));
             let page = app.handle().clone();
             let opencode = desk_opencode_talk::Setup::new(
@@ -855,6 +910,7 @@ fn main() {
                 },
             )
             .telling(move |app, one| talks_of_opencode::heard_of(app, &heard, one))
+            .counting(move |place, says| counts.days.work().says(place, says))
             .keeping(move |_, _, place| kept::talk(&sheets, place));
             app.handle().plugin(opencode.build())?;
             let page = app.handle().clone();
@@ -948,6 +1004,7 @@ fn main() {
             forget_conversation,
             check_terminal,
             secret_use::ask_server_keys,
+            secret_use::told_at_start,
             secret_use::forget_server_keys,
             accounts::check_account,
             accounts::confirm_account,
@@ -959,13 +1016,25 @@ fn main() {
             accounts::rename_account,
             accounts::take_off_account,
             accounts::put_back_account,
+            model_places::model_places,
+            model_places::kept_models,
+            model_places::refresh_place,
+            model_places::model_by_name,
+            own_opencode::own_opencode,
+            own_opencode::fetch_own_opencode,
+            own_opencode::stop_own_opencode,
+            own_opencode::remove_own_opencode,
+            places::connect_place,
+            places::remove_place,
+            places::choose_place_model,
+            places::last_model,
+            places::places_turned_on,
             other_models::services,
             other_models::other_model_of,
             other_models::pay_for_start,
             other_models::started_with_windows,
             other_models::who_answers,
-            other_models::choose_other_model,
-            other_models::add_other_account,
+            answer::answer_here,
             other_models::change_other_account,
             files::open_files,
             files::keep_open_files,
@@ -1000,6 +1069,31 @@ fn main() {
             day::leave_day,
             day::record_days,
             day::erase_days,
+            costs::project_costs,
+            costs::erase_costs,
+            costs::count_costs,
+            versions::versions_of,
+            versions::count_versions,
+            versions::keep_version,
+            versions::left_of_version,
+            versions::compare_version,
+            versions::file_of_version,
+            versions::go_back_to_version,
+            versions::stop_version,
+            versions::remove_version,
+            versions::leave_version,
+            copies::copies_choice,
+            copies::choose_copies,
+            copies::give_copy,
+            copies::copies_of,
+            copies::size_of_copy,
+            copies::compare_copy,
+            copies::file_of_copy,
+            copies::take_from_copy,
+            copies::gather_in_copy,
+            copies::untaken_of_copy,
+            copies::remove_copy,
+            copies::forget_copy,
             missed::visit_project,
             missed::files_missed,
             missed::last_work,
@@ -1007,10 +1101,18 @@ fn main() {
             records::records,
             records::record_asked,
             records::record_over,
+            board::boards,
+            board::turn_board,
+            board::board,
+            board::open_from_board,
+            change_notes::change_notes,
+            change_notes::keep_change_notes,
+            change_notes::put_change_notes_aside,
             keys::keep_keys,
             keys::put_keys_aside,
             newer::newer_stands,
             newer::newer_choose,
+            newer::newer_choose_npm,
             newer::newer_check,
             newer::newer_hide,
             newer::newer_open,

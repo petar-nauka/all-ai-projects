@@ -41,8 +41,15 @@ const work = async () => {
   const read = (of, path) => (existsSync(file(of, path)) ? readFileSync(file(of, path), "utf8") : null);
   const write = (of, path, what) => writeFileSync(file(of, path), what);
   const home = (of, account) => join(of.data, "profiles", account);
-  const under = (folder) =>
-    existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(folder, join(e.parentPath, e.name)).replaceAll("\\", "/")).sort() : [];
+  const under = (folder, again = 5) => {
+    try {
+      return existsSync(folder) ? readdirSync(folder, { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => relative(folder, join(e.parentPath, e.name)).replaceAll("\\", "/")).sort() : [];
+    } catch (e) {
+      // WebView2 removes folders of its own while they are read.
+      if (e.code !== "ENOENT" || !again) throw e;
+      return under(folder, again - 1);
+    }
+  };
 
   // What stands on the two computers before the work.
   for (const folder of ["бележки", "код", "данни", "снимки"]) mkdirSync(file(one, folder), { recursive: true });
@@ -206,7 +213,7 @@ const work = async () => {
   /** „Запази проекта…“ of the project with this number, from its row in the list. */
   const saves = async (n) => {
     await go();
-    await press(`li[data-project="${n}"] [data-do=save]`);
+    await w.ofProject(n, "save");
     await at("choose");
   };
   const save = async (n) => {
@@ -261,7 +268,7 @@ const work = async () => {
   await turnOn(one);
   check("nothing was cut, so nothing is asked before the projects", await has("dialog"), false);
   // For all projects, so for this one too: and still it does not go with it.
-  await w.js(`window.__TAURI_INTERNALS__.invoke("plugin:desk-secrets|keep",{number:null,draft:{name:"Общ ключ",value:${q(FOR_ALL)},all:true,projects:[],ask:false}}).then(()=>1)`);
+  await w.js(`window.__TAURI_INTERNALS__.invoke("plugin:desk-secrets|keep",{number:null,draft:{name:"Общ ключ",address:"",note:"",value:${q(FOR_ALL)},all:true,projects:[],ask:false}}).then(()=>1)`);
   check("a key for all projects is kept here", existsSync(join(one.data, "secrets.desk")), true);
   await go(1);
   const other = await w.make("claude-personal");
@@ -282,14 +289,14 @@ const work = async () => {
   await begin(START);
   await say(TO_CLAUDE);
   await plain(IN_PLAIN);
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await press(".tables [data-do=new]");
   await w.js(`document.querySelector("[data-field=question]").focus()`);
   await w.type("Откъде да започнем?");
   for (const id of [terminal, claude]) await w.click(`[data-seat="${id}"]`);
   await press(".tables [data-do=begin]");
   await appears("[data-top]");
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   // This name looks like a key to the library and not to the editor: there is a draft, and it goes
   // in only with the tick.
   const LIKE_A_KEY = "secrets.yaml";
@@ -478,11 +485,11 @@ const work = async () => {
   await w.click(`[data-place="terminal-3-1"] [role=tab]`);
   await shows(IN_PLAIN);
   check("the plain terminal shows its text and does not run", await words(START), "Пусни");
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await appears(".tables");
   await w.until(`document.querySelector(".tables")?.innerText.includes("Откъде да започнем?")`).catch(() => {});
   check("the table came with the files", (await words(".tables")).includes("Откъде да започнем?"));
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await openFile(PLAN);
   check("the text that was not saved came as a draft", [(await inEditor()).includes(DRAFT), await w.js(record), read(two, PLAN).includes(DRAFT)], [true, "unsaved", false]);
 
@@ -500,7 +507,7 @@ const work = async () => {
   check("Enter keeps what he writes there, sends nothing and starts nothing", [await w.js(typed), (await words(".panel .list")).includes(LATER), await has(".panel [role=alert]"), run().length], [LATER, false, false, runsBefore]);
   await both("13-waits");
   await go();
-  await press("#accounts");
+  await w.page("#accounts");
   const off = await w.js(`document.querySelector("[data-off]")?.dataset.off`);
   check("it is in „Акаунти“, off the list", await texts("[data-off] h2"), [`Codex · ${LAB}`]);
   await both("14-off-the-list");
@@ -777,14 +784,13 @@ const work = async () => {
   const zips = (...folder) => (existsSync(join(two.data, "replaced", ...folder)) ? readdirSync(join(two.data, "replaced", ...folder)) : []).filter((name) => name.endsWith(".zip"));
   const [ofProjects, ofTexts] = [zips(), zips("texts")];
   check("there are some of each", ofProjects.length > 0 && ofTexts.length > 0);
-  await w.click("[data-do=look]");
-  await appears("#look-choice:popover-open");
-  await w.click("#look-choice input[name=keep-texts]");
-  await appears("#look-choice .ask");
-  check("he is told what is not deleted, and where it is", /не се изтрива: то е в папката „replaced“/.test(await words("#look-choice .ask")));
+  await w.page("#settings");
+  await w.click(".settings input[name=keep-texts]");
+  await appears(".settings .ask");
+  check("he is told what is not deleted, and where it is", /не се изтрива: то е в папката „replaced“/.test(await words(".settings .ask")));
   await both("22-texts-off");
   await press("[data-do=texts-off]");
-  await w.until(`!document.querySelector("#look-choice .ask")&&document.querySelector("#look-choice input[name=keep-texts]")?.disabled===false`);
+  await w.until(`!document.querySelector(".settings .ask")&&document.querySelector(".settings input[name=keep-texts]")?.disabled===false`);
   check("the replaced texts are gone, what was replaced of the projects is there", [zips("texts"), zips()], [[], ofProjects]);
   await turnOff();
 
@@ -852,13 +858,12 @@ const work = async () => {
   console.log("The same conversation goes on on the second computer");
   await turnOn(two);
   // Texts are kept here again: they were switched off above.
-  const keeping = "#look-choice input[name=keep-texts]";
-  await w.click("[data-do=look]");
-  await appears("#look-choice:popover-open");
+  const keeping = ".settings input[name=keep-texts]";
+  await w.page("#settings");
   await w.click(keeping);
   await w.until(`(e=>e?.checked&&!e.disabled)(document.querySelector(${q(keeping)}))`);
-  await w.key("Escape", "Escape", 27);
-  await goes("#look-choice:popover-open");
+  await w.click(".settings [data-do=back]");
+  await goes(".settings");
   await takes(withThem);
   mkdirSync(file(two, "", GARDEN));
   answer(file(two, "", GARDEN));

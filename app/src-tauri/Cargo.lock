@@ -590,9 +590,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-board"
+version = "0.1.0"
+dependencies = [
+ "desk-files",
+ "desk-keys-in-files",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "desk-changes"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "serde",
  "windows-sys 0.101.0",
@@ -630,6 +644,7 @@ name = "desk-claude-talk"
 version = "0.1.0"
 dependencies = [
  "desk-claude",
+ "desk-costs",
  "desk-talk",
  "desk-words",
  "serde",
@@ -651,6 +666,7 @@ name = "desk-conversation"
 version = "0.1.0"
 dependencies = [
  "desk-codex",
+ "desk-costs",
  "desk-talk",
  "desk-words",
  "serde",
@@ -662,8 +678,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-copies"
+version = "0.1.0"
+dependencies = [
+ "desk-changes",
+ "desk-keys-in-files",
+ "desk-parcel",
+ "desk-versions",
+ "desk-words",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+]
+
+[[package]]
 name = "desk-core"
-version = "0.6.1"
+version = "0.6.5"
 dependencies = [
  "desk-accounts",
  "desk-parcel",
@@ -673,6 +703,15 @@ dependencies = [
  "serde_json",
  "tempfile",
  "uuid",
+]
+
+[[package]]
+name = "desk-costs"
+version = "0.1.0"
+dependencies = [
+ "desk-day",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -699,6 +738,7 @@ name = "desk-files-bridge"
 version = "0.1.0"
 dependencies = [
  "desk-files",
+ "desk-keys-in-files",
  "serde",
  "tauri",
  "tauri-plugin",
@@ -736,11 +776,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "desk-load"
 version = "0.1.0"
 dependencies = [
  "serde",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "desk-models"
+version = "0.1.0"
+dependencies = [
+ "desk-web",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -756,8 +812,12 @@ dependencies = [
 name = "desk-opencode"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-relay",
+ "desk-web",
+ "flate2",
  "serde_json",
+ "sha2 0.10.9",
  "windows-sys 0.101.0",
 ]
 
@@ -765,6 +825,7 @@ dependencies = [
 name = "desk-opencode-talk"
 version = "0.1.0"
 dependencies = [
+ "desk-costs",
  "desk-opencode",
  "desk-talk",
  "desk-words",
@@ -795,6 +856,7 @@ dependencies = [
  "desk-tasks",
  "desk-words",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-plugin",
  "windows",
@@ -804,6 +866,7 @@ dependencies = [
 name = "desk-parcel"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "flate2",
  "serde",
@@ -847,6 +910,7 @@ name = "desk-secret-use"
 version = "0.1.0"
 dependencies = [
  "desk-helper",
+ "desk-keys-in-files",
  "desk-secrets",
  "desk-web",
  "desk-words",
@@ -925,6 +989,7 @@ dependencies = [
 name = "desk-talk"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "serde",
  "serde_json",
@@ -964,7 +1029,7 @@ dependencies = [
 
 [[package]]
 name = "desk-test-client"
-version = "0.6.1"
+version = "0.6.5"
 dependencies = [
  "desk-accounts",
  "desk-core",
@@ -973,6 +1038,20 @@ dependencies = [
  "tempfile",
  "uuid",
  "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "desk-versions"
+version = "0.1.0"
+dependencies = [
+ "desk-changes",
+ "desk-keys-in-files",
+ "desk-parcel",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -2689,20 +2768,27 @@ dependencies = [
 
 [[package]]
 name = "project-desk"
-version = "0.6.1"
+version = "0.6.5"
 dependencies = [
  "desk-accounts",
+ "desk-board",
  "desk-changes-bridge",
  "desk-claude-state",
  "desk-claude-talk",
  "desk-codex",
  "desk-conversation",
+ "desk-copies",
  "desk-core",
+ "desk-costs",
  "desk-day",
+ "desk-files",
  "desk-files-bridge",
  "desk-harness",
+ "desk-helper",
  "desk-ideas",
+ "desk-keys-in-files",
  "desk-load",
+ "desk-models",
  "desk-newer",
  "desk-opencode-talk",
  "desk-overview",
@@ -2716,6 +2802,7 @@ dependencies = [
  "desk-tasks",
  "desk-tasks-bridge",
  "desk-terminal",
+ "desk-versions",
  "desk-words",
  "rfd",
  "serde",

@@ -1,41 +1,50 @@
 <script lang="ts">
-  import { NoticesSwitch, OverviewPanel, waitingInAll } from "desk-overview-panel";
+  import { OverviewPanel, type Row, waitingInAll } from "desk-overview-panel";
   import { KeysPage } from "../../../panels/keys/src";
   import { inForce } from "../../../panels/keys/src/force.svelte";
-  import { DayPage, W as D } from "../../../panels/day/src";
-  import { IdeasPage, W as I } from "../../../panels/ideas/src";
+  import { DayPage } from "../../../panels/day/src";
+  import { IdeasPage } from "../../../panels/ideas/src";
   import { HelperPage, SecretUsesPage, ServersPage } from "../../../panels/secret-use/src";
   import { SecretsPage } from "../../../panels/secrets/src";
   import Accounts from "./Accounts.svelte";
-  import { A } from "./all-limits-words";
   import AllAllowed from "./AllAllowed.svelte";
+  import type { OnRow } from "./answerHere";
+  import AskedHere from "./AskedHere.svelte";
   import AllLimits from "./AllLimits.svelte";
-  import { openAddress } from "./desk";
+  import CostsPage from "./costs/CostsPage.svelte";
+  import DayParts from "./DayParts.svelte";
+  import { openAddress, toldAtStart } from "./desk";
   import Diagnostics from "./Diagnostics.svelte";
   import EndingLine from "./ending/EndingLine.svelte";
   import EndingPage from "./ending/EndingPage.svelte";
-  import { E } from "./ending/words";
-  import { C } from "../../../panels/keys/src/words";
   import { programsHere } from "./firstSteps";
   import FirstSteps from "./FirstSteps.svelte";
+  import HelpPage from "./HelpPage.svelte";
   import { keptKeys } from "./keys.svelte";
   import KeysLine from "./KeysLine.svelte";
-  import LookChoice from "./LookChoice.svelte";
   import { newer } from "./newer.svelte";
+  import ModelPlaces from "./ModelPlaces.svelte";
   import NewerVersion from "./NewerVersion.svelte";
   import MessagesPage from "./messages/MessagesPage.svelte";
   import SeveralLine from "./messages/SeveralLine.svelte";
-  import { M } from "./messages/words";
   import OlderProgram from "./OlderProgram.svelte";
   import ProjectRow from "./ProjectRow.svelte";
   import { day, dayTakers, names } from "./day.svelte";
   import { ideas, openIdeasFile, takers, toTask } from "./ideas.svelte";
   import { P } from "./pageWords";
   import { room } from "./room.svelte";
+  import StartLine from "./start-day/StartLine.svelte";
+  import StartPage from "./start-day/StartPage.svelte";
+  import SettingsPage from "./SettingsPage.svelte";
+  import CopiesPage from "./copies/CopiesPage.svelte";
+  import VersionsPage from "./versions/VersionsPage.svelte";
+  import WindowMenu from "./WindowMenu.svelte";
 
   let { newIdea }: { newIdea: (project: number | null) => void } = $props();
 
-  const helpersOf = $derived(room.projects.find((p) => p.id === room.helpersOf?.project));
+  const helpersOf = $derived(room.projects.find((p) => p.id === room.helpersOf));
+  const copiesOf = $derived(room.projects.find((p) => p.id === room.copiesOf));
+  const versionsOf = $derived(room.projects.find((p) => p.id === room.versionsOf));
   /** The session of that project that is open there and runs: a text can go into its field. */
   const helpersInto = $derived.by(() => {
     const open = helpersOf?.sessions.find((s) => s.id === helpersOf.chosen && !s.closed);
@@ -43,25 +52,38 @@
     // One that is answered by a model paid for with a key gets no helper (src-tauri/src/secret_use.rs).
     return { name: open.name, helped: !room.serviceOf(open.profile), put: (text: string) => room.giveIdea(`${open.id}`, text) };
   });
-  const from = $derived(room.projects.find((p) => p.id === room.cameFrom && room.tabs.includes(p.id)));
+  /** Whose start can be looked at: the sessions of the project that he came from first. */
+  const starts = $derived(
+    [...room.projects]
+      .sort((a, b) => Number(b.id === room.cameFrom) - Number(a.id === room.cameFrom))
+      .flatMap((p) => p.sessions.filter((s) => !s.closed).map((s) => ({ id: s.id, name: `${p.name} · ${s.name}` }))),
+  );
 </script>
 
 {#if room.older}
   <OlderProgram older={room.older} />
 {:else if room.page === "diagnostics"}
-  <Diagnostics back={() => (room.page = "projects")} />
+  <Diagnostics back={room.back} />
+{:else if room.page === "settings"}
+  <SettingsPage back={room.back} />
+{:else if room.page === "help"}
+  <HelpPage back={room.back} bind:open={room.helpOn} go={(page) => room.toPage(page)} />
 {:else if room.page === "accounts"}
-  <Accounts back={() => (room.page = "projects")} />
+  <Accounts back={room.back} />
 {:else if room.page === "limits"}
-  <AllLimits back={{ words: `← ${from?.name ?? P.overview}`, go: () => room.fromSecrets() }} />
+  <AllLimits back={room.back} />
+{:else if room.page === "costs"}
+  <CostsPage back={room.back} copy={(text) => navigator.clipboard.writeText(text)} />
+{:else if room.page === "models"}
+  <ModelPlaces back={room.back} secrets={() => room.toSecrets()} changed={() => void room.readProfiles().catch((e) => (room.problem = String(e)))} />
 {:else if room.page === "secrets"}
-  <SecretsPage back={{ words: `← ${from?.name ?? P.overview}`, go: () => room.fromSecrets() }} uses={room.toSecretUses} servers={room.toServers} />
+  <SecretsPage back={room.back} uses={room.toSecretUses} servers={room.toServers} />
 {:else if room.page === "ideas"}
   <IdeasPage
     {ideas}
     projects={room.projects}
     bind:only={room.ideasOf}
-    back={{ words: `← ${from?.name ?? C.names["window.overview"]}`, go: () => room.fromSecrets() }}
+    back={room.back}
     key={inForce.keys.shown("window.idea")}
     add={newIdea}
     sessions={takers}
@@ -73,7 +95,7 @@
   <DayPage
     {day}
     {names}
-    back={{ words: `← ${from?.name ?? C.names["window.overview"]}`, go: () => room.fromSecrets() }}
+    back={room.back}
     waiting={waitingInAll()}
     see={() => room.toWaiting()}
     openSession={(project, session) => room.go({ project, session, task: null })}
@@ -85,27 +107,44 @@
     takers={dayTakers}
     give={room.giveIdea}
     copy={(text) => navigator.clipboard.writeText(text)}
-    ending={() => room.toEnding()}
-  />
+  >
+    {#snippet parts()}<DayParts />{/snippet}
+  </DayPage>
+{:else if room.page === "start-day"}
+  <StartPage back={room.back} />
 {:else if room.page === "ending"}
-  <EndingPage back={{ words: `← ${from?.name ?? C.names["window.overview"]}`, go: () => room.fromSecrets() }} />
+  <EndingPage back={room.back} />
 {:else if room.page === "secret-uses"}
-  <SecretUsesPage line={room.toLine} back={{ words: P.toSecrets, go: room.fromSecretUses }} copy={(text) => navigator.clipboard.writeText(text)} />
+  <SecretUsesPage line={room.toLine} back={room.back} sessions={starts} tells={toldAtStart} />
 {:else if room.page === "servers"}
-  <ServersPage back={{ words: P.toSecrets, go: room.fromServers }} />
+  <ServersPage back={room.back} />
 {:else if room.page === "helpers" && helpersOf}
   <HelperPage
     project={{ number: helpersOf.id, folder: helpersOf.folder, name: helpersOf.name }}
     copy={(text) => navigator.clipboard.writeText(text)}
-    back={{ words: `← ${room.helpersOf?.fromTab ? helpersOf.name : P.overview}`, go: room.fromHelpers }}
+    back={room.back}
     toSecrets={() => room.toSecrets()}
     into={helpersInto}
   />
+{:else if room.page === "versions" && versionsOf}
+  {#key versionsOf.id}
+    <VersionsPage project={{ number: versionsOf.id, name: versionsOf.name }} back={room.back} sessions={takers(versionsOf.id)} give={room.giveIdea} />
+  {/key}
+{:else if room.page === "copies" && copiesOf}
+  {#key copiesOf.id}
+    <CopiesPage
+      project={{ number: copiesOf.id, name: copiesOf.name }}
+      back={room.back}
+      sessions={takers(copiesOf.id).filter((one) => !copiesOf.sessions.some((s) => `${s.id}` === one.id && s.copy))}
+      give={room.giveIdea}
+      toVersions={() => room.toVersions(copiesOf.id)}
+    />
+  {/key}
 {:else if room.page === "keys"}
   <KeysPage
     keys={inForce.keys}
     keep={keptKeys.keep}
-    back={{ words: P.toOverview, go: () => (room.page = "projects") }}
+    back={room.back}
     broken={keptKeys.broken ? { why: keptKeys.broken, aside: keptKeys.putAside } : undefined}
   />
 {:else if !room.shut && (room.page === "first-steps" || !room.projects.length)}
@@ -117,63 +156,57 @@
     bring={() => (room.brings = true)}
     begin={room.beginFirst}
     problem={room.problem}
-    back={room.projects.length ? () => (room.page = "projects") : undefined}
+    back={room.projects.length ? room.back : undefined}
     others={ofFirst}
   />
 {:else if room.page === "messages"}
-  <MessagesPage back={{ words: `← ${from?.name ?? C.names["window.overview"]}`, go: () => room.fromSecrets() }} />
+  <MessagesPage back={room.back} />
 {:else if room.projects.length}
-  <OverviewPanel go={room.go} {projects} {actions} {top} />
+  <OverviewPanel go={room.go} {projects} {actions} {top} {answer} />
 {:else}
   <div class="empty">
     <header>
       <h1>{P.projects}</h1>
       {@render actions()}
     </header>
+    {@render others()}
     {@render lostKeys()}
     {#if room.problem}<p class="problem" role="alert">{room.problem}</p>{/if}
     <KeysLine />
   </div>
 {/if}
 
-{#snippet top()}<AllAllowed />{/snippet}
+{#snippet top()}
+  {#if !room.edgeSeen}<div class="menu">{@render others()}</div>{/if}
+  <AllAllowed />
+{/snippet}
+
+{#snippet answer(row: Row)}
+  <AskedHere answer={row.answer as OnRow} question={row.question} session={row.where.session} open={() => room.go(row.where)} />
+{/snippet}
 
 {#snippet actions()}
-  <NoticesSwitch />
   {#if !room.shut}
     <button data-control="main" id="add" onclick={() => room.add()}>{P.addProject}</button>
     <button data-control="quiet" id="bring" onclick={() => (room.brings = true)}>{P.bringProject}</button>
   {/if}
-  {@render others()}
 {/snippet}
 
 {#snippet ofFirst()}
   <NewerVersion {newer} />
-  <NoticesSwitch />
   {@render others()}
 {/snippet}
 
+<!-- Where the left column is not seen, its menu stands here. -->
 {#snippet others()}
-  {#if !room.shut}
-    <button data-control="quiet" id="accounts" onclick={() => room.toAccounts(null)}>{P.accounts}</button>
-    <button data-control="quiet" id="all-limits" onclick={() => room.toLimits()}>{A.title}</button>
-    <button data-control="quiet" id="secrets" onclick={() => room.toSecrets()}>{P.secrets}</button>
-    <button data-control="quiet" id="ideas" onclick={() => room.toIdeas()}>{I.page}</button>
-    <button data-control="quiet" id="day" onclick={() => room.toDay()}>{D.page}</button>
-  {/if}
-  <LookChoice />
-  <button data-control="quiet" id="keys" onclick={() => (room.page = "keys")}>{P.keys}</button>
-  <button data-control="quiet" id="messages" onclick={() => room.toMessages()}>{M.page}</button>
-  {#if room.projects.length}
-    <button data-control="quiet" id="ending" onclick={() => room.toEnding()}>{E.page}</button>
-  {/if}
-  <button data-control="quiet" id="diagnostics" onclick={() => (room.page = "diagnostics")}>{P.diagnostics}</button>
+  {#if !room.edgeSeen}<WindowMenu row />{/if}
 {/snippet}
 
 <!-- Below what waits, in the same list and with the same scroll. -->
 {#snippet projects()}
   <div class="projects">
     <NewerVersion {newer} />
+    <StartLine />
     <SeveralLine />
     <EndingLine />
     <h3>{P.projects}</h3>
@@ -192,7 +225,7 @@
         </ul>
       </section>
     {/each}
-    <KeysLine first={() => (room.page = "first-steps")} />
+    <KeysLine first={room.toFirstSteps} />
   </div>
 {/snippet}
 
@@ -200,12 +233,16 @@
   {#if keptKeys.broken}
     <p class="problem" role="alert" data-what="lost-keys">
       {P.keysLost.say}
-      <button data-control="quiet" onclick={() => (room.page = "keys")}>{P.keysLost.see}</button>
+      <button data-control="quiet" onclick={room.toKeys}>{P.keysLost.see}</button>
     </p>
   {/if}
 {/snippet}
 
 <style>
+  .menu {
+    padding: 4px 2px;
+    border-bottom: 1px solid var(--line);
+  }
   .empty,
   .projects {
     max-width: 1080px;

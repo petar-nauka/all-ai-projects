@@ -4,15 +4,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { tmpdir } from "node:os";
-import { CALLED, KINDS, PAGES, licencesIn, numberIn, pageFrom } from "./page.mjs";
+import { CALLED, KINDS, PAGES, licencesIn, numberIn, pageFrom, questionsFor } from "./page.mjs";
 
 const here = import.meta.dirname;
 const read = (name) => readFileSync(join(here, name), "utf8").replaceAll("\r\n", "\n");
+/** With the questions of „Помощ“ in their place. */
+const whole = (name) => read(name).replace("{{questions}}", () => questionsFor(name));
 /** With the name of the program put in, and the other facts not yet. */
 const named = (page) => page.replace(/\{\{(name)\}\}/gi, (_, which) => CALLED[which]);
-const source = named(read("README-BG.txt"));
+const source = named(whole("README-BG.txt"));
 const facts = { ...CALLED, version: "0.3.0", built: "30.12.2026, 02:00" };
-const [folder, installed] = KINDS.map((kind) => pageFrom(read("README-BG.txt"), kind, facts));
+const [folder, installed] = KINDS.map((kind) => pageFrom(whole("README-BG.txt"), kind, facts));
 
 test("each page is whole: no sign of the source is left, and the nine parts stand in their order", () => {
   for (const page of [folder, installed]) {
@@ -23,7 +25,7 @@ test("each page is whole: no sign of the source is left, and the nine parts stan
   }
 });
 
-const english = named(read("README-EN.txt"));
+const english = named(whole("README-EN.txt"));
 /** What begins a line, or stands on it alone: a sign, a key, an address. The words are left out. */
 const shape = (page) => page.split("\n").map((line) => /^(- |\d\) |\d\. |Ctrl\+\S+|\[\[.*|https?:.*|%.*|winget .*|\w+ --version)/.exec(line)?.[1] ?? (line ? "text" : ""));
 
@@ -43,15 +45,21 @@ test("the page in English says the same, line by line, and each names the other"
 
 test("the page in English names the buttons with the words of the program", () => {
   const words = {
-    "app/src/lib/firstWords.ts": ["First steps", "Overview", "Start", "Not found"],
+    "app/src/lib/firstWords.ts": ["First steps", "Start", "Not found"],
+    "app/src/lib/pageWords.ts": ["Overview", "Settings"],
+    "app/src/lib/menuWords.ts": ["Accounts and limits"],
+    "app/src/lib/helpWords.ts": ["Help"],
+    "app/src/lib/settingsWords.ts": ["See and change all…"],
+    "app/src/lib/words.ts": ["Together"],
+    "panels/projects/src/words.ts": ["Rules for the agents…"],
     "app/src/lib/updatesWords.ts": ["How to update"],
     "app/src/lib/networkWords.ts": ["Network with a proxy or its own certificates", "Pass them on to sessions and terminals"],
     "app/src/lib/windowsLoginWords.ts": ["Use the login set in Windows"],
-    "panels/table/src/words.ts": ["New table", "Give a turn…", "What it calls you"],
+    "panels/table/src/words.ts": ["New table", "Give a turn…"],
     "panels/keys/src/words.ts": ["Keys", "Change"],
     "panels/ideas/src/words.ts": ["Ideas", "Keep them in a file of the project…"],
     "panels/day/src/words.ts": ["Write a summary…"],
-    "app/src/lib/messages/words.ts": ["Messages", "To several sessions…", "At a set time…", "Write down where you are"],
+    "app/src/lib/messages/words.ts": ["Messages", "To several sessions…", "At a set time…"],
     "panels/secrets/src/lockWords.ts": ["Lock with a password"],
   };
   for (const [file, names] of Object.entries(words)) {
@@ -112,14 +120,18 @@ test("the page and the installer name the choice with the same words, and it has
 test("both pages name the newer buttons with the words of the program", () => {
   const words = {
     "app/src/lib/sessionWords.ts": ["Разговор (пробно)", "В терминал", "Как"],
-    "app/src/lib/pageWords.ts": ["Акаунти"],
-    "app/src/lib/accountWords.ts": ["Добави акаунт", "Може да се ползва във всички проекти", "Върни в списъка"],
-    "app/src/lib/words.ts": ["Маса"],
+    "app/src/lib/pageWords.ts": ["Общ преглед", "Настройки"],
+    "app/src/lib/menuWords.ts": ["Акаунти и лимити"],
+    "app/src/lib/helpWords.ts": ["Помощ"],
+    "app/src/lib/settingsWords.ts": ["Виж и смени всички…"],
+    "panels/projects/src/words.ts": ["Правила за агентите…"],
+    "app/src/lib/accountWords.ts": ["Добави акаунт", "Може да се ползва във всички проекти"],
+    "app/src/lib/words.ts": ["Маса", "Заедно"],
     "app/src/lib/windowsLoginWords.ts": ["Ползвай входа, зададен в Windows"],
     "panels/table/src/words.ts": ["Нова маса", "Дай ход…"],
     "panels/keys/src/words.ts": ["Клавиши", "Смени"],
     "panels/secrets/src/words.ts": ["Тайни", "Копирай"],
-    "app/src/lib/messages/words.ts": ["Съобщения", "До няколко сесии…", "В определен час…", "Запиши докъде си"],
+    "app/src/lib/messages/words.ts": ["Съобщения", "До няколко сесии…", "В определен час…"],
     "panels/secrets/src/lockWords.ts": ["Заключване с парола"],
   };
   for (const [file, names] of Object.entries(words)) {
@@ -157,11 +169,13 @@ test("both pages say how a session uses a key, with the words of the question, a
   const program = read("../panels/secret-use/src/words.ts") + read("../panels/secrets/src/words.ts");
   for (const page of [folder, installed]) {
     const [says] = page.match(/^- Сесия ползва ключ\.[^\n]*/m) ?? [""];
-    for (const name of ["Само този път", "До края на сесията", "Не", "Ползване на тайните", "Копирай"]) {
+    for (const name of ["Само този път", "До края на сесията", "Не", "Ползване на тайните"]) {
       assert.ok(program.includes(`"${name}"`), name);
       assert.ok(says.includes(`"${name}"`), name);
     }
     assert.match(says, /Командата получава ключа/);
+    assert.match(says, /научава сама при старта си/);
+    assert.doesNotMatch(says, /CLAUDE\.md|AGENTS\.md/);
     assert.match(page, /^Ctrl\+Shift\+Y +.*въпроса за ключ/m);
     assert.match(page, /secret-uses\.jsonl/);
     assert.doesNotMatch(page, /Никоя сесия няма бутон или команда/);
@@ -169,7 +183,7 @@ test("both pages say how a session uses a key, with the words of the question, a
 });
 
 test("both pages say how a project goes to another computer, with the words of the program, and what stays behind", () => {
-  const program = read("../panels/parcel/src/words.ts") + read("../app/src/lib/pageWords.ts");
+  const program = read("../panels/parcel/src/words.ts") + read("../app/src/lib/pageWords.ts") + read("../panels/projects/src/words.ts");
   for (const page of [folder, installed]) {
     const [says] = page.match(/^Проект на друг компютър, с USB диск:[^]*?(?=\n\n\n)/m) ?? [""];
     for (const name of ["Запази проекта…", "Вземи проект…", "Провери копието…", "Заключи файла с парола"]) {
@@ -201,7 +215,7 @@ test("both pages say what goes with the folder of the data, and that the first l
   for (const page of [folder, installed]) {
     const [away] = page.match(/^4\) Изтрий папката с данните[^\n]*/m) ?? [""];
     for (const what of ["входовете", "черновите", '"Тайни"', '"Вземи проект…" е заменило']) assert.ok(away.includes(what), what);
-    assert.match(page, /^- Ново пускане\.[^\n]*веднага след "Пусни" или "Продължи"[^\n]*чака[^\n]*Enter натискаш ти/m);
+    assert.match(page, /^Каквото пишеш веднага след "Пусни" или "Продължи"[^\n]*чака[^\n]*Enter натискаш ти/m);
   }
 });
 

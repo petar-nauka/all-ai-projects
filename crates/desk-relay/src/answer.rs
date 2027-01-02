@@ -65,6 +65,8 @@ pub struct Reader<'a> {
     pub count: Option<(u64, u64)>,
     /// The service said that this is all.
     pub whole: bool,
+    /// It failed in the middle of an answer that had begun well, and with which number.
+    pub refused: Option<u32>,
 }
 
 impl<'a> Reader<'a> {
@@ -80,6 +82,7 @@ impl<'a> Reader<'a> {
             held: None,
             count: None,
             whole: false,
+            refused: None,
         }
     }
 
@@ -136,6 +139,9 @@ impl<'a> Reader<'a> {
         {
             self.count = Some((into, out));
         }
+        if !all["error"].is_null() {
+            return self.fails(&all);
+        }
         let Some((ends, had_calls)) = self.take_calls(&mut all) else {
             self.hold(Held::NotUnderstood);
             return self.only_count(all);
@@ -150,6 +156,20 @@ impl<'a> Reader<'a> {
         } else {
             self.pass(said);
         }
+    }
+
+    /// The status was good, and then the service broke off with an error in the answer itself, as
+    /// OpenRouter does. What was asked for until then is not run, and the program hears of the failure
+    /// alone, so that the turn does not count as done.
+    fn fails(&mut self, all: &Value) {
+        self.calls.clear();
+        let error = &all["error"];
+        let number = error["code"].as_u64().or_else(|| error["code"].as_str()?.parse().ok());
+        let number = number.and_then(|n| u32::try_from(n).ok());
+        self.refused = Some(number.filter(|n| (400..600).contains(n)).unwrap_or(502));
+        let why = reason(all.to_string().as_bytes(), self.key);
+        self.pass(json!({ "error": { "message": why } }).to_string().as_bytes());
+        self.given = true;
     }
 
     /// Takes the calls out. Whether the answer ends with this, and whether there were any; `None` for a

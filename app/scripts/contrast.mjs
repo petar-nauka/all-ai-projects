@@ -28,7 +28,7 @@ const MEASURE = `(()=>{
     const ground=layers.reverse().reduce((under,c)=>over(c,under),[255,255,255]);
     const s=getComputedStyle(e,pseudo), own=rgba(s.color); own[3]*=part;
     const [a,b]=[light(over(own,ground)),light(ground)].sort((x,y)=>y-x);
-    const pale=!!e.closest(":disabled,label:has(:disabled),fieldset:disabled");
+    const pale=!!e.closest(":disabled,[aria-disabled=true],label:has(:disabled),fieldset:disabled");
     const panel=!!e.closest(${JSON.stringify(PANELS)});
     const name=(n)=>n.localName+[...n.classList].filter(c=>!c.startsWith("s-")&&!c.startsWith("svelte-")).map(c=>"."+c).join("")+["do","what","new"].filter(k=>n.dataset?.[k]).map(k=>"["+k+"="+n.dataset[k]+"]").join("");
     const where=[e.parentElement?.closest("nav,.sessions-row,dialog,.box,.step,.line,header,footer,section,form,li,[popover]"),e].filter(Boolean).map(name).join(" ")+(pseudo??"");

@@ -33,6 +33,15 @@ test("a row is as high as the look says, to the point of the screen, at every si
     }
 });
 
+test("the user's half points are added to the letters of each look, and the rows grow with them", () => {
+  const more = { "--terminal-letters-more": "1.5px" };
+  assert.deepEqual(lettersOf(names(more), own, 1), { fontSize: 15.5, lineHeight: 1 });
+  assert.equal(lettersOf(names({ "--terminal-letters-more": "-0.5px" }), own, 1).fontSize, 13.5);
+  const look = { "--f-terminal-letters": "12.5px", "--f-terminal-row": "18px" };
+  const larger = lettersOf(names({ ...look, "--terminal-letters-more": "12.5px" }), own, 1);
+  assert.deepEqual([larger.fontSize, drawn(own(25), 1, larger)], [25, 36]);
+});
+
 test("a row is never lower than its letters: xterm.js refuses less than 1", () => {
   assert.equal(lettersOf(names({ "--f-terminal-row": "10px" }), own, 1).lineHeight, 1);
 });

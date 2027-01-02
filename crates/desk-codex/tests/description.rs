@@ -103,6 +103,13 @@ fn the_version_is_one_that_was_checked() {
     assert!(known, "{version} is new here: see what the other tests of this file say");
 }
 
+/// What a Codex that was not tried is held to, held to this one.
+#[test]
+fn what_a_newer_codex_has_to_have_is_in_this_one() {
+    let missing = desk_codex::missing(&description().1.join(STABLE));
+    assert!(missing.is_empty(), "{missing:#?}");
+}
+
 /// One line for each message: its name and its fields, `*` for one that is always there.
 fn names() -> String {
     let mut all = String::new();
@@ -597,11 +604,20 @@ fn says_the_same(event: &Event, p: &Value) -> bool {
                 && p["error"]["message"] == **message
                 && p["willRetry"] == *goes_on
         }
-        Event::Fill { conversation, turn, used, whole } => {
+        Event::Fill { conversation, turn, used, whole, total, last } => {
             let usage = &p["tokenUsage"];
+            let is = |tokens: &Option<desk_codex::Tokens>, p: &Value| {
+                tokens.is_some_and(|t| {
+                    p["inputTokens"] == t.input
+                        && p["cachedInputTokens"] == t.cached
+                        && p["outputTokens"] == t.output
+                })
+            };
             same(conversation, turn)
                 && usage["last"]["totalTokens"] == *used
                 && usage["modelContextWindow"].as_u64() == *whole
+                && is(total, &usage["total"])
+                && is(last, &usage["last"])
         }
         Event::Rerouted { conversation, turn, model } => {
             same(conversation, turn) && p["toModel"] == **model

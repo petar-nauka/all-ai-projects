@@ -46,7 +46,7 @@ await trial(async () => {
   const page = async () => {
     if (await has(".ideas")) return;
     await w.click("#tab-overview");
-    await w.click("#ideas");
+    await w.page("#ideas");
     await appears(".ideas");
   };
   /** The page takes no press before the last one is done, also in the file. */
@@ -258,7 +258,7 @@ await trial(async () => {
   await w.click(`[role=menu] [data-menu="2"]`);
   await becomes("and goes to one", `[${rowsOf(2)},document.querySelector(${q(group("none"))})===null]`, [["за никой"], true]);
   await w.click("#tab-overview");
-  await w.click(`li[data-project="2"] [data-do=ask]`);
+  await w.ofProject(2, "remove");
   await w.click(`li[data-project="2"] [data-do=remove]`);
   await goes(`li[data-project="2"]`);
   await page();

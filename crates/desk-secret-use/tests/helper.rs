@@ -208,6 +208,41 @@ fn a_session_sees_what_is_ticked_and_what_is_left() {
     assert_eq!((&body["messages"][0]["content"], &body["think"]), (&json!(TASK), &Value::Null));
 }
 
+/// The real shells of this computer: Git Bash gives the letters as they are, Windows PowerShell does not.
+#[test]
+fn a_task_that_a_shell_has_spoiled_costs_nothing() {
+    let here = Here::new(|_, one| good(one));
+    let folder = std::path::Path::new(DESK_HELPER).parent().unwrap().display().to_string();
+    let path = format!("{};{folder}", std::env::var("PATH").unwrap());
+    let through = |shell: &str, arguments: &[&str]| {
+        if !std::path::Path::new(shell).is_file() {
+            println!("NOT CHECKED: {shell} is not installed");
+            return None;
+        }
+        let order =
+            json!({ "program": shell, "arguments": arguments, "variables": { "PATH": path } });
+        Some(here.talk.result(here.talk.order(order)))
+    };
+    let shell = r"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe";
+    for task in ["Напиши функция, която събира две числа.", "Напиши fn sum(a: i32) в src/lib.rs"]
+    {
+        // Said here too, so that a profile or a setting of this computer does not decide the test.
+        let line = format!(
+            "$OutputEncoding = [Text.Encoding]::ASCII; '{task}' | desk-helper ask --model mimo-v2.6-flash; exit $LASTEXITCODE"
+        );
+        let Some(done) = through(shell, &["-NoProfile", "-Command", &line]) else { break };
+        assert_eq!((done.code, done.output.as_str()), (125, ""), "{done:?}");
+        assert!(done.errors.contains("question marks"), "{done:?}");
+    }
+    assert_eq!((here.heard(), here.spent()), (0, 0));
+    let line = format!("desk-helper ask --model mimo-v2.6-flash <<'END'\n{TASK}\nEND");
+    if let Some(done) = through(r"C:\Program Files\Git\bin\bash.exe", &["-c", &line]) {
+        assert_eq!(done.code, 0, "{done:?}");
+        let body: Value = serde_json::from_str(&here.service.heard.lock().unwrap()[0].1).unwrap();
+        assert_eq!(body["messages"][0]["content"], format!("{TASK}\n"));
+    }
+}
+
 #[test]
 fn what_is_not_allowed_is_not_sent() {
     let here = Here::new(|_, one| good(one));

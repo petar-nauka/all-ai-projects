@@ -1,6 +1,7 @@
 //! What the names of files say: which path stays in its place, what looks like a key, and what
 //! the programs make again by themselves.
 
+use desk_keys_in_files::{Kind, kind};
 use serde::Serialize;
 use std::path::Path;
 
@@ -16,26 +17,6 @@ const CACHES: [&str; 8] = [
     ".parcel-cache",
     ".turbo",
 ];
-const LOGINS: [&str; 2] = [".credentials.json", "auth.json"];
-const KEYS: [&str; 13] = [
-    "id_rsa",
-    "id_dsa",
-    "id_ecdsa",
-    "id_ed25519",
-    ".npmrc",
-    ".pypirc",
-    ".netrc",
-    "_netrc",
-    ".git-credentials",
-    ".htpasswd",
-    "wp-config.php",
-    "secrets.desk",
-    "secrets.desk.new",
-];
-const KEY_ENDS: [&str; 8] = ["pem", "key", "ppk", "pfx", "p12", "jks", "keystore", "kdbx"];
-/// `secrets.rs` is a part of a program, and `secrets.yaml` holds the secrets themselves.
-const DATA_ENDS: [&str; 10] =
-    ["json", "yaml", "yml", "toml", "ini", "env", "txt", "xml", "conf", "cfg"];
 
 /// Whether Windows reads this path as exactly these names, one inside the other. `/` parts them.
 pub fn plain(path: &str) -> bool {
@@ -86,25 +67,12 @@ pub fn folded(path: &str) -> String {
 
 /// Whether some name in the path is that of a login. Such a file never goes out.
 pub fn login(path: &str) -> bool {
-    names(path).any(|name| LOGINS.contains(&name.as_str()))
+    kind(path) == Some(Kind::Login)
 }
 
-/// Whether some name in the path looks like a key or a password. The file is not opened for it.
+/// Whether the name looks like that of a key or a password. The file is not opened for it.
 pub fn key(path: &str) -> bool {
-    names(path).any(|name| {
-        let (begin, end) = name.rsplit_once('.').unwrap_or((&name, ""));
-        let json = |begins: &str| end == "json" && begin.starts_with(begins);
-        name == ".env"
-            || (name.starts_with(".env.") && name != ".env.example")
-            || KEYS.contains(&name.as_str())
-            || (!begin.is_empty() && KEY_ENDS.contains(&end))
-            || (begin == "secrets" && DATA_ENDS.contains(&end))
-            // The file of our own keys, put aside: `secrets.locked-1.desk`.
-            || (begin.starts_with("secrets.") && end == "desk")
-            || ["credentials", "client_secret", "service-account", "service_account"]
-                .into_iter()
-                .any(json)
-    })
+    matches!(kind(path), Some(Kind::Env | Kind::Surely))
 }
 
 /// Whether a file with this path goes out, and its draft with it. By the name alone.
@@ -124,11 +92,6 @@ pub fn goes(path: &str) -> Goes {
         () if key(path) => Goes::WithTick,
         () => Goes::Always,
     }
-}
-
-fn names(path: &str) -> impl Iterator<Item = String> {
-    // Windows opens the same file by a name with such an end.
-    path.split('/').map(|name| name.trim_end_matches(['.', ' ']).to_lowercase())
 }
 
 /// Whether this folder holds only what programs make again.
@@ -251,6 +214,10 @@ mod tests {
             "a/secrets.locked-1.desk",
             "secrets.not-opened-2.desk",
             "сайт/wp-config.php",
+            "prod.env",
+            ".envrc",
+            ".aws/credentials",
+            "prod.tfvars",
         ] {
             assert!(key(path), "{path}");
         }
@@ -258,7 +225,7 @@ mod tests {
             ".env.example",
             ".environment",
             "env",
-            "a.env",
+            "credentials.ts",
             "id_rsa.pub",
             "secrets.rs",
             "secrets/a.md",

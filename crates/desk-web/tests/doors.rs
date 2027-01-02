@@ -1,5 +1,5 @@
-//! Who may ask a written address: the MCP servers alone. What asks for the newest version and what asks the helpers
-//! keep the names in their source.
+//! Who may ask a written address: the MCP servers, and the list of models of a platform that the user typed. Everybody
+//! else keeps the name in the source, and all names stand here.
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -20,7 +20,7 @@ fn sources(folder: &Path, all: &mut Vec<PathBuf>) {
 }
 
 #[test]
-fn a_written_address_is_asked_for_the_mcp_servers_alone() {
+fn who_asks_a_written_address_and_which_names_are_in_the_source() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let mut all = vec![];
     for part in ["crates", "panels", "app/src-tauri"] {
@@ -33,7 +33,14 @@ fn a_written_address_is_asked_for_the_mcp_servers_alone() {
     let mut uses: Vec<_> =
         all.iter().filter(own).filter(|path| has(path, "ask_address")).map(name).collect();
     uses.sort();
-    assert_eq!(uses, ["crates/desk-secret-use/src/uses/address.rs"]);
+    assert_eq!(
+        uses,
+        [
+            "crates/desk-models/src/asked.rs",
+            "crates/desk-relay/src/relay.rs",
+            "crates/desk-secret-use/src/uses/address.rs"
+        ]
+    );
     // The names on the web, where the program asks by itself: `Server::Web`, and `To::Web` of the relay.
     let mut names: Vec<_> = all
         .iter()
@@ -48,9 +55,67 @@ fn a_written_address_is_asked_for_the_mcp_servers_alone() {
         .collect();
     names.sort();
     let expected = [
-        ("app/src-tauri/src/talks_of_opencode.rs", "ollama.com"),
         ("crates/desk-helper/src/send.rs", "ollama.com"),
+        ("crates/desk-models/src/place.rs", "ollama.com"),
+        ("crates/desk-models/src/platform.rs", "api.deepinfra.com"),
+        ("crates/desk-models/src/platform.rs", "api.fireworks.ai"),
+        ("crates/desk-models/src/platform.rs", "api.together.ai"),
+        ("crates/desk-models/src/platform.rs", "huggingface.co"),
+        ("crates/desk-models/src/platform.rs", "openrouter.ai"),
+        ("crates/desk-models/src/platform.rs", "router.huggingface.co"),
         ("crates/desk-newer/src/ask.rs", "api.github.com"),
+        ("crates/desk-newer/src/ask.rs", "registry.npmjs.org"),
+        ("crates/desk-opencode/src/own.rs", "registry.npmjs.org"),
     ];
     assert_eq!(names, expected.map(|(file, name)| (file.to_owned(), name.to_owned())));
+
+    // And a name or a port that does not stand there in full: the ports of the trials, and nothing on the web.
+    let mut open = vec![];
+    for path in all.iter().filter(own) {
+        let file = name(path);
+        if !file.contains("/src/") || file.contains("/trial/") {
+            continue;
+        }
+        let text = fs::read_to_string(path).unwrap();
+        let program = text.split("#[cfg(test)]").next().unwrap();
+        // Forms that the search below would not see.
+        let after = text.split("#[cfg(test)]").nth(1).unwrap_or_default();
+        let last = after.trim_start().starts_with("mod ") || !after.contains("::Web(");
+        assert!(last, "{file}: the program goes on after its tests");
+        for form in ["Server::*", "Server::{", "desk_web::*", ".leak()", "Box::leak"] {
+            assert!(!program.contains(form), "{file}: {form}");
+        }
+        for line in program.lines().filter(|line| !line.trim_start().starts_with("//")) {
+            let bare = ["Server::Web", "Server::Here", "To::Web", "To::Here"].iter().any(|door| {
+                let more = |rest: &str| rest.starts_with(|c: char| c == '(' || c.is_alphanumeric());
+                line.split(door).skip(1).any(|rest| !more(rest))
+            });
+            assert!(!bare, "{file}: {line}");
+            for door in ["::Web(", "::Here("] {
+                for rest in line.split(door).skip(1) {
+                    let full = if door == "::Web(" {
+                        rest.starts_with('"')
+                    } else {
+                        rest.split(')').next().unwrap().parse::<u16>().is_ok()
+                    };
+                    if !full {
+                        open.push(format!("{file} {door}"));
+                    }
+                }
+            }
+        }
+    }
+    open.sort();
+    open.dedup();
+    let expected = [
+        "app/src-tauri/src/newer.rs ::Here(",
+        "app/src-tauri/src/own_opencode.rs ::Here(",
+        "app/src-tauri/src/secret_use.rs ::Here(",
+        "crates/desk-models/src/place.rs ::Here(",
+        "crates/desk-newer/src/ask.rs ::Here(",
+    ];
+    assert_eq!(open, expected);
+    // Ollama on this computer has the only port that is written in full, but for the one where nobody listens.
+    let place = fs::read_to_string(root.join("crates/desk-models/src/place.rs")).unwrap();
+    assert!(place.contains("Server::Here(11434)") && place.contains("Server::Here(1)"));
 }

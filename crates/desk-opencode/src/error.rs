@@ -13,6 +13,8 @@ pub enum Error {
     Mercurial(PathBuf),
     /// Not the version that was tried. It is ended before a conversation is opened.
     Version(Option<String>),
+    /// The copy that the host fetched is not what it was. Nothing was started.
+    Changed,
     Windows(String),
     NoAnswer(&'static str),
     Refused {
@@ -37,6 +39,7 @@ impl fmt::Display for Error {
             Self::Mercurial(p) => write!(f, "a project of Mercurial: {}", p.display()),
             Self::Version(Some(v)) => write!(f, "not written for version {v} of OpenCode"),
             Self::Version(None) => f.write_str("OpenCode does not name its version"),
+            Self::Changed => f.write_str("the copy of OpenCode was changed"),
             Self::Windows(text) => f.write_str(text),
             Self::NoAnswer(call) => write!(f, "no answer in time to {call}"),
             Self::Refused { call, message } => write!(f, "{call}: {message}"),

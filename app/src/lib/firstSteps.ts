@@ -28,11 +28,19 @@ export const isHere = (here: Here[] | null, what: Tool) => !!here?.some((one) =>
 export const clientsHere = (here: Here[] | null) =>
   TOOLS.flatMap(({ id }) => (id !== "git" && isHere(here, id) ? [id] : []));
 
-/** With another Codex a conversation is refused: `CHECKED_VERSIONS` in crates/desk-codex/src/server.rs. */
-export const canTalk = (version: string | null) => version?.startsWith("0.180.") ?? false;
+/** An older Codex is refused in a conversation: `CHECKED_VERSIONS` in crates/desk-codex/src/server.rs. Of a newer
+ * one the conversation itself finds out whether its messages are known, and then asks. */
+export const canTalk = (version: string | null) => {
+  const [a = NaN, b = NaN] = (version ?? "").split(".").map(Number);
+  return a > 0 || (a === 0 && b >= 180);
+};
 
-/** How a new session begins: first the way in which a request is read whole and marked on the tab; with a
- * Codex that would be refused there, in a terminal. While its version is not known it is as with the
- * checked one: the conversation says by itself what is wrong. OpenCode has no terminal here. */
-export const wayOfNew = (client: Client, version: string | null): Way =>
-  client === "opencode" || (client === "codex" && (version === null || canTalk(version))) ? "conversation" : "terminal";
+/** How a new session begins: as the last one that he chose for this program. Until he has chosen, Codex in the
+ * way in which a request is read whole and marked on the tab, and Claude Code in a terminal. With a Codex that
+ * is too old for a conversation, in a terminal. While its version is not known it is as with the checked
+ * one: the conversation says by itself what is wrong. OpenCode has no terminal here. */
+export function wayOfNew(client: Client, version: string | null, chosen?: Way): Way {
+  if (client === "opencode") return "conversation";
+  if (client === "codex" && version !== null && !canTalk(version)) return "terminal";
+  return chosen ?? (client === "codex" ? "conversation" : "terminal");
+}

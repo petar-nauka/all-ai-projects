@@ -1,11 +1,12 @@
-<!-- The client of a session in which nothing was started yet. A plain terminal is no session: it
-  has a sign of its own in the row. -->
+<!-- What a session in which nothing was started yet is begun with. A plain terminal is no session: it has a
+  sign of its own in the row. -->
 <script lang="ts">
   import Sign from "../../../theme/signs/Sign.svelte";
-  import { type Kind, notYet, paidIn, PROGRAMS } from "./programs";
+  import type { Client } from "./desk";
+  import { notYet, PROGRAMS } from "./programs";
   import { W } from "./words";
 
-  let { now, disabled, change }: { now: Kind; disabled: boolean; change: (kind: Kind) => void } = $props();
+  let { now, disabled, change }: { now: Client; disabled: boolean; change: (client: Client) => void } = $props();
 </script>
 
 <fieldset {disabled}>
@@ -24,21 +25,8 @@
           }}
         />
         <Sign name={sign} size={16} />
-        <span>{name} {#if paidIn(id)}<span class="soft">{W.program.paid}</span>{/if}</span>
+        <span>{name} {#if id === "opencode"}<span class="soft">{W.program.other}</span>{/if}</span>
       </label>
     {/if}
   {/each}
-  <label class={{ chosen: now === "other-model" }}>
-    <input
-      type="radio"
-      name="program"
-      value="other-model"
-      checked={now === "other-model"}
-      onchange={(e) => {
-        notYet(e, now);
-        change("other-model");
-      }}
-    />
-    <span>{W.otherModel} <span class="soft">{W.program.paid}</span></span>
-  </label>
 </fieldset>

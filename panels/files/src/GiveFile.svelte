@@ -2,7 +2,7 @@
   anything does, and sends nothing: the window puts the file where the reader writes. -->
 <script lang="ts">
   import { onDestroy, untrack } from "svelte";
-  import { whatHappens, type TreeFile } from "./giving";
+  import { warnsOf, whatHappens, type TreeFile } from "./giving";
   import type { ProjectFiles } from "./index";
   import { nameOf, parentOf } from "./paths";
   import { offered, type Session } from "./recipient";
@@ -54,6 +54,9 @@
   <p class="what"><b>{nameOf(file.path)}</b>{#if parentOf(file.path)}{" "}<span class="soft">{W.give.in(parentOf(file.path))}</span>{/if}</p>
   <Recipients recipients={sessions} bind:chosen off={giving} nobody={W.give.nobody} />
   {#if to}<p data-is="what-happens">{whatHappens(to, file)}</p>{/if}
+  {#if warnsOf(file)}
+    <p class="note" data-note="keys">{warnsOf(file)}</p>
+  {/if}
   {#if unsaved}
     <p class="note" data-note="unsaved">{W.give.unsaved}</p>
   {/if}

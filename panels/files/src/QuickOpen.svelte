@@ -44,11 +44,11 @@
     });
     running = mine;
     try {
-      const { unreadable } = await mine.ended;
+      const { unreadable, whole } = await mine.ended;
       if (running !== mine || full) return;
       hits = found;
-      word = found.length ? W.quick.found(found.length) : W.quick.none;
-      if (unreadable) word += ` ${W.quick.unreadable(unreadable)}`;
+      const said = found.length ? W.quick.found(found.length) : whole && W.quick.none;
+      word = [said, !whole && W.notWhole, unreadable && W.quick.unreadable(unreadable)].filter(Boolean).join(" ");
     } catch (e) {
       if (running === mine) word = explain(e);
     }

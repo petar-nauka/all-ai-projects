@@ -73,14 +73,15 @@ await trial(async () => {
   await c.have("the window", "modern", windows, [["nav", "backgroundColor", "bar"], ["html", "backgroundColor", "page"]]);
 
   console.log("The place for the choices");
+  await w.click('[data-tab="3"] .name');
   await w.click("[data-do=look]");
   await w.until(opened);
   const inside = () => w.js(`(()=>{const b=document.querySelector("#look-choice").getBoundingClientRect(),f=document.querySelector("[data-do=look]").getBoundingClientRect();return [b.left>=0&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight, b.bottom<=f.top||b.top>=f.bottom]})()`);
-  check("from Общ преглед: in the window and beside its button", await inside(), [true, true]);
+  check("from a project: in the window and beside its button", await inside(), [true, true]);
   /** Every choice is seen at once, and nothing has to be scrolled for. */
   const whole = () => w.js(`(b=>b.scrollHeight<=b.clientHeight||[b.clientHeight,b.scrollHeight])(document.querySelector("#look-choice"))`);
   check("and whole, for there is room under its button", await whole(), true);
-  check("six choices, in Bulgarian, and each language by its own name", await w.js(`[...document.querySelectorAll("#look-choice fieldset")].map(f=>[f.querySelector("legend").innerText,[...f.querySelectorAll("label")].map(l=>l.innerText.trim())])`), [["Език", ["Български", "English"]], ["Тема", ["Както е Windows", "Светла", "Тъмна"]], ["Облик", ["Modern", "2026", "Острови", "Тънка линия", "Топла хартия", "Цвят на проекта", "Стъкло", "Пулт", "Цветни острови"]], ["Терминалът в светлата тема", ["Следва темата", "Остава тъмен"]], ["Бутони", ["1: с тънка линия", "2: само думи", "3: като във VS Code"]], ["Сесиите", ["Пази текста на сесиите след затваряне"]]]);
+  check("five choices, in Bulgarian, and each language by its own name", await w.js(`[...document.querySelectorAll("#look-choice fieldset")].map(f=>[f.querySelector("legend").innerText,[...f.querySelectorAll("label")].map(l=>l.innerText.trim())])`), [["Език", ["Български", "English"]], ["Тема", ["Както е Windows", "Светла", "Тъмна"]], ["Облик", ["Modern", "2026", "Острови", "Тънка линия", "Топла хартия", "Цвят на проекта", "Стъкло", "Пулт", "Цветни острови"]], ["Терминалът в светлата тема", ["Следва темата", "Остава тъмен"]], ["Бутони", ["1: с тънка линия", "2: само думи", "3: като във VS Code"]]]);
   check("the keyboard is on what is chosen now", await w.js(`[document.activeElement.name,document.activeElement.value]`), ["theme", "system"]);
   await w.key("ArrowDown", "ArrowDown", 40);
   await sleep(200);
@@ -91,7 +92,7 @@ await trial(async () => {
 
   console.log("The three forms of the buttons");
   const page = () => w.js(`JSON.stringify([[...document.documentElement.attributes].filter(a=>a.name!=="data-forms").map(a=>[a.name,a.value]),document.documentElement.getAttribute("style"),document.head.children.length,document.body.innerText])`);
-  const form = () => w.js(`(()=>{const s=getComputedStyle(document.querySelector("#accounts")),b=document.querySelector("#accounts").getBoundingClientRect();return [s.borderTopColor==="rgba(0, 0, 0, 0)",s.borderTopLeftRadius,Math.round(b.height)]})()`);
+  const form = () => w.js(`(()=>{const s=getComputedStyle(document.querySelector(".wide [data-do=changes]")),b=document.querySelector(".wide [data-do=changes]").getBoundingClientRect();return [s.borderTopColor==="rgba(0, 0, 0, 0)",s.borderTopLeftRadius,Math.round(b.height)]})()`);
   await openChoice();
   const [stood, seenForms] = [await page(), {}];
   for (const way of ["lined", "compact", "plain"]) {
@@ -101,7 +102,7 @@ await trial(async () => {
     await w.picture(`forms-${way}`);
   }
   check("the three are three", new Set(Object.values(seenForms).map(String)).size, 3);
-  console.log(`     no line, corner, height of „Акаунти“: ${JSON.stringify(seenForms)}`);
+  console.log(`     no line, corner, height of „Промени“: ${JSON.stringify(seenForms)}`);
   await shut();
 
   console.log("Five sessions, one in sight and the rest hidden");
@@ -213,7 +214,7 @@ await trial(async () => {
     check(`${look}, ${theme}: a tab under the mouse is read`, await weakest(`[data-at="session-${ids[2]}"]`), []);
     await over('[data-tab="2"] .name');
     check(`${look}, ${theme}: a project under the mouse is read, its cross too`, await weakest('[data-tab="2"]'), []);
-    for (const button of ["[data-do=look]", "[data-do=terminal]", ".wide [data-do=changes]", ".wide [data-do=tasks]", "[data-new=codex]", ".line [data-do=end]", '[data-tab="2"] [data-do=close-project]', "[data-do=add-project]", "[data-do=tab-menu]", "[data-do=fold]"]) {
+    for (const button of ["[data-do=look]", "[data-do=terminal]", ".wide [data-do=changes]", ".wide [data-do=together]", "[data-new=codex]", ".line [data-do=end]", '[data-tab="2"] [data-do=close-project]', "[data-do=add-project]", "[data-do=tab-menu]", "[data-do=fold]"]) {
       await over(button);
       check(`${look}, ${theme}: ${button} under the mouse is read`, await weakest(button), []);
     }
@@ -254,10 +255,10 @@ await trial(async () => {
   await both("modern", "light");
   await all("a project with five sessions, and the place for the choices");
   await shut();
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   await appears(".tasks");
   await all("the tasks, beside an open file");
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   await w.click("[data-new=claude-code]");
   await appears(START);
   await all("a new session");
@@ -285,13 +286,13 @@ await trial(async () => {
   for (const account of ["codex-work", "codex-personal"]) await w.click(`input[name=allowed][value=${account}]`);
   await w.click("form [data-control=main]");
   await w.until(`!document.querySelector("form")`);
-  await w.click("li[data-project='1'] [data-do=ask]");
+  await w.ofProject(1, "remove");
   await all("a project that is about to go");
-  await w.click("#accounts");
+  await w.page("#accounts");
   await appears("[data-what=accounts]");
   await all("the accounts");
   await w.click("#tab-overview");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=heard]");
   await w.click("#four");
   await w.until(`!document.querySelector("#four").disabled`);
@@ -352,7 +353,7 @@ await trial(async () => {
   console.log("What cannot be read");
   const file = join(data, "project-desk.sqlite");
   const db = new DatabaseSync(file);
-  check("the choice is in the database, and nothing else is with it", JSON.parse(db.prepare("SELECT choice FROM appearance").get().choice), { colours: "2026", forms: "compact", language: "bg", terminals: "dark", theme: "system" });
+  check("the choice is in the database, and nothing else is with it", JSON.parse(db.prepare("SELECT choice FROM appearance").get().choice), { colours: "2026", forms: "compact", language: "bg", lettersInFiles: 0, lettersInTerminal: 0, terminals: "dark", theme: "system" });
   db.close();
   await start();
   check("the next start has it from its first moment", [await kept(), await forms()], [{ colours: "2026", theme: "system", terminals: "dark", forms: "compact" }, "compact"]);

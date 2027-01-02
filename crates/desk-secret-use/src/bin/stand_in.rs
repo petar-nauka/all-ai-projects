@@ -252,6 +252,7 @@ fn window(data: &str, project: &str, answer: &str, arguments: &[&str]) -> io::Re
         first: child.id(),
         group: Arc::new(job),
         helpers: true,
+        names: false,
         codex: false,
         servers: vec![],
         marks: vec![],

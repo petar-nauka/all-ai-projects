@@ -518,8 +518,7 @@ pub fn remove_drafts(folder: &Path) -> Result<(), FileError> {
 
 /// Keys and passwords stay in their own file: a draft would be a second copy of them.
 fn holds_keys(path: &str) -> bool {
-    let name = path.rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase();
-    (name == ".env" || name.starts_with(".env.")) && name != ".env.example"
+    desk_keys_in_files::in_env(path)
 }
 
 /// A path as the web side writes it. One that is not valid text it could not open.

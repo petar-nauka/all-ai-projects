@@ -6,19 +6,19 @@
   import Bubble from "./Bubble.svelte";
   import Changes from "./Changes.svelte";
   import type { Signs } from "./Sign.svelte";
-  import type { Entry } from "./view";
+  import type { Entry, Request, Wanted } from "./view";
   import { visible } from "./visible";
   import { askedFor, known, middleOf, stateOf, statusOf, toolSaid, W } from "./words";
 
   /** `speaks`: the name before an answer, for whoever hears the page. */
-  type Given = { entry: Entry; who: string; speaks?: string; over: boolean; link: (address: string) => void; sign?: Signs };
-  let { entry, who, speaks = who, over, link, sign }: Given = $props();
+  type Given = { entry: Entry; who: string; speaks?: string; over: boolean; link: (address: string) => void; sign?: Signs; wants?: (request: Request) => Wanted | undefined };
+  let { entry, who, speaks = who, over, link, sign, wants }: Given = $props();
 
   /** What the program did, in words, when it has some here. */
   const didOf = (what: string) => (what === "contextCompaction" ? W.entry.shortened(who) : (known(W.entry.did, what) ?? W.entry.didOther(who, what)));
   const file = $derived(around(W.sent.file));
   const middle = $derived(entry.kind === "person" && entry.middle ? middleOf(entry.sent, who) : null);
-  const wanted = $derived(entry.kind === "request" ? askedFor(entry, who) : ["", ""]);
+  const wanted = $derived(entry.kind === "request" ? (wants?.(entry)?.line ?? askedFor(entry, who)) : ["", ""]);
   const endedOf = (how: "interrupted" | "failed" | "lost") => (how === "lost" ? W.entry.lost(who) : W.entry[how]);
 </script>
 

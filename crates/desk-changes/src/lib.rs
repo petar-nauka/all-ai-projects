@@ -84,6 +84,39 @@ pub struct File {
     pub filtered: bool,
 }
 
+/// What of a project Git keeps or would keep, for who copies it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listed {
+    /// Those that it follows, also when they are gone from the disk, and the new ones. A repository inside
+    /// the project ends with `/`, or has the name of its folder.
+    pub files: Vec<String>,
+    /// What it is told not to see. A folder with nothing else in it stands once and ends with `/`.
+    pub ignored: Vec<String>,
+}
+
+/// Where a repository stands.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Standing {
+    pub branch: Option<String>,
+    /// The whole number of the last commit.
+    pub commit: Option<String>,
+    /// What was begun and not ended.
+    pub middle: Option<Middle>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Middle {
+    Merge,
+    Rebase,
+    Pick,
+    Revert,
+    Bisect,
+    /// Another Git writes now, or one that fell has left its `index.lock`.
+    Locked,
+}
+
 /// What a day left in a project. Who did it is not known.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]

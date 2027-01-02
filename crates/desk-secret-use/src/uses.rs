@@ -1,15 +1,19 @@
 //! The part of the window. It hears the sessions, asks the user, starts the commands and ends them.
-use crate::command::{self, Command};
+use crate::alone;
+use crate::client;
+use crate::command::{self, Command, stem};
 use crate::line;
 use crate::question::{self, Answer, News, Question, Use};
 use crate::record::{Allowed, How, Record, Wanted, What, Written};
 use crate::refusal::Refusal;
 use crate::replace::{Cleaner, Forms, is_long_enough, wipe};
+use crate::told::beside;
 use crate::win::{self, Event, Job, Pipe, Process, Started, Way};
 use crate::wire::{Asks, Kind, LONGEST_REQUEST, Request, VARIABLE, part};
 use desk_helper::Ledger;
 use desk_secrets::{Entry, Guarded, Hidden, Project, SecretError, State as Lock, Store};
 use desk_words::say;
+use std::borrow::Borrow;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 use std::ffi::{OsStr, OsString};
@@ -25,6 +29,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod address;
 mod helper;
+mod names;
 mod server;
 mod starts;
 pub use helper::{
@@ -112,6 +117,8 @@ pub struct Session {
     pub group: Arc<dyn Group>,
     /// Whether it may give a task to a model at all. What is chosen for its project comes after that.
     pub helpers: bool,
+    /// Its model is of another company and may not read a `.env`: it may ask for the names in it.
+    pub names: bool,
     /// It is of Codex, and gets the servers that are ticked for it; any other gets those for Claude Code.
     pub codex: bool,
     /// The numbers of the MCP servers that it was started with. No other one is given to it.
@@ -169,7 +176,11 @@ struct Held {
     /// The servers for whose key he said no at the start.
     no_key: BTreeSet<i64>,
     said_no: HashSet<Key>,
+    /// What [`Uses::asks_by_itself`] has said yes to and has not come yet.
+    promised: Vec<Promise>,
     without_yes: u8,
+    /// The files of which it got the names.
+    named: BTreeSet<String>,
     /// The requests that want to ask, the one that asks in front.
     queue: VecDeque<u64>,
 }
@@ -200,6 +211,8 @@ struct Stays {
 
 /// What a "no" is remembered for: the secrets with their variables, the program, its arguments.
 type Key = (Vec<Wanted>, Vec<String>);
+/// A request as the small program sends it: its `--as`, and the command.
+type Promise = (Vec<(String, String)>, Vec<String>);
 
 /// The secrets that a request names. Both lists are in its order.
 struct Chosen {
@@ -207,6 +220,12 @@ struct Chosen {
     entries: Vec<Entry>,
     /// One of them wants a question each time.
     each_time: bool,
+}
+
+/// Why an earlier „until the end“ does not count for a command.
+struct Sure {
+    each_time: bool,
+    promised: bool,
 }
 
 /// What runs for a session outside its own group.
@@ -329,7 +348,9 @@ impl Uses {
             allowed: BTreeMap::new(),
             helpers: BTreeMap::new(),
             said_no: HashSet::new(),
+            promised: Vec::new(),
             without_yes: 0,
+            named: BTreeSet::new(),
             queue: VecDeque::new(),
         };
         self.inner.lock().sessions.insert(word.word.clone(), held);
@@ -416,6 +437,34 @@ impl Uses {
         all.into_iter().collect()
     }
 
+    /// Whether a command of this session, a line for Windows PowerShell, needs no question of whoever runs it: it
+    /// is one call of `desk-secret` and nothing else, and either gives no key away or is asked for here. That
+    /// question then comes for sure, also when he allows the same key until the end before this command is here.
+    /// `path` is the one of the session, `tool` our own program.
+    pub fn asks_by_itself(&self, session: &str, line: &str, path: &OsStr, tool: &Path) -> bool {
+        let words = alone::words(line).filter(|_| alone::finds_only(path, tool));
+        let Some(words) = words else { return false };
+        let (secrets, command) = match client::read(words.into_iter().map(Into::into)) {
+            Ok(None | Some(Asks::List | Asks::Names { .. })) => return true,
+            Ok(Some(Asks::Run { secrets, command, .. })) => (secrets, command),
+            _ => return false,
+        };
+        let entries = self.inner.setup.store.list().unwrap_or_default();
+        let mut state = self.inner.lock();
+        let mut all = state.sessions.values_mut().filter(|held| held.session.id == session);
+        // A session that is started again has two runs for a moment: then nobody can say whose it is.
+        let (Some(held), None) = (all.next(), all.next()) else { return false };
+        let own: Vec<_> = entries.iter().filter(|one| one.is_for(&held.session.project)).collect();
+        let found: Option<Vec<i64>> =
+            secrets.iter().map(|(_, name)| Some(named(&own, name)?.number)).collect();
+        // Without a question here the other one has to stay.
+        let asks = found.is_some_and(|all| all.iter().any(|one| !held.allowed.contains_key(one)));
+        if asks {
+            held.promised.push((secrets, command));
+        }
+        asks
+    }
+
     /// The secrets whose values some session goes on using after the lock.
     pub fn staying(&self) -> BTreeSet<i64> {
         let state = self.inner.lock();
@@ -500,19 +549,31 @@ fn of<'a>(list: &'a [(OsString, OsString)], name: &str) -> &'a OsStr {
     found.map_or(OsStr::new(""), |(_, value)| value)
 }
 
+/// By its name, and otherwise by its number.
+fn named<'a, E: Borrow<Entry>>(all: &'a [E], name: &str) -> Option<&'a Entry> {
+    let (number, mut entries) = (name.parse().ok(), all.iter().map(Borrow::borrow));
+    let by_name = entries.clone().find(|entry| entry.name == *name);
+    by_name.or_else(|| entries.find(|entry| Some(entry.number) == number))
+}
+
 fn is_client(file: &Path) -> bool {
-    let stem = file.file_stem().unwrap_or_default().to_string_lossy().to_ascii_lowercase();
+    let stem = stem(file);
     let path = file.to_string_lossy().to_ascii_lowercase();
-    stem == "claude" || stem == "codex" || path.contains(r"\claude\versions\")
+    stem == "claude" || stem == "codex" || stem == "opencode" || path.contains(r"\claude\versions\")
 }
 
 /// Whether another client stands between the session and the asker. Claude Code has a service that
 /// runs the background sessions of one account. All of them are in the job of the session that
 /// started it and have its variables, so nobody could tell whose request it is.
+///
+/// MEASURED, OpenCode 2.6.7: `opencode acp` starts `opencode serve`, the same file, and all commands run
+/// under that one: `opencode-pty`, then PowerShell. Only in this one place, so a conversation that a
+/// command starts is still a second client.
 fn has_second_client(first: &Path, between: &[PathBuf]) -> bool {
     // npm starts Codex through Node, so there the client is the child of the first program.
     let (client, rest) = match between.split_first() {
         Some((own, rest)) if !is_client(first) && is_client(own) => (own.as_path(), rest),
+        Some((own, rest)) if stem(first) == "opencode" && own == first => (first, rest),
         _ => (first, between),
     };
     rest.iter().any(|file| is_client(file) || file == client)
@@ -574,6 +635,9 @@ impl Inner {
         let _known = Known { inner: self, number: asked.number };
         let last = match &request.asks {
             Asks::List => self.list(&asked).map(|()| part(Kind::Exit, &0i32.to_le_bytes())),
+            Asks::Names { folder } => self
+                .names(&asked, folder.as_deref())
+                .map(|()| part(Kind::Exit, &0i32.to_le_bytes())),
             Asks::Run { secrets, command, folder } => self.run(&asked, secrets, command, folder),
             Asks::Helpers | Asks::Help { .. } => Ok(self.helper(&asked, &request.asks)),
             Asks::Serve { server, mark } => self.serve_server(&asked, *server, mark.as_deref()),
@@ -714,7 +778,7 @@ impl Inner {
         let mut text = String::new();
         for entry in &entries {
             let each = if entry.ask { "  (the user is asked each time)" } else { "" };
-            text += &format!("{}  {}{each}\n", entry.number, entry.name);
+            text += &format!("{}  {}{}{each}\n", entry.number, entry.name, beside(entry));
         }
         if entries.is_empty() {
             text += concat!(
@@ -745,6 +809,8 @@ impl Inner {
     ) -> Result<Vec<u8>, Refusal> {
         let folder = &asked.session.folder;
         let given = self.given();
+        // Nobody else has asked him about it.
+        let promised = self.was_promised(asked, secrets, words);
         let Chosen { wanted, entries, each_time } = self.choose(asked, secrets, &given)?;
         let (path, endings) = (of(&given, "PATH"), of(&given, "PATHEXT"));
         let (path, endings) = (path.to_string_lossy(), endings.to_string_lossy());
@@ -781,7 +847,8 @@ impl Inner {
             why
         };
 
-        let allowed = match self.permission(asked, &wanted, &entries, &command, each_time) {
+        let sure = Sure { each_time, promised };
+        let allowed = match self.permission(asked, &wanted, &entries, &command, sure) {
             Ok(allowed) => allowed,
             Err((why, asked)) => {
                 let what = match why {
@@ -888,10 +955,8 @@ impl Inner {
             if wanted.iter().any(|w| w.variable.eq_ignore_ascii_case(variable)) {
                 return Err(Refusal::BadVariable(command::readable(variable)));
             }
-            let number = name.parse().ok();
-            let entry = all.iter().find(|e| e.name == *name);
-            let entry = entry.or_else(|| all.iter().find(|e| Some(e.number) == number));
-            let entry = entry.ok_or_else(|| Refusal::NoSecret(command::readable(name)))?;
+            let entry =
+                named(&all, name).ok_or_else(|| Refusal::NoSecret(command::readable(name)))?;
             each_time |= entry.ask;
             wanted.push(Wanted {
                 number: entry.number,
@@ -904,6 +969,15 @@ impl Inner {
             return Err(Refusal::NoSecret(String::new()));
         }
         Ok(Chosen { wanted, entries, each_time })
+    }
+
+    /// Takes one promise away: see [`Uses::asks_by_itself`].
+    fn was_promised(&self, asked: &Asked, secrets: &[(String, String)], words: &[String]) -> bool {
+        let mut state = self.lock();
+        let Some(held) = state.sessions.get_mut(&asked.word) else { return false };
+        let is = |one: &Promise| one.0 == secrets && one.1 == words;
+        let at = held.promised.iter().position(is);
+        at.map(|at| held.promised.swap_remove(at)).is_some()
     }
 
     /// `earlier`: what he allowed until the end of the session comes also while they are locked.
@@ -958,7 +1032,7 @@ impl Inner {
         wanted: &[Wanted],
         entries: &[Entry],
         command: &Command,
-        each_time: bool,
+        Sure { each_time, promised }: Sure,
     ) -> Result<Allowed, (Refusal, bool)> {
         let key: Key = (wanted.to_vec(), command.words().collect());
         let until_the_end = !command.code && !each_time;
@@ -973,6 +1047,7 @@ impl Inner {
         };
         let allowed = |held: &Held| {
             until_the_end
+                && !promised
                 && wanted.iter().all(|w| held.allowed.contains_key(&w.number))
                 && comes(held)
         };
@@ -985,7 +1060,10 @@ impl Inner {
         };
         let say = |what: Say, name: &str| match what {
             Say::Ask => {
-                self.window.ask(self.question(asked, name, wanted, command, until_the_end));
+                let mut question = self.question(asked, name, wanted, command, until_the_end);
+                let at = usize::from(command.code);
+                question.warnings.splice(at..at, question::elsewhere(command, entries));
+                self.window.ask(question);
             }
             what => self.say_after(asked, what, name),
         };
@@ -1407,6 +1485,17 @@ mod tests {
         assert!(second(claude, &[bash, codex, bash]));
         assert!(second(node, &[codex, codex, bash]));
         assert!(second(node, &[bash, node, bash]));
+        let opencode = r"C:\n\opencode.exe";
+        assert!(!second(opencode, &[bash]));
+        let pty = r"C:\d\opencode-pty.exe";
+        assert!(!second(opencode, &[opencode, pty, bash]));
+        // A conversation that a command has started, and another program with this name.
+        assert!(second(opencode, &[opencode, pty, bash, opencode, opencode, pty, bash]));
+        assert!(second(opencode, &[opencode, opencode, pty, bash]));
+        assert!(second(opencode, &[bash, opencode, bash]));
+        assert!(second(opencode, &[r"C:\project\opencode.exe", pty, bash]));
+        assert!(second(opencode, &[bash, claude, bash]));
+        assert!(second(claude, &[bash, opencode, bash]));
     }
 
     #[test]

@@ -18,11 +18,12 @@ const PRICES: [(&str, u32, u32); 7] = [
 ];
 
 fn main() {
-    orders::run(|order| {
+    let leads = |order: &serde_json::Value| {
         let named = |one: &&(&str, u32, u32)| order["model"] == one.0;
         let (id, input, output) = PRICES.iter().find(named).expect("a model with a price");
         let key = std::env::var("DESK_TRIAL_KEY").expect("the key");
         let price = Price { input: *input, output: *output };
         (Server::Web("ollama.com"), key, orders::model(id, price, order))
-    });
+    };
+    orders::run(leads, None);
 }

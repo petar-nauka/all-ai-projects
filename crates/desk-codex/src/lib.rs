@@ -8,6 +8,7 @@
 #![cfg(windows)]
 
 mod error;
+mod known;
 mod message;
 mod past;
 mod review;
@@ -15,11 +16,12 @@ mod server;
 mod win;
 
 pub use error::Error;
+pub use known::{describes_ours, is_known, is_newer, missing};
 pub use message::{
     Account, Approval, Approvals, Asked, Cause, Choice, Conversation, ConversationState, Credits,
     Decision, Effort, Event, Found, KNOWN_NOTIFICATIONS, KNOWN_REQUESTS, Kind, Limit, Message,
     Model, Named, Part, Question, RequestId, Reviewer, Rules, Sandbox, Settings, Skill, Spending,
-    TurnEnd, Unknown, Window,
+    Tokens, TurnEnd, Unknown, Window,
 };
 pub use past::{Origin, PAST_PAGE, Past, PastPage, PastTalk};
 pub use review::{Finding, Piece, Review, Target};

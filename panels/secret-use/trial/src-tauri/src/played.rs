@@ -180,6 +180,7 @@ impl Played {
             first: child.id(),
             group: Arc::new(job),
             helpers: true,
+            names: false,
             codex: false,
             servers: vec![],
             marks: vec![],

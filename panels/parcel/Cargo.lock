@@ -592,9 +592,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "desk-parcel"
 version = "0.1.0"
 dependencies = [
+ "desk-keys-in-files",
  "desk-words",
  "flate2",
  "serde",

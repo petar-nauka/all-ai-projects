@@ -9,6 +9,7 @@ permissions = [
     "allow-say",
     "allow-outcome",
     "allow-decide",
+    "allow-take-back",
     "allow-stop",
     "allow-end",
     "allow-close",

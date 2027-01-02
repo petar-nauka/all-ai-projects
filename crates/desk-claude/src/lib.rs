@@ -21,7 +21,7 @@ pub use about::{
 pub use error::Error;
 pub use message::{
     Answer, Block, Broken, Decision, Event, KNOWN_NOTICES, Message, Notice, Permission, RequestId,
-    Retry, Speaker, Started, StreamPart, TextPart, TurnEnd, Unknown,
+    Retry, Speaker, Started, StreamPart, TextPart, Tokens, TurnEnd, Unknown,
 };
 pub use picture::Picture;
 pub use program::{Choice, Claude, Conversation, ENDED_BY_DESK, End, Mode, Start, State};

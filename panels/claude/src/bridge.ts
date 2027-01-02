@@ -112,6 +112,8 @@ export type Standing = {
   handed: boolean;
   /** How much of what Claude started works in the background, also between the turns. */
   background: number;
+  /** Who approves what Claude wants to do now. */
+  who: Who;
 };
 
 const ask = <T = void>(command: string, given: Record<string, unknown> = {}) =>

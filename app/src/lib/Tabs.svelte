@@ -6,8 +6,6 @@
   import { inForce } from "../../../panels/keys/src/force.svelte";
   import Menu, { type Item } from "../../../panels/projects/src/Menu.svelte";
   import Rename from "../../../panels/projects/src/Rename.svelte";
-  import ToGroup from "../../../panels/projects/src/ToGroup.svelte";
-  import { W as I } from "../../../panels/ideas/src/words";
   import { W } from "../../../panels/projects/src/words";
   import Sign from "../../../theme/signs/Sign.svelte";
   import AllowedMark from "./AllowedMark.svelte";
@@ -17,6 +15,7 @@
   import { colourNumber, firstLetter, look as chosenLook } from "./look.svelte";
   import { waitsInProject } from "./marks";
   import { P } from "./pageWords";
+  import ProjectMenu from "./ProjectMenu.svelte";
   import { room } from "./room.svelte";
   import RowEnd from "./RowEnd.svelte";
 
@@ -48,7 +47,7 @@
   let pressed: { what: What; left: number; right: number; tabs: number[]; group: string } | null = null;
   let dragged = $state.raw<What | null>(null);
   let menu = $state.raw<{ what: What; x: number; y: number } | null>(null);
-  let asking = $state.raw<{ move: Project } | { rename: string } | null>(null);
+  let asking = $state.raw<{ rename: string } | null>(null);
 
   interface InRow {
     key: string | number;
@@ -304,24 +303,12 @@
     menu = { what, ...(e.button === 2 ? { x: e.clientX, y: e.clientY } : { x: left, y: bottom + 2 }) };
   }
 
-  const nameOf = (id: number) => room.open.find((p) => p.id === id)?.name ?? "";
-  const items = $derived.by((): Item[] => {
-    if (!menu) return [];
-    const { what } = menu;
-    if ("group" in what) return [{ id: "fold", words: room.edge.row.includes(what.group) ? W.unfold : W.fold }, { id: "rename", words: W.rename }];
-    const inGroup = !!room.open.find((p) => p.id === what.id)?.group;
-    return [{ id: "move", words: W.toGroup }, ...(inGroup ? [{ id: "out", words: W.outOfGroup }] : []), { id: "ideas", words: I.page }, { id: "close", words: P.tabs.close }];
-  });
+  const ofGroup = (group: string): Item[] => [{ id: "fold", words: room.edge.row.includes(group) ? W.unfold : W.fold }, { id: "rename", words: W.rename }];
 
-  function choose(what: What, id: string) {
+  function choose(group: string, id: string) {
     menu = null;
-    if ("group" in what) {
-      if (id === "fold") turn(what.group);
-      else asking = { rename: what.group };
-    } else if (id === "close") room.close(what.id);
-    else if (id === "ideas") room.toIdeas(what.id);
-    else if (id === "out") void takeOut(what.id);
-    else asking = { move: room.open.find((p) => p.id === what.id)! };
+    if (id === "fold") turn(group);
+    else asking = { rename: group };
   }
 
   /** It stands after its group then, and not where it once was. */
@@ -484,12 +471,15 @@
 </nav>
 {#if menu}
   {const what = $derived(menu.what)}
-  <Menu at={menu} label={"group" in what ? P.tabs.group(what.group) : P.tabs.tab(nameOf(what.id))} {items} choose={(id) => choose(what, id)} close={() => (menu = null)} />
+  {#if "group" in what}
+    <Menu at={menu} label={P.tabs.group(what.group)} items={ofGroup(what.group)} choose={(id) => choose(what.group, id)} close={() => (menu = null)} />
+  {:else}
+    <!-- Also of a project whose tab is closed meanwhile: a question about it may still stand. -->
+    {const project = $derived(room.projects.find((p) => p.id === what.id))}
+    {#if project}<ProjectMenu {project} at={menu} label={P.tabs.tab(project.name)} done={() => (menu = null)} out={() => takeOut(project.id)} />{/if}
+  {/if}
 {/if}
-{#if asking && "move" in asking}
-  {const p = $derived(asking.move)}
-  <ToGroup project={{ name: p.name, group: p.group || null }} {groups} act={(group) => room.setGroup(p.id, group ?? "")} close={() => (asking = null)} />
-{:else if asking}
+{#if asking}
   {const group = $derived(asking.rename)}
   <Rename {group} {groups} act={(to) => room.renameGroup(group, to)} close={() => (asking = null)} />
 {/if}

@@ -153,6 +153,7 @@ fn while_it_is_open_all_works_as_without_it() {
         Change { name: Some("Друго име".into()), ..Change::default() },
         Change { projects: Some(For::All), ..Change::default() },
         Change { ask: Some(false), ..Change::default() },
+        Change { note: Some("за магазина".into()), ..Change::default() },
     ] {
         entry = store.change(one, change).unwrap();
         assert_eq!(store.value(one).unwrap().expose(), VALUE);

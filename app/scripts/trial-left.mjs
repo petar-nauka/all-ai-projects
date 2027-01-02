@@ -102,7 +102,7 @@ await trial(async () => {
   check("the edge is there in a project", await w.js(seen("#edge")));
   await overview();
   check("in the overview", await w.js(seen("#edge")));
-  await w.click("#accounts");
+  await w.page("#accounts");
   await appears("[data-what=accounts]");
   check("and in the accounts", await w.js(seen("#edge")));
   await press(inGroup(CLIMATE));
@@ -131,7 +131,8 @@ await trial(async () => {
   await focusRow(`rest/${CATALOGUE}`);
   await w.key("F10", "F10", 121, SHIFT);
   await appears("#edge [data-menu]");
-  await w.key("ArrowDown", "ArrowDown", 40);
+  // Before it stand „Настройки“, „Помощници“, „Идеи“ and the rules for the agents.
+  for (let i = 0; i < 4; i++) await w.key("ArrowDown", "ArrowDown", 40);
   await w.key("Enter", "Enter", 13);
   await becomes("the same with the keyboard alone", `${parts}[0]`, ["favourites", [BOOKS, BLOG, CATALOGUE]]);
   await focusRow(`favourites/${CATALOGUE}`);

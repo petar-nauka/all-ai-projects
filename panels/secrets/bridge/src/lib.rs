@@ -10,7 +10,8 @@ mod here;
 
 pub use desk::{Draft, Known, Lock, Page, Passwords, Row, SecretsDesk, Tick, Trouble, Waits};
 pub use desk_secrets::{
-    Change, Clipboard, Cost, For, Hidden, STAYS, SecretError, Signer, Store, WindowsClipboard,
+    Change, Clipboard, Cost, For, Hidden, STAYS, SecretError, Signer, State as LockState, Store,
+    WindowsClipboard,
 };
 pub use hello::HelloHere;
 pub use here::ClipboardHere;

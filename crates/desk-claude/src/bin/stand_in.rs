@@ -32,6 +32,7 @@
 //! starts the next turn, as the page on the SDK says.
 
 use serde_json::{Value, json};
+use std::cell::Cell;
 use std::collections::VecDeque;
 use std::fs::{self, OpenOptions};
 use std::io::{BufRead, Write};
@@ -58,6 +59,8 @@ struct StandIn {
     mode: &'static str,
     /// What came in the middle of a turn: its number and its text.
     later: VecDeque<(Value, String)>,
+    /// How many turns have ended, for the running total. A new start begins from nothing.
+    turns: Cell<u64>,
 }
 
 fn main() {
@@ -86,6 +89,7 @@ fn main() {
         model: after("--model").unwrap_or("stand-in".into()),
         mode: "default",
         later: VecDeque::new(),
+        turns: Cell::new(0),
     };
     // One that cannot have it starts in the other, and says nothing of that before the first turn.
     if after("--permission-mode").expect("no mode") == "auto" && me.has_auto() {
@@ -541,9 +545,21 @@ impl StandIn {
     }
 
     fn result(&self, is_error: bool, text: &str) {
+        let turns = self.turns.get() + 1;
+        self.turns.set(turns);
+        // A helper used the second one: it is not in the numbers of the turn.
+        let used = json!({
+            "stand-in-large": { "inputTokens": 3 * turns, "outputTokens": 4 * turns,
+                "cacheCreationInputTokens": 10 * turns, "cacheReadInputTokens": 100 * turns,
+                "webSearchRequests": 0, "costUSD": 0.25, "contextWindow": 200_000 },
+            "stand-in-small": { "inputTokens": turns, "outputTokens": turns,
+                "cacheCreationInputTokens": 0, "cacheReadInputTokens": 0 },
+        });
         self.say(json!({ "type": "result", "subtype": "success", "is_error": is_error,
             "result": text, "num_turns": 1, "duration_ms": 5, "total_cost_usd": 0.25,
-            "usage": { "input_tokens": 3, "output_tokens": 4 }, "permission_denials": [] }));
+            "usage": { "input_tokens": 3, "output_tokens": 4, "cache_creation_input_tokens": 10,
+                "cache_read_input_tokens": 100 },
+            "modelUsage": used, "permission_denials": [] }));
     }
 
     /// Two hours from now, in seconds: a guess that the page's "Unix timestamp" allows.

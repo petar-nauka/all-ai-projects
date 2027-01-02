@@ -55,7 +55,7 @@ await trial(async () => {
   const offered = () => w.js(`[...document.querySelectorAll("input[name=account]")].map(i=>i.value)`);
   const toAccounts = async () => {
     await w.click("#tab-overview");
-    if (await has("#accounts")) await w.click("#accounts");
+    await w.page("#accounts");
     await appears("[data-what=accounts]");
   };
   const toProject = (n) => w.click(`[data-tab="${n}"] .name`);
@@ -386,7 +386,7 @@ await trial(async () => {
   await w.picture("13-small");
   await w.size();
   await w.click("[data-what=accounts] header [data-control=quiet]");
-  await press("#diagnostics");
+  await w.page("#diagnostics");
   await press("#four");
   await w.until(`document.querySelector("#four")?.disabled===false && document.querySelector(".summary")`);
   check("Диагностика starts every one that is on the list", [await words(".summary"), await w.js(`document.querySelectorAll("fieldset input[name=profile]").length`)], ["✓ Всички, 12 на брой, работиха едновременно и всеки видя само своя профил и папка.", 12]);

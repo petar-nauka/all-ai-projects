@@ -12,6 +12,7 @@ permissions = [
     "allow-account-seen",
     "allow-approves",
     "allow-trust",
+    "allow-let-in",
     "allow-stop",
     "allow-end",
     "allow-close",

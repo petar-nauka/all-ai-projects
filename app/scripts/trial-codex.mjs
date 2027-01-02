@@ -533,7 +533,7 @@ await trial(async () => {
   console.log("Another version, and nobody logged in");
   play("codex-personal", "old");
   await go(2);
-  await add("codex-personal");
+  await add("codex-personal", "conversation");
   await w.click("article [data-do=start]");
   await appears("[data-problem=version]");
   check("the refusal names the version", (await words("[data-problem=version]")).startsWith("Намерен е Codex 0.130.0. Този прозорец е проверен само с 0.180."));
@@ -575,7 +575,7 @@ await trial(async () => {
   check("and back here its line does not speak of a closing, for nothing was closed", (await words("[data-is=from]")).startsWith("↺ Разговор отпреди, запазен на "));
 
   console.log("Who approves, seen from everywhere");
-  await add("codex-work");
+  await add("codex-work", "conversation");
   await w.click("article [data-do=start]");
   await ready();
   const ALL = "[data-is=all-allowed]";
@@ -615,7 +615,7 @@ await trial(async () => {
   await say("ask-command");
   await appears(`${tab(2)} [data-waits="1"]`);
   await w.click("#tab-overview");
-  await w.click("li[data-project='2'] [data-do=ask]");
+  await w.ofProject(2, "remove");
   await w.click("li[data-project='2'] [data-do=remove]");
   await appears(question);
   check("it asks and names it", await words(`${question} [data-what=talks]`), "Сесия 1 в „Проект 2“: 1 искане чака теб");
@@ -629,7 +629,7 @@ await trial(async () => {
   await go(1);
   const times = [];
   for (let i = 0; i < 3; i++) {
-    await add("codex-work");
+    await add("codex-work", "conversation");
     await w.js(`document.querySelector("article [data-do=start]").addEventListener("click",()=>{const at=performance.now();window.took=null;
       const look=()=>${READY}?window.took=performance.now()-at:requestAnimationFrame(look);look()},{once:true,capture:true})`);
     await w.click("article [data-do=start]");

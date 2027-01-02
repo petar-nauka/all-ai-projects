@@ -310,6 +310,12 @@ try {
   await appears("[data-problem=version]");
   check("another version is named, and the terminal is offered", await text("[data-problem=version]"), "Намерен е Codex 0.130.0. Този прозорец е проверен само с 0.180. Докато не бъде проверен и с тази версия, работи с Codex в терминал.");
   await w.picture("12-version");
+  await begin("newer", false);
+  await appears("[data-problem=untried]");
+  check("a newer one waits for the person, and this window has no terminal", [(await text("[data-problem=untried] p")).startsWith("Codex 0.181.0 още не е изпробван тук."), await has("[data-do=in-terminal]")], [true, false]);
+  await press("let-in");
+  await appears("[data-is=untried]");
+  check("let in, it goes on and says what it is", await text("[data-is=untried]"), "Codex 0.181.0, неизпробвана версия");
 
   console.log("Closing");
   await w.click(`[data-tab="5"] [data-do=close]`);
@@ -317,7 +323,7 @@ try {
   await w.until(`!desk.standing().some(c=>c.place==="trial-5")`);
   let all = family(w.pid);
   const servers = all.filter((p) => p.name === "desk-codex-stand-in.exe");
-  check("the open conversations have a server each, the ended ones have none", servers.length, 11);
+  check("the open conversations have a server each, the ended ones have none", servers.length, 12);
   check("no problem in the page", w.problems, []);
   await w.close();
   check("the cross ends everything", await left(all), []);

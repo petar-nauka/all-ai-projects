@@ -5,13 +5,17 @@ use crate::error::Error;
 use crate::message::{
     Event, HelperState, Permission, Tool, Works, read_child, read_end, read_update,
 };
+use crate::own;
+use crate::quiet::{is_quiet, only_a_command};
 use crate::settings::{self, Held, Model};
 use crate::win::{self, Job};
-use desk_relay::{Count, Patience, Relay, Rules, Server};
+use desk_relay::{Count, Patience, Relay, Rules, Service};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::OsString;
+use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::os::windows::io::BorrowedHandle;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::process::{ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -36,9 +40,27 @@ const NO_CONVERSATION: &str = "a request without a conversation";
 /// The numbers of the processes of one run, and the processor time of all that was ever in it. Nothing
 /// once it is gone, or when Windows gives no answer.
 pub type Load = Box<dyn Fn() -> Option<(Vec<u32>, Duration)> + Send + Sync>;
-/// Called just after each start of OpenCode, also after the one that follows a stop, with the number of
-/// the process. What it gives is dropped when that run has ended.
-pub type Begun = Arc<dyn Fn(u32, Load) -> Box<dyn Send + Sync> + Send + Sync>;
+/// Whether a process belongs to one run: OpenCode itself, or anything that it started. No once it is gone.
+pub type Holds = Box<dyn Fn(BorrowedHandle<'_>) -> bool + Send + Sync>;
+/// Called just after a start, with the number of the process. What it gives is dropped when that run has
+/// ended. It is dropped itself when nothing started.
+pub type After = Box<dyn FnOnce(u32, Holds, Load) -> Box<dyn Send + Sync> + Send>;
+/// Called just before each start of OpenCode, also before the one that follows a stop, with the variables
+/// of this start alone, which it may change, and whether OpenCode has our search. What it puts there
+/// reaches each command, so no key of a service may be in it.
+pub type Before = Arc<dyn Fn(&mut Vec<(OsString, OsString)>, bool) -> Begins + Send + Sync>;
+
+/// What a start gets from [`Before`].
+pub struct Begins {
+    /// What the conversation is told beside the rules of the project.
+    pub told: String,
+    /// Whether this command, as Windows PowerShell gets it, asks the person by itself when it runs. Such a one
+    /// runs with no question of OpenCode before it. A helper always asks.
+    pub asks_itself: AsksItself,
+    pub after: After,
+}
+
+pub type AsksItself = Box<dyn Fn(&str) -> bool + Send + Sync>;
 
 /// Not `Debug` on purpose: it holds the key.
 pub struct Start {
@@ -50,14 +72,21 @@ pub struct Start {
     /// All that OpenCode and its commands see, besides what is set here. Without a key and a login.
     pub variables: Vec<(OsString, OsString)>,
     pub model: Model,
-    /// Where the relay leads, such as `Server::Web("ollama.com")`.
-    pub to: Server,
-    pub key: String,
+    /// Where the relay leads.
+    pub to: Service,
+    /// Nothing for a model on this computer. An empty one is none.
+    pub key: Option<String>,
+    /// The MCP servers that OpenCode may use, as its settings name them. None is used without the rules
+    /// that let it: `settings::policies`.
+    pub servers: serde_json::Map<String, Value>,
     /// For one answer of the model.
     pub answer: Patience,
     /// For OpenCode to start and to open the conversation.
     pub patience: Duration,
-    pub begun: Option<Begun>,
+    pub before: Option<Before>,
+    /// The full path of `desk-opencode-search`, which searches in place of the ripgrep of OpenCode. Without
+    /// it, or when it cannot be made ready, OpenCode has no search in the text of files.
+    pub search: Option<PathBuf>,
 }
 
 pub enum Open {
@@ -82,12 +111,15 @@ struct Run {
     turn: Mutex<Option<u64>>,
     /// Ended by us: what it still says is not heard.
     over: AtomicBool,
-    /// What [`Begun`] gave.
+    /// What [`After`] gave.
     counted: Mutex<Option<Box<dyn Send + Sync>>>,
+    asks_itself: Option<AsksItself>,
 }
 
 struct Inner {
     start: Start,
+    /// Our own copy of OpenCode, when it is that one: nobody can change it while this lives.
+    _program: Option<File>,
     held: Held,
     /// Where settings that win over ours would lie: `C:\ProgramData`, and in a trial one more.
     places: Vec<PathBuf>,
@@ -156,21 +188,20 @@ impl OpenCode {
             return Err(Error::Managed(what));
         }
         // A key that was pasted can end with a new line, and a header may not hold one.
-        start.key = start.key.trim().into();
+        start.key = start.key.map(|key| key.trim().to_owned()).filter(|key| !key.is_empty());
         // What the caller let through reaches each command.
-        let has_key = |value: &OsString| value.to_string_lossy().contains(&start.key);
-        if !start.key.is_empty() {
-            start.variables.retain(|(_, value)| !has_key(value));
+        if let Some(key) = &start.key {
+            start.variables.retain(|(_, value)| !value.to_string_lossy().contains(key));
         }
+        let program = own::hold(&start.program, &start.data)?;
         let (events, receiver) = channel();
         let told = events.clone();
         let rules = Rules {
-            to: start.to,
-            start: "/v1",
+            to: start.to.clone(),
             // For the service. It says nothing of the user or of what they work with.
             name: "desktop-client",
             // It moves: from here on only the relay has it.
-            key: std::mem::take(&mut start.key),
+            key: start.key.take(),
             model: start.model.id.clone(),
             most: start.model.output,
             price: start.model.price,
@@ -197,10 +228,18 @@ impl OpenCode {
         })?;
         // Opening a conversation must cost nothing: the first message opens the relay.
         relay.close();
-        let text = settings::text(&relay.address(), relay.word(), &start.model, &start.project);
-        let held = Held::write(&start.data.join("settings"), &text)?;
+        let address = relay.address();
+        let text = |directory: &Path, searches| {
+            settings::text(directory, (&address, relay.word()), &start, searches)
+        };
+        let search = start.search.as_deref().map(|ours| (ours, &*start.program));
+        let held = Held::write(&start.data.join("settings"), search, text)?;
+        if search.is_some() && held.search().is_none() {
+            let _ = events.send(Event::NoSearch);
+        }
         let inner = Arc::new(Inner {
             start,
+            _program: program,
             held,
             places,
             relay,
@@ -298,9 +337,7 @@ impl OpenCode {
     pub fn answer(&self, permission: u64, yes: bool) -> Result<(), Error> {
         let run = lock(&self.inner.now).clone().ok_or(Error::NotWaiting)?;
         let id = lock(&run.waiting).remove(&permission).ok_or(Error::NotWaiting)?;
-        let choice = if yes { "once" } else { "reject" };
-        let outcome = json!({ "outcome": { "outcome": "selected", "optionId": choice } });
-        run.say(&json!({ "jsonrpc": "2.0", "id": id, "result": outcome }))?;
+        run.say(&chosen(&id, if yes { "once" } else { "reject" }))?;
         let _ = self.inner.events.send(Event::PermissionGone(permission));
         Ok(())
     }
@@ -345,12 +382,21 @@ impl Inner {
         if let Some(folder) = mercurial(&self.start.project)? {
             return Err(Error::Mercurial(folder));
         }
+        let Start { variables, data, project, before, .. } = &self.start;
+        let mut variables = variables.clone();
+        let (mut after, mut asks_itself) = (None, None);
+        if let Some(before) = before {
+            let begins = before(&mut variables, self.held.search().is_some());
+            self.held.tell(&begins.told)?;
+            (after, asks_itself) = (Some(begins.after), Some(begins.asks_itself));
+        }
+        let variables = settings::variables(&variables, data, &self.held, project);
         let mut command = Command::new(&self.start.program);
         command
             .arg("acp")
             .current_dir(self.held.empty())
             .env_clear()
-            .envs(settings::variables(&self.start.variables, &self.start.data, &self.held))
+            .envs(variables)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -366,14 +412,18 @@ impl Inner {
             turn: Mutex::default(),
             over: AtomicBool::new(false),
             counted: Mutex::default(),
+            asks_itself,
         });
-        if let Some(begun) = &self.start.begun {
-            let same = Arc::downgrade(&run);
+        if let Some(after) = after {
+            let (same, of_it) = (Arc::downgrade(&run), Arc::downgrade(&run));
+            let holds = move |process: BorrowedHandle<'_>| {
+                of_it.upgrade().is_some_and(|run| run.job.holds(process))
+            };
             let load = move || {
                 let run = same.upgrade()?;
                 run.job.processes().zip(run.job.used())
             };
-            *lock(&run.counted) = Some(begun(child.id(), Box::new(load)));
+            *lock(&run.counted) = Some(after(child.id(), Box::new(holds), Box::new(load)));
         }
         // Before anything is asked of it, so that a stop finds it.
         *lock(&self.now) = Some(run.clone());
@@ -667,10 +717,20 @@ impl Run {
         };
         match (message.get("id"), message["method"].as_str()) {
             (Some(id), Some("session/request_permission")) => {
+                let tool = Tool::read(&message["params"]["toolCall"]);
+                // Only ours leaves out the lines of files with keys: without it the person is asked.
+                let is_ours = inner.held.search().is_some();
+                let asks_itself = || {
+                    let line = only_a_command(&tool)?;
+                    self.asks_itself.as_ref().map(|asks| asks(line))
+                };
+                if is_ours && is_quiet(&tool, &inner.start.project) || asks_itself() == Some(true) {
+                    let _ = self.say(&chosen(id, "once"));
+                    return tell(Event::Tool(tool));
+                }
                 let number = inner.next();
                 lock(&self.waiting).insert(number, id.clone());
-                let tool = Tool::read(&message["params"]["toolCall"]);
-                tell(Event::Permission(Permission { id: number, tool }));
+                tell(Event::Permission(Permission::read(number, &message["params"], tool)));
             }
             (Some(id), Some(method)) => {
                 let error = json!({ "code": -32601, "message": "not known here" });
@@ -710,6 +770,12 @@ impl Run {
             (None, None) => {}
         }
     }
+}
+
+/// The answer to a question of OpenCode. „always“ is never said.
+fn chosen(id: &Value, choice: &str) -> Value {
+    let outcome = json!({ "outcome": { "outcome": "selected", "optionId": choice } });
+    json!({ "jsonrpc": "2.0", "id": id, "result": outcome })
 }
 
 /// On a thread of its own: a program that does not read would hold the caller.

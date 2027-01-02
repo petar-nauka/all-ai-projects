@@ -18,6 +18,7 @@ path = "src/bin/stand_in.rs"
 test = false
 
 [dependencies]
+desk-keys-in-files = { path = "../desk-keys-in-files" }
 desk-words = { path = "../desk-words" }
 serde = { version = "1", features = ["derive"] }
 windows-sys = { version = "0.101", features = [

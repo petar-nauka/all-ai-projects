@@ -3,7 +3,7 @@
 //! Claude Code is in `talks_of_claude.rs`.
 
 use crate::terminals::{Wanted, wanted};
-use crate::{Desk, limits, path};
+use crate::{Desk, answer, board, limits, path};
 use desk_conversation::{Act, Approvals, Choice, Deed, Me, Start, Told, What};
 use desk_core::error::DeskError;
 use desk_core::profile::Client;
@@ -15,6 +15,8 @@ use tauri::AppHandle;
 
 /// In the data: what the user has answered about the settings that a project has for Codex.
 pub const FOLDERS: &str = "codex-folders";
+/// The same, that the user has let in a Codex that was not tried.
+pub const UNTRIED: &str = "codex-untried";
 /// For one answer of Codex. Its first start after an update took 10 seconds here.
 const PATIENCE: Duration = Duration::from_secs(40);
 
@@ -69,12 +71,15 @@ pub fn conversation(desk: &Desk, name: &str) -> Option<What> {
         }
         Err(_) => return None,
     };
+    let mut first_arguments = desk.secret_uses.servers(desk, id).arguments();
+    let uses = &desk.secret_uses;
+    uses.tell(desk, id, Client::Codex, &mut first_arguments);
     Some(What {
         project: start.folder.clone(),
         start: Start {
             program: start.program,
             // The library itself adds the one that the plan shows, `app-server`, after these.
-            first_arguments: desk.secret_uses.servers(desk, id).arguments(),
+            first_arguments,
             folder: start.folder,
             variables: start.variables,
             patience: PATIENCE,
@@ -102,14 +107,20 @@ pub fn to_open(desk: &Desk, id: i64) -> Option<(ToStart, Result<(), DeskError>)>
 /// An earlier conversation whose program is not on this computer now, or any whose account may not
 /// work: it can still be read.
 pub fn only_shown(what: &ToStart, why: &DeskError) -> bool {
-    use DeskError::{AccountNotAllowed, AccountOffTheList};
-    if matches!(why, AccountOffTheList(_) | AccountNotAllowed) {
+    use DeskError::{AccountNotAllowed, AccountOffTheList, CopyGone, OtherModelOfFile};
+    if matches!(
+        why,
+        AccountOffTheList(_) | AccountNotAllowed | OtherModelOfFile
+    ) {
         // One from another computer has no number here.
         return what.way == Way::Conversation;
     }
     what.way == Way::Conversation
         && what.conversation != Conversation::New
-        && matches!(why, DeskError::NotInstalled(_) | DeskError::ProgramGone(_))
+        && matches!(
+            why,
+            DeskError::NotInstalled(_) | DeskError::ProgramGone(_) | CopyGone
+        )
 }
 
 /// The model that was chosen for the session of this place. One that has none begins with that
@@ -143,6 +154,8 @@ pub fn heard_of(app: &AppHandle, desk: &Desk, told: &Told) {
     let asks = waits.then(|| desk_conversation::asks(app, &told.window, &told.place));
     desk.picture
         .codex(session, told.now.as_ref(), told.why, asks.flatten());
+    let glance = waits.then(|| desk_conversation::glance(app, &told.window, &told.place));
+    answer::show(desk, &told.place, "Codex", glance.flatten().as_ref());
     desk.tasks.codex(session, told.now.as_ref());
     if desk.tasks.rests(session).is_err() {
         desk.loads.works(&told.place);
@@ -167,6 +180,7 @@ pub fn did(desk: &Desk, place: &str, deed: &Deed) {
     {
         *command = script;
     }
+    board::did(desk, session, &deed);
     desk.tasks.did(session, deed, true);
 }
 
@@ -298,11 +312,14 @@ mod tests {
         projects.close_session(talk).unwrap();
         let picture = crate::picture::Picture::for_tests(&root);
         let desk = Desk {
+            own_opencode: Default::default(),
             tasks: crate::tasks::Work::open(&root, picture.shown()),
             tables: crate::tables::Tables::open(&root),
             ideas: desk_ideas::Ideas::new(&root),
+            boards: crate::board::Boards::new(&root),
             harness: desk_harness::Offers::new(&root),
             days: crate::day::Days::new(&root),
+            project_versions: crate::versions::Work::new(&root, &root),
             picture,
             projects: Ok(Mutex::new(projects)),
             launcher: Launcher { store, programs },
@@ -317,6 +334,7 @@ mod tests {
             secret_uses: Default::default(),
             went: Default::default(),
             other_models: Default::default(),
+            model_places: Default::default(),
             versions: Default::default(),
         };
         for name in [

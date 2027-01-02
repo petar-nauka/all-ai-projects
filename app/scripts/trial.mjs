@@ -9,14 +9,14 @@ await trial(async () => {
   check("„Първи стъпки“ comes by itself", await w.js(text("[data-what=first-steps] h1")), "Първи стъпки");
   check("one tab, in front", [await w.js(tabs), await w.js(front)], [[], "Общ преглед"]);
   await w.picture("1-empty");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await w.until(`document.querySelector("#four")`);
   await w.click("#four");
   await w.until(`document.querySelectorAll("section[data-ok=true]").length===2`);
   check("Диагностика: one account of each program, and the two clients match", await w.js(text(".summary")), "✓ Всички, 2 на брой, работиха едновременно и всеки видя само своя профил и папка.");
   await w.picture("2-diagnostics");
   await w.click("#front header button");
-  check("back in Общ преглед, at the first steps", [await w.js(front), await w.js(text("h1"))], ["Общ преглед", "Първи стъпки"]);
+  check("back in „Настройки“, from where it was opened", [await w.js(front), await w.js(text("h1"))], ["Общ преглед", "Настройки"]);
   await w.close();
 
   console.log("Fifty projects");
@@ -59,7 +59,7 @@ await trial(async () => {
 
   await w.key("KeyK", "к", 75, 2);
   await w.type("проект 17");
-  check("Ctrl+K on a Bulgarian layout finds one project, and after it its changes and its tables", await w.js(`[...document.querySelectorAll("#found li")].map(e=>["Промени в проекта","Маса в проекта"].findIndex(p=>e.innerText.trim().startsWith(p)))`), [-1, 0, 1]);
+  check("Ctrl+K on a Bulgarian layout finds one project, and after it its changes, its tables and its settings", await w.js(`[...document.querySelectorAll("#found li")].map(e=>["Промени в проекта","Маса в проекта","Настройки на проекта"].findIndex(p=>e.innerText.trim().startsWith(p)))`), [-1, 0, 1, 2]);
   await w.picture("7-quick-choice");
   await w.key("Enter", "Enter", 13);
   check("Enter opens it", [await w.js(front), await w.js(`!!document.querySelector("dialog")`)], [name(17), false]);
@@ -85,8 +85,8 @@ await trial(async () => {
   await w.picture("8-changing");
   await w.click("form [data-control=main]");
   await w.until(`!document.querySelector("form")`);
-  check("renamed, in a group, with another profile", await w.js(`[...document.querySelectorAll("section")].find(s=>s.querySelector("h4")?.innerText==="Example Works")?.querySelector("li").innerText.split("\\n").filter((_,i)=>i!==1)`), ["Умна търсачка", "Codex · Служебен", "Настройки", "Помощници", "Запази проекта…", "Махни"]);
-  await w.click(`li[data-project="6"] [data-do=ask]`);
+  check("renamed, in a group, with another profile", await w.js(`[...document.querySelectorAll("section")].find(s=>s.querySelector("h4")?.innerText==="Example Works")?.querySelector("li").innerText.split("\\n").filter((_,i)=>i!==1)`), ["Умна търсачка", "Codex · Служебен", "Настройки"]);
+  await w.ofProject(6, "remove");
   await w.click(`li[data-project="6"] [data-do=remove]`);
   check("a project is removed, with its tab", await w.js(`[document.querySelectorAll("li[data-project]").length, ${tabs}.length]`), [49, 48]);
   await w.picture("9-overview-dark", true);

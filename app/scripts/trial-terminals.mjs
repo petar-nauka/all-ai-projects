@@ -82,7 +82,7 @@ await trial(async () => {
   check("the terminal is not on the page", await w.js(`document.querySelectorAll(".xterm").length`), 0);
   await w.click("#tab-overview");
   check("the row of the project counts them", (await w.js(text(`li[data-project="1"] .live`))), "Пуснати програми: 4");
-  await w.click(`li[data-project="1"] [data-do=ask]`);
+  await w.ofProject(1, "remove");
   check("its removal says that they would stop", (await w.js(text(`li[data-project="1"]`))).includes("Пуснатите в него програми (4) ще спрат веднага."));
   await w.click(`[data-tab="1"] .name`);
   await w.until(`document.querySelector(".xterm-rows")`);

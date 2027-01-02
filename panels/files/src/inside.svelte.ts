@@ -71,14 +71,19 @@ export class InsideSearch {
     return W.inside.stopped(this.#lines);
   }
 
-  #told(end: bridge.EndedInside) {
+  #told(end: bridge.EndedInside & { whole: boolean }) {
     const words = W.inside;
-    const found = this.#lines ? words.found(words.lines(this.#lines), words.files(this.found.length)) : words.none;
+    const found = this.#lines ? words.found(words.lines(this.#lines), words.files(this.found.length)) : end.whole ? words.none : "";
     const skipped = [
       end.tooLarge && words.large(end.tooLarge),
       end.notText && words.notText(end.notText),
       end.unreadable && words.unreadable(end.unreadable),
     ].filter(Boolean);
-    return `${found} ${words.looked(words.files(end.files))}${skipped.length ? ` ${words.skipped(skipped.join(", "))}` : ""}`;
+    return [
+      found,
+      !end.whole && W.notWhole,
+      words.looked(words.files(end.files)),
+      skipped.length && words.skipped(skipped.join(", ")),
+    ].filter(Boolean).join(" ");
   }
 }

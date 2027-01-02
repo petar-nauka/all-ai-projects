@@ -5,14 +5,18 @@
   import { visible } from "desk-talk/visible";
   import { count } from "desk-words";
   import type { Own } from "./bridge";
-  import { didOf, helperIs, statusOf, W } from "./words";
+  import { didOf, helperIs, isEnv, stepOf, W } from "./words";
 
   let { entry, link }: { entry: Own; link: (address: string) => void } = $props();
 </script>
 
-{#if entry.kind === "step"}
+{#if entry.kind === "step" && entry.tool === "read" && entry.status === "failed" && isEnv(entry.about)}
+  <p class="did" data-is="env-not-read">{W.envNotRead} <code>{visible(entry.about)}</code></p>
+{:else if entry.kind === "step" && entry.shut}
+  <p class="did" data-is="not-searched">{W.notSearched} <code>{visible(entry.about)}</code></p>
+{:else if entry.kind === "step"}
   <p class={["did", { bad: entry.status === "failed" }]} data-is="step" data-status={entry.status}>
-    {didOf(entry.tool)}{#if entry.status !== "completed"}{" "}({statusOf(entry.status)}){/if}{#if entry.about}{": "}<code>{visible(entry.about)}</code>{/if}
+    {didOf(entry.tool)}{#if entry.status !== "completed"}{" "}({stepOf(entry.status)}){/if}{#if entry.about}{": "}<code>{visible(entry.about)}</code>{/if}
   </p>
 {:else if entry.kind === "helper"}
   <div class="did" data-is="helper" data-state={entry.state}>

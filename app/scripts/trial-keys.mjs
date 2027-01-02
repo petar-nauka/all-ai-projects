@@ -22,7 +22,7 @@ const sorted = (changes) => changes && Object.fromEntries(Object.entries(changes
 // ---------------------------------------------------------------- a press
 
 const BULGARIAN = Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].map((latin, i) => [latin, "абцдефгхийклмнопярстужвьъз"[i]]));
-const NUMBERS = { Tab: 9, Enter: 13, Escape: 27, Home: 36, PageUp: 33, PageDown: 34, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46, BracketLeft: 219, Backslash: 220, BracketRight: 221 };
+const NUMBERS = { Tab: 9, Enter: 13, Escape: 27, Home: 36, PageUp: 33, PageDown: 34, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, Delete: 46, Equal: 187, Minus: 189, BracketLeft: 219, Backslash: 220, BracketRight: 221 };
 /** What a keyboard gives for a key as the program writes it: „Ctrl+Shift+KeyG“. */
 function event(key, latin = false) {
   const held = key.split("+");
@@ -111,7 +111,7 @@ await trial(async () => {
   const page = async () => {
     await w.click("#tab-overview");
     await sleep(100);
-    if (!(await has("section.keys"))) await w.click("#keys");
+    if (!(await has("section.keys"))) await w.page("#keys");
     await appears("section.keys");
   };
   const row = (id, what = "") => `section.keys [data-command="${id}"] ${what}`.trim();
@@ -158,7 +158,9 @@ await trial(async () => {
   await becomes("the page shows the new one", `document.querySelector(${q(row("sessions.new", "[data-key]"))}).innerText`, "Ctrl+Shift+U");
   check("and it is on the disk, alone", kept(), { "sessions.new": "Ctrl+Shift+KeyU" });
   now = keysOf(COMMANDS, kept());
+  // Back is „Настройки“, where the page was opened.
   await w.click("section.keys [data-do=back]");
+  await w.click("#tab-overview");
   await appears("footer kbd");
   check("the line under the projects has it, and no old one", [(await w.js(`[...document.querySelectorAll("footer kbd")].map(e=>e.innerText)`)).includes("Ctrl+Shift+U"), await old()], [true, []]);
   await project(1);
@@ -216,7 +218,9 @@ await trial(async () => {
 
   await page();
   check("the page has the other ones", await w.js(`[...document.querySelectorAll("section.keys [data-key]")].map(e=>e.innerText)`), COMMANDS.map((c) => OTHER.shown(c.id)));
+  // Back is „Настройки“, where the page was opened.
   await w.click("section.keys [data-do=back]");
+  await w.click("#tab-overview");
   await appears("footer kbd");
   await clean("in „Общ преглед“");
   await dead("in „Общ преглед“");
@@ -288,6 +292,12 @@ await trial(async () => {
   await press(now.key("files.open"));
   await sleep(300);
   check(`${now.shown("window.quick")} and ${now.shown("files.open")} are of the program in it`, [await w.js(`document.querySelectorAll("dialog[open]").length`), await w.js(inTerminal)], [0, true]);
+  const size = (place, more) => `parseFloat(getComputedStyle(document.querySelector(${q(place)})).fontSize)${more}`;
+  const ofTerminal = await w.js(size(".xterm-rows", ""));
+  await does("letters.larger", "half a point more in the terminal", size(".xterm-rows", ""), ofTerminal + 0.5);
+  await does("letters.smaller", "and less", size(".xterm-rows", ""), ofTerminal);
+  await press(now.key("letters.smaller"));
+  await does("letters.first", "and as at first", size(".xterm-rows", ""), ofTerminal);
   check("Ctrl+Shift+V in it is left to the paste", await given("Ctrl+Shift+KeyV"), [false, 0]);
   // The two keys above stand in its line by now.
   await w.line("");
@@ -309,6 +319,9 @@ await trial(async () => {
   const record = `document.querySelector("footer [data-record]")?.dataset.record`;
   await focus(".cm-content");
   await w.key("End", "End", 35, 2);
+  const ofFile = await w.js(size(".cm-content", ""));
+  await does("letters.larger", "half a point more in the file, and the keyboard stays there", `[${size(".cm-content", "")},!!document.activeElement.closest(".cm-content")]`, [ofFile + 0.5, true]);
+  await press(now.key("letters.first"));
   await w.type("Нов ред");
   await w.until(`${record}==="unsaved"`);
   await press(FIRST.key("files.save"));
@@ -477,6 +490,7 @@ await trial(async () => {
   check("which is kept", kept(), { "files.save": "Ctrl+KeyB" });
   await w.click("section.keys [data-do=back]");
   await appears("#keys");
+  await w.click("#tab-overview");
   check("„Общ преглед“ says nothing more", await has(NOTE), false);
 
   const all = family(w.pid);

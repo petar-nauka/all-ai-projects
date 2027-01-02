@@ -13,6 +13,8 @@ export type { Recipient, Session } from "./recipient";
 /** For „Дай на сесия…“ in the menu of the tree. */
 export { forTerminal, type TreeFile } from "./giving";
 export { default as FileTree } from "./FileTree.svelte";
+/** For the keys of the window that make the letters larger and smaller. */
+export { filesLetters } from "./letters";
 export { default as QuickOpen } from "./QuickOpen.svelte";
 /** For a window that keeps the drafts itself. One that uses `docs.keepDrafts()` needs none. */
 export { listDrafts, readDraft, removeDraft, writeDraft } from "./bridge";

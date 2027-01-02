@@ -184,7 +184,13 @@ fn page() -> Vec<Value> {
     let top = Top {
         server: Server::Ended { code: Some(7), asked: true, last_words: "край".into() },
         version: Some("0.180.0".into()),
-        problem: Some(Problem::Version { found: None, checked: vec!["0.180.0".into()] }),
+        // Newer than that code too, and named only when it is so.
+        untried: false,
+        problem: Some(Problem::Version {
+            found: None,
+            checked: vec!["0.180.0".into()],
+            differs: false,
+        }),
         // Newer than that code, and named only while the person does not approve.
         approves: crate::view::Approves::Person,
         asked_approves: None,

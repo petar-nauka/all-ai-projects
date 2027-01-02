@@ -1,0 +1,15 @@
+[package]
+name = "desk-keys-in-files"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.101"
+publish = false
+description = "Which files hold keys, known by their names: the one list of Project Desk"
+
+[workspace]
+
+[lib]
+doctest = false
+
+[dependencies]
+serde_json = "1"

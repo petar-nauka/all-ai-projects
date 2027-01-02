@@ -77,7 +77,7 @@
     {:else if page === "servers"}
       <ServersPage back={{ words: "← Терминалът", go: () => (page = "terminal") }} />
     {:else}
-      <SecretUsesPage copy={(text) => invoke("copy", { text })} />
+      <SecretUsesPage sessions={[{ id: 1, name: "Магазин · Каталог" }, { id: 2, name: "Магазин · PowerShell" }]} tells={async (id) => (id === 1 ? 'Keys you can use but not see; try first: `desk-secret help`\n- "n8n"' : null)} />
     {/if}
     <SecretQuestions bind:this={corner} only={page !== "terminal" ? "questions" : undefined} />
   </main>

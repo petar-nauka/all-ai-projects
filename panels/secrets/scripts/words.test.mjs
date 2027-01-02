@@ -5,14 +5,14 @@ import { join } from "node:path";
 import test from "node:test";
 import { faultsOf } from "../../../words/faults.mjs";
 import { L, lockTrouble } from "../src/lockWords.ts";
-import { asTrouble, canBePutAside, changedWords, forWords, leftWords, paysWords, troubleWords } from "../src/words.ts";
+import { asTrouble, canBePutAside, changedWords, forWords, leftWords, looksLikeKey, paysWords, troubleWords } from "../src/words.ts";
 
 const read = (file) => readFileSync(join(import.meta.dirname, "..", file), "utf8");
 const PROJECTS = [
   { number: 1, name: "Магазин", folder: "C:\\Example\\shop" },
   { number: 2, name: "Сайт", folder: "C:\\Example\\site" },
 ];
-const secret = (more) => ({ number: 7, name: "Ключ", all: false, projects: [], ask: false, changed: 0, valueSince: 0, accounts: [], ...more });
+const secret = (more) => ({ number: 7, name: "Ключ", address: "", note: "", all: false, projects: [], ask: false, changed: 0, valueSince: 0, accounts: [], ...more });
 
 test("a secret that pays for an account says so before it goes and before it is changed", () => {
   assert.equal(paysWords(secret({}), false), "");
@@ -54,6 +54,14 @@ test("the shortest password that the page names comes from the library", () => {
 test("only a file that does not open can be put aside", () => {
   const can = ["notOpened", "damaged", "newer", "busy", "disk", "windows", ""].filter((kind) => canBePutAside({ kind, more: "" }));
   assert.deepEqual(can, ["notOpened", "damaged"]);
+});
+
+test("a key in a field that sessions see is asked about, and what stands there by right is not", () => {
+  const made = "0123456789abcdef".repeat(2);
+  for (const text of ["sk-made-up-not-real-1", `ключ ${made}`, `https://x.example/?key=${made}`, "eyJhbGciOiJub25lIn0.eyJzdWIiOiJtYWRlIn0.x", `eyJ${"a.b".repeat(65)}`, "https://user:made-up@host.example", "hf_madeUpNotRealAtAll", `X-Key: ${made}`])
+    assert.ok(looksLikeKey(text), text);
+  for (const text of ["", "Ключ за магазина", "https://n8n.example.com/api/v1", "https://n8n-2.europe-west-1.cloud.example.com:5678", "чете изпълненията, заглавка X-N8N-API-KEY", "workflow 4711, sk- е началото", "https://me@host.example", "NEXT_PUBLIC_SUPABASE_ANON_KEY_OF_THE_SHOP", "изпълненията на работните потоци от 2026-12-31"])
+    assert.ok(!looksLikeKey(text), text);
 });
 
 test("for whom a secret is", () => {

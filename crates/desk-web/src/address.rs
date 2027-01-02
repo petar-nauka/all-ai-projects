@@ -49,6 +49,18 @@ impl Address {
         Some(Self { host: host.into(), port, secure, here, goes_to: None, path })
     }
 
+    /// A page under this one: `/models` under `https://api.example.com/v1`. `None` when something stands after a
+    /// `?` in this one, or `path` is no plain path.
+    pub fn under(&self, path: &str) -> Option<Self> {
+        let good = path.starts_with('/')
+            && path.bytes().all(|b| b.is_ascii_graphic() && !matches!(b, b'#' | b'\\' | b'?'));
+        if !good || self.path.contains('?') {
+            return None;
+        }
+        let path = format!("{}{path}", self.path.trim_end_matches('/'));
+        Some(Self { path, ..self.clone() })
+    }
+
     /// Its port, when it is on this computer.
     pub fn port_here(&self) -> Option<u16> {
         self.here.then_some(self.port)
@@ -93,6 +105,8 @@ fn is_first(address: IpAddr) -> bool {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Verb {
+    /// Without a body.
+    Get,
     Post,
     Delete,
 }
@@ -173,6 +187,7 @@ pub fn ask_address(
         name: ask.name,
         path: &address.path,
         verb: match ask.verb {
+            Verb::Get => "GET",
             Verb::Post => "POST",
             Verb::Delete => "DELETE",
         },

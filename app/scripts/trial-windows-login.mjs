@@ -34,7 +34,7 @@ await trial(async () => {
   };
   const tick = async (yes) => {
     await w.click("#tab-overview");
-    if (await w.js(`!!document.querySelector("#accounts")`)) await w.click("#accounts");
+    await w.page("#accounts");
     await appears(TICK);
     await press(TICK);
     await w.until(`document.querySelector(${q(TICK)}).checked===${yes}`);

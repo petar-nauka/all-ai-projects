@@ -79,7 +79,7 @@ impl Known {
     /// the program and the name say it; upper and lower case are one name, as in Project Desk.
     pub fn is(&self, account: &Account) -> bool {
         self.account.program == account.program
-            && self.account.name.to_lowercase() == account.name.to_lowercase()
+            && self.account.name.trim().to_lowercase() == account.name.trim().to_lowercase()
     }
 }
 

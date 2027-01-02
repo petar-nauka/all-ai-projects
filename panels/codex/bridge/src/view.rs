@@ -7,8 +7,9 @@ use desk_codex::{
 };
 use desk_talk::above::{self, Goes};
 use desk_talk::{
-    Ask, By, Change, Earlier, Fill, How, LastTurn, Mark, Named, OfServer, Picture, Place, Queued,
-    Ran, Request, Rests, Sent, Server, Turn, Waits, Wrote, files, one_of,
+    Ask, Beside, By, Change, Earlier, Field, Fill, How, LastTurn, Mark, Named, OfServer, Picture,
+    Place, Queued, Ran, Request, Rests, Sent, Server, Turn, Waits, Wrote, files, holds_more,
+    one_of,
 };
 use serde::de::IntoDeserializer;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -23,6 +24,9 @@ pub struct Top {
     pub server: Server,
     /// Of Codex, as it said itself.
     pub version: Option<String>,
+    /// The library was not tried with this version, and the person has let it in.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub untried: bool,
     pub problem: Option<Problem>,
     pub account: Option<Who>,
     /// Why the next turn does not begin.
@@ -559,11 +563,22 @@ pub struct Letter {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Problem {
-    /// The library was not written for this version of Codex.
+    /// The library cannot speak with this version of Codex.
     Version {
         found: Option<String>,
-        /// The versions that it was written for.
+        /// The versions that it was tried with.
         checked: Vec<String>,
+        /// It is a newer one, and its description does not have all that the library uses, or it gave none.
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        differs: bool,
+    },
+    /// A newer version than those that were tried. Its messages are known, and it waits for the person: see
+    /// [`Talks::let_in`](crate::Talks::let_in).
+    Untried {
+        found: String,
+        /// Of the file that was looked at: the answer is for this one.
+        #[serde(skip)]
+        number: String,
     },
     /// Nobody is logged in.
     Login,
@@ -912,6 +927,32 @@ pub fn request(
         }
     }
     request
+}
+
+/// What the row of „Общ преглед“ has to know of a request beside the common card. A field that a later
+/// version brings is not known here, and then the card is opened.
+pub fn beside(request: &Request) -> Beside {
+    // `codex app-server generate-json-schema --experimental` of 0.180.0. Not among them, so that the card is
+    // opened: `additionalPermissions`, `environmentId`, which says that it runs elsewhere, and
+    // `networkApprovalContext`, with what is proposed for it.
+    // A folder outside the project takes no "yes" away: the card does not warn of it, and the row names it.
+    const KNOWN: [(&str, Field); 12] = [
+        ("threadId", Field::Text),
+        ("turnId", Field::Text),
+        ("itemId", Field::Text),
+        ("approvalId", Field::Text),
+        ("startedAtMs", Field::Number),
+        ("kind", Field::Text),
+        ("command", Field::Text),
+        ("cwd", Field::Text),
+        ("reason", Field::Text),
+        ("commandActions", Field::Any),
+        ("availableDecisions", Field::Any),
+        ("proposedExecpolicyAmendment", Field::Any),
+    ];
+    let can = &request.raw["availableDecisions"];
+    let no_yes = can.as_array().is_some_and(|all| !all.iter().any(|one| one == "accept"));
+    Beside { more: no_yes || holds_more(&request.raw, &KNOWN), ..Beside::default() }
 }
 
 /// A part of a question of Codex.

@@ -161,6 +161,17 @@ test("what only its panel can go on with is neither started nor paid without the
   assert.deepEqual(did, ["paid", "panel goes on"]);
 });
 
+test("a press for the conversation from before begins no new one, when that is all there is by the answer", async () => {
+  for (const [onlyReturns, goes] of [[true, false], [undefined, true]]) {
+    const { view, did, answer, panel } = desk({ ...PAID, asTalk: true, goesOn: true, inPanel: true, onlyReturns }, NOT_PRESSED);
+    const pressed = view().press("button");
+    panel.rests = "new";
+    await answer();
+    assert.equal((await pressed).go, goes);
+    assert.equal(did.some((one) => one.startsWith("panel")), goes, did.join());
+  }
+});
+
 test("whatever goes wrong, the button does not stay shut", async () => {
   const { room, view } = desk();
   room.written = async () => { throw new Error("no"); };

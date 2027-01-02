@@ -2,13 +2,19 @@
 //! a day at most, and none before the answer „Да“. Nothing is downloaded, started or replaced: the
 //! page of the version is opened in the browser of the user, by their press.
 //!
+//! With the same answer and at the same hours npm is asked which version of OpenCode is the newest. Who
+//! said „Да“ when the question named GitHub alone is asked once more, and until then npm hears nothing.
+//!
 //! The answer, the hours and what was found are in one small file of the data folder. It says nothing
 //! that could not be asked again, so one that does not open is the same as none.
 
 use crate::Desk;
 use crate::files::{LINKS, open_link};
 use desk_core::programs::now_ms;
-use desk_newer::{End, News, Patience, Release, Repository, Server, Version, ask, due, end_of};
+use desk_newer::{
+    End, News, Patience, Release, Repository, Server, Version, ask, ask_opencode, due, end_of,
+};
+use desk_opencode_talk::CHECKED_VERSION;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsStr;
 use std::fs::{self, File};
@@ -21,8 +27,9 @@ use tauri::{AppHandle, Manager, State};
 
 /// `account/name` at GitHub: the one place where it stands. With `None` nothing of this is seen and
 /// nobody is asked. After the publication neither should be renamed: a name that is free again can be
-/// taken by anybody, who would then speak to every older version.
-const REPOSITORY: Option<&str> = Some("petar-nauka/all-ai-projects");
+/// taken by anybody, who would then speak to every older version. The account was renamed on
+/// 2 January 2027: 0.6.1 still asks the old name, and GitHub leads it to this one.
+const REPOSITORY: Option<&str> = Some("petar-teodosiev/all-ai-projects");
 /// On data of its own, as in every trial, only a server on this computer is asked: this is its port.
 /// Without it nobody is.
 pub const PORT_VARIABLE: &str = "PROJECT_DESK_NEWER_PORT";
@@ -37,6 +44,8 @@ const ALL: Duration = Duration::from_secs(30);
 /// Who is asked, and about what.
 pub struct Place {
     server: Server,
+    /// Who knows the versions of OpenCode.
+    npm: Server,
     repository: Repository,
     pace: Pace,
 }
@@ -60,6 +69,7 @@ impl Place {
             let short = Duration::from_millis(300);
             return Some(Self {
                 server: Server::Here(port),
+                npm: Server::Here(port),
                 repository: Repository::new(OF_A_TRIAL)?,
                 pace: Pace {
                     first: short,
@@ -69,6 +79,7 @@ impl Place {
         }
         Some(Self {
             server: Server::GitHub,
+            npm: Server::Npm,
             repository: Repository::new(real?)?,
             pace: Pace {
                 first: Duration::from_secs(60),
@@ -83,6 +94,10 @@ impl Place {
 struct Kept {
     /// Nothing until the user has answered: for the network that is the same as no.
     lets: Option<bool>,
+    /// Whether npm may be asked too. Nothing with a „Да“ from before the question named it.
+    npm: Option<bool>,
+    /// The newest version of OpenCode, as npm said it last.
+    opencode: Option<Version>,
     /// When it was asked last, whoever asked, and how that ended.
     asked: Option<i64>,
     end: Option<End>,
@@ -124,6 +139,9 @@ pub struct Newer(Option<Arc<Inner>>);
 #[serde(rename_all = "camelCase")]
 pub struct Stands {
     lets: Option<bool>,
+    npm: Option<bool>,
+    /// A version of OpenCode that is newer than the one that was tried.
+    opencode: Option<Version>,
     own: Version,
     newer: Option<Found>,
     end: Option<End>,
@@ -205,6 +223,10 @@ impl Inner {
         let found = kept.found.filter(|found| found.version > self.own);
         Stands {
             lets: kept.lets,
+            npm: kept.npm,
+            opencode: kept
+                .opencode
+                .filter(|one| Some(*one) > Version::new(CHECKED_VERSION)),
             own: self.own,
             newer: found.map(|found| Found {
                 hidden: kept.hidden == Some(found.version),
@@ -266,7 +288,52 @@ impl Inner {
             let place = &me.place;
             let (end, found) = end_of(&ask(place.server, &place.repository, Patience::default()));
             me.heard(turn, end, found);
+            me.ask_npm(turn);
         });
+    }
+
+    /// After the answer about our own version, so that nobody waits for it. What goes wrong is not told:
+    /// it is asked again with the next one.
+    fn ask_npm(&self, turn: u64) {
+        let may = |now: &Now| {
+            now.turn == turn && now.kept.lets == Some(true) && now.kept.npm == Some(true)
+        };
+        if !may(&self.now()) {
+            return;
+        }
+        let Some(newest) = ask_opencode(self.place.npm, Patience::default()) else {
+            return;
+        };
+        let mut now = self.now();
+        // Between the two the user may have said no.
+        if !may(&now) {
+            return;
+        }
+        now.kept.opencode = Some(newest);
+        let _ = self.write(&now.kept);
+        drop(now);
+        if let Some(tell) = self.tell.get() {
+            tell();
+        }
+    }
+
+    /// For who let GitHub be asked before npm was named, and for the tick in „Диагностика“. A „Да“ asks at
+    /// once; nothing changes for the question about our own version.
+    fn choose_npm(self: &Arc<Self>, lets: bool) -> Result<(), Fault> {
+        let mut now = self.now();
+        let next = Kept {
+            npm: Some(lets),
+            opencode: now.kept.opencode.filter(|_| lets),
+            ..now.kept.clone()
+        };
+        self.write(&next).map_err(|_| Fault::NotKept)?;
+        now.kept = next;
+        let turn = now.turn;
+        drop(now);
+        if lets {
+            self.thread(move |me| me.ask_npm(turn));
+        }
+        Ok(())
     }
 
     fn heard(&self, turn: u64, end: End, found: Option<Release>) {
@@ -292,6 +359,8 @@ impl Inner {
         let mut now = self.now();
         let next = Kept {
             lets: Some(lets),
+            // The question names both.
+            npm: lets.then_some(true),
             // Of a „Не“ nothing is left but the „Не“.
             ..if lets {
                 now.kept.clone()
@@ -380,6 +449,13 @@ pub fn newer_choose(newer: State<'_, Newer>, lets: bool) -> Result<Stands, Fault
 }
 
 #[tauri::command(async)]
+pub fn newer_choose_npm(newer: State<'_, Newer>, lets: bool) -> Result<Stands, Fault> {
+    let inner = newer.known()?;
+    inner.choose_npm(lets)?;
+    Ok(inner.stands())
+}
+
+#[tauri::command(async)]
 pub fn newer_check(newer: State<'_, Newer>) -> Result<Stands, Fault> {
     let inner = newer.known()?;
     inner.check();
@@ -412,6 +488,8 @@ mod tests {
     struct Here {
         port: u16,
         came: Arc<AtomicUsize>,
+        /// Those who asked for the versions of OpenCode: they are not counted in `came`.
+        of_npm: Arc<AtomicUsize>,
         says: Arc<Mutex<Vec<u8>>>,
     }
 
@@ -420,17 +498,25 @@ mod tests {
             let listener = TcpListener::bind("127.0.0.1:0").unwrap();
             let port = listener.local_addr().unwrap().port();
             let (came, says) = (Arc::<AtomicUsize>::default(), Arc::default());
+            let of_npm = Arc::<AtomicUsize>::default();
             let here = Self {
                 port,
                 came: Arc::clone(&came),
+                of_npm: Arc::clone(&of_npm),
                 says: Arc::clone(&says),
             };
             here.say(body);
             std::thread::spawn(move || {
                 for one in listener.incoming() {
                     let mut one = one.unwrap();
+                    let mut asked = [0; 4096];
+                    let count = one.read(&mut asked).unwrap_or(0);
+                    if asked[..count].starts_with(b"GET /-/package/") {
+                        of_npm.fetch_add(1, Ordering::SeqCst);
+                        let _ = one.write_all(NPM.as_bytes());
+                        continue;
+                    }
                     came.fetch_add(1, Ordering::SeqCst);
-                    let _ = one.read(&mut [0; 4096]);
                     let answer = says.lock().unwrap().clone();
                     let _ = one.write_all(&answer);
                 }
@@ -456,11 +542,16 @@ mod tests {
             Some(place)
         }
 
+        fn of_npm(&self) -> usize {
+            self.of_npm.load(Ordering::SeqCst)
+        }
+
         fn came(&self) -> usize {
             self.came.load(Ordering::SeqCst)
         }
     }
 
+    const NPM: &str = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 20\r\n\r\n{\"latest\":\"99.1.0\"} ";
     const NEWER: &str =
         r#"{"tag_name":"v99.0.1","body":"<!-- program:bg -->По-бързо.<!-- /program:bg -->"}"#;
 
@@ -572,7 +663,7 @@ mod tests {
         let bell = Arc::clone(&rang);
         newer.ring(move || _ = bell.fetch_add(1, Ordering::SeqCst));
         newer.known().unwrap().choose(true).unwrap();
-        until(|| rang.load(Ordering::SeqCst) == 1);
+        until(|| rang.load(Ordering::SeqCst) >= 1);
         assert_eq!(found(&newer).as_deref(), Some("99.0.1"));
         let stands = newer.stands().unwrap();
         assert_eq!(stands.end, Some(End::Told));
@@ -604,6 +695,60 @@ mod tests {
         // The clock would ask now, for no hour is kept any more.
         a_while();
         assert_eq!(here.came(), 1);
+    }
+
+    fn opencode(newer: &Newer) -> Option<String> {
+        Some(newer.stands().unwrap().opencode?.to_string())
+    }
+
+    #[test]
+    fn with_yes_npm_is_asked_as_often_as_github() {
+        let here = Here::new(NEWER);
+        let root = tempfile::tempdir().unwrap();
+        let newer = Newer::open(root.path(), here.place());
+        a_while();
+        assert_eq!(here.of_npm(), 0, "before the answer nobody is asked");
+        let inner = newer.known().unwrap();
+        inner.choose(true).unwrap();
+        until(|| opencode(&newer).as_deref() == Some("99.1.0"));
+        a_while();
+        assert_eq!((here.came(), here.of_npm()), (1, 1));
+        inner.choose(false).unwrap();
+        assert_eq!(
+            (newer.stands().unwrap().npm, opencode(&newer)),
+            (None, None)
+        );
+        // A press after „Не“ is for our own version alone.
+        inner.check();
+        a_while();
+        assert_eq!((here.came(), here.of_npm()), (2, 1));
+    }
+
+    #[test]
+    fn a_yes_from_before_npm_was_named_does_not_hold_for_it() {
+        let here = Here::new(NEWER);
+        let root = tempfile::tempdir().unwrap();
+        fs::write(root.path().join(FILE), r#"{"lets":true}"#).unwrap();
+        let newer = Newer::open(root.path(), here.place());
+        until(|| found(&newer).is_some());
+        let inner = newer.known().unwrap();
+        inner.check();
+        a_while();
+        assert_eq!((here.of_npm(), newer.stands().unwrap().npm), (0, None));
+        inner.choose_npm(false).unwrap();
+        a_while();
+        assert_eq!(
+            (here.of_npm(), newer.stands().unwrap().lets),
+            (0, Some(true))
+        );
+        inner.choose_npm(true).unwrap();
+        until(|| opencode(&newer).is_some());
+        assert_eq!(here.of_npm(), 1);
+        inner.choose_npm(false).unwrap();
+        assert_eq!(opencode(&newer), None);
+        // It is kept.
+        let again = Newer::open(root.path(), here.place());
+        assert_eq!(again.stands().unwrap().npm, Some(false));
     }
 
     #[test]

@@ -1,7 +1,7 @@
 <!-- The page „Денят“: what the sessions did on a day, by project. It makes nothing and sends nothing; a
   text goes only into the field of a session, at his press. -->
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import { type DayDesk, dayText, type Git, gitWords, MOVES, type Names, recordWords, type Session, sessionWords } from "./day.svelte.ts";
   import Story, { type Taker } from "./Story.svelte";
   import { dateWords, longWords, W } from "./words.ts";
@@ -21,10 +21,10 @@
     /** Puts the text in the field of the session and shows it. Throws why not. */
     give: (session: string, text: string) => Promise<void>;
     copy: (text: string) => Promise<void>;
-    /** To „Край на деня“, whether each session has written down where it is. */
-    ending: () => void;
+    /** The ways to the parts of the page, of which this is the first. */
+    parts?: Snippet;
   };
-  let { day: desk, names, back, waiting, see, openSession, openTask, openChanges, takers, give, copy, ending }: Props = $props();
+  let { day: desk, names, back, waiting, see, openSession, openTask, openChanges, takers, give, copy, parts }: Props = $props();
 
   const day = $derived(desk.day);
   let story = $state(false);
@@ -90,6 +90,7 @@
   <header>
     <button class="back" data-control="quiet" data-do="back" onclick={back.go}>{back.words}</button>
     <h1>{W.page}</h1>
+    {#if parts}<div class="parts">{@render parts()}</div>{/if}
     <button data-control="quiet" data-do="earlier" aria-label={W.earlier} title={W.earlier} disabled={!desk.earlier} onclick={() => go(-1)}>◂</button>
     <strong data-date={day?.date}>{day ? `${desk.isToday ? `${W.today}, ` : ""}${dateWords(day.date)}` : W.today}</strong>
     <button data-control="quiet" data-do="later" aria-label={W.later} title={W.later} disabled={!desk.later} onclick={() => go(1)}>▸</button>
@@ -97,7 +98,6 @@
     <button data-control="quiet" data-do="again" onclick={() => ((said = ""), void desk.load())}>{W.again}</button>
     <button data-control="quiet" data-do="copy" disabled={!day} onclick={copied}>{W.copy}</button>
     <button data-control="quiet" data-do="story" disabled={!day} onclick={() => ((story = true), (said = ""))}>{W.story}</button>
-    {#if desk.isToday}<button data-control="quiet" data-do="ending" onclick={ending}>{W.ending}</button>{/if}
   </header>
 
   <div class="all">
@@ -176,6 +176,7 @@
     border-bottom: 1px solid var(--line);
   }
   .back,
+  .parts,
   h1 {
     flex-basis: 100%;
   }

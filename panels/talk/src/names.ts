@@ -82,6 +82,19 @@ export function outside(at: number, was: number, names: Name[]) {
   return at - one.at < endOf(one) - at ? one.at : endOf(one);
 }
 
+/** The files that a text names with `@`, each once: those that were chosen, and what was only typed so. The
+ * programs take a typed one for a file too. */
+export function named(text: string, chosen: Name[]): string[] {
+  const all = chosen.map((one) => one.path);
+  for (const found of text.matchAll(/(?<![\p{L}\p{N}_])@(?:"([^"\n]+)"|([^\s@"]+))/gu)) {
+    if (chosen.some((one) => one.at <= found.index && found.index < endOf(one))) continue;
+    // The end of a sentence is not of the name.
+    const path = found[1] ?? found[2]!.replace(/[.,;:!?)\]}”“»']+$/, "");
+    if (path) all.push(path);
+  }
+  return [...new Set(all)];
+}
+
 /** The letters after a `/`, while nothing else stands in the line. */
 export const slashed = (text: string) => /^\/(\S*)$/.exec(text)?.[1] ?? null;
 

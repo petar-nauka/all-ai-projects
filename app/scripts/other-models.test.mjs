@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { faultsOf } from "../../words/faults.mjs";
 import { costLine, folds, W as ofOpenCode } from "../../panels/opencode/src/words.ts";
-import { card, freshWords, goesOn, hasNoKey, money, payWords, priceOf, reason, W } from "../src/lib/otherModels.ts";
+import { freshWords, goesOn, hasNoKey, isOfAFile, money, moreOf, payWords, priceOf, reason, serviceId, W } from "../src/lib/otherModels.ts";
 
 const ollama = {
   id: "ollama",
   name: "Ollama",
+  place: "ollama-cloud",
   client: "claude-code",
   keysPage: "https://ollama.com/settings/keys",
-  moneyPage: "https://ollama.com/settings/billing",
+  moneyPage: "https://ollama.com/settings",
   models: [
     { name: "glm-5.3-flash", input: 150, output: 500, context: 1_000_000 },
     { name: "kimi-k3", input: 3000, output: 15_000, context: 1_048_576 },
@@ -25,8 +26,7 @@ test("in English there is no Bulgarian, and a price and a day are written as one
   t.after(() => (globalThis.deskLanguage = undefined));
   globalThis.deskLanguage = () => "en";
   assert.deepEqual([150, 3000, 125].map(money), ["$0.15", "$3", "$0.125"]);
-  const all = [...card(ollama, "glm-5.3-flash"), ...card(ollama, "some-new:9b")].flat().join("\n");
-  assert.match(all, /\$0\.15 .*\$0\.50 .*30\/12\/2026/);
+  const all = [...moreOf(ollama), ...moreOf({ ...ollama, client: "opencode" })].flat().join("\n");
   const held = ["not-allowed-here", "key-gone", "key-shut", "key-changed", "somebody-is-logged-in", "login-not-known", "not-pressed"].map((why) => ({ why }));
   const said = [...held, { why: "new-version", worked: "1", now: "2" }, { why: "new-version", worked: "1", now: "0.0.0" }].map((one) => JSON.stringify(reason(one, "Ollama", "Work")));
   assert.doesNotMatch([all, ...said, ...Object.values(goesOn), payWords("Ollama", null, false), freshWords("Ollama")].join("\n"), /[Ѐ-ӿ]/);
@@ -48,30 +48,28 @@ test("a price is written as it was read and never rounded", () => {
   assert.equal(priceOf(undefined, "kimi-k3"), "цената не е известна тук");
 });
 
-test("the card says where the text goes, who pays and who approves, and since when the price is", () => {
-  const all = Object.fromEntries(card(ollama, "glm-5.3-flash"));
-  assert.match(all["Къде отива текстът"], /^При Ollama, не при Anthropic/);
-  assert.match(all["Как се плаща"], /0,15 \$ .*0,50 \$ .*30\.12\.2026/);
-  assert.match(all["Кой разрешава"], /^Ти/);
-  assert.match(all["Другите ти сесии"], /не може да им пише и те не могат да пишат на нея/);
-  // No price is guessed for a model that is not in the list.
-  const strange = Object.fromEntries(card(ollama, "some-new:9b"))["Как се плаща"];
-  assert.match(strange, /не е известна тук: виж я в ollama\.com/);
-  assert.doesNotMatch(strange, /\$/);
+test("under „Още“: where the text goes, who approves and what is missing, by the program", () => {
+  const [one, other] = [ollama, { ...ollama, id: "opencode-ollama", client: "opencode" }].map((service) => Object.fromEntries(moreOf(service)));
+  assert.match(one["Къде отива текстът"], /^При Ollama, не при Anthropic.*главно в САЩ/);
+  assert.equal(other["Къде отива текстът"], one["Къде отива текстът"]);
+  assert.match(one["Кой разрешава"], /^Ти/);
+  assert.match(one["Другите ти сесии"], /не може да им пише и те не могат да пишат на нея/);
+  assert.match(other["Кой разрешава"], /^Ти, .*всяка команда/);
+  assert.match(other["Докога работи"], /докато натиснеш „Спри хода“/);
+  assert.equal(one["Докога работи"], undefined);
+  assert.match(other["Какво няма"], /Терминал/);
+  // On this computer no text goes anywhere, and of another platform nothing is said that is known of Ollama.
+  const here = Object.fromEntries(moreOf({ ...ollama, place: "ollama-here", client: "opencode" }));
+  assert.equal(here["Къде отива текстът"], undefined);
+  const router = Object.fromEntries(moreOf({ ...ollama, name: "OpenRouter", place: "openrouter", client: "opencode" }));
+  assert.match(router["Къде отива текстът"], /^При OpenRouter/);
+  assert.doesNotMatch(router["Къде отива текстът"], /Ollama|САЩ/);
 });
 
-test("of OpenCode the card says the same servers and price, and what it does not have", (t) => {
-  t.after(() => (globalThis.deskLanguage = undefined));
-  const open = { ...ollama, id: "opencode-ollama", client: "opencode" };
-  const [one, other] = [ollama, open].map((service) => Object.fromEntries(card(service, "glm-5.3-flash")));
-  assert.equal(other["Къде отива текстът"], one["Къде отива текстът"]);
-  assert.ok(other["Как се плаща"].startsWith(one["Как се плаща"]));
-  assert.match(other["Кой разрешава"], /^Ти, .*всяка команда/);
-  assert.match(other["Как се плаща"], /докато натиснеш „Спри хода“.*всяка стъпка се плаща/);
-  assert.doesNotMatch(one["Как се плаща"], /сам не спира/);
-  assert.match(other["Какво няма"], /Терминал/);
-  globalThis.deskLanguage = () => "en";
-  assert.doesNotMatch(card(open, "glm-5.3-flash").flat().join("\n"), /[Ѐ-ӿ]/);
+test("the service of an account, also of a platform that he wrote, and a model that only a file named", () => {
+  assert.equal(serviceId("opencode-other-3 https://api.example.com/v1"), "opencode-other");
+  assert.deepEqual(["opencode-ollama", "ollama", "opencode-other"].map(serviceId), ["opencode-ollama", "ollama", "opencode-other"]);
+  assert.deepEqual(["?glm-5.3", "?", "glm-5.3"].map(isOfAFile), [true, true, false]);
 });
 
 test("every reason says that nothing was started, and what to do", () => {
@@ -102,16 +100,19 @@ test("an account off the list: where to put it back, and of one from another com
   assert.deepEqual([{ key: 0 }, { key: 3 }, null, undefined].map(hasNoKey), [true, false, false, false]);
 });
 
-test("the button always says that it is paid", () => {
+test("the button says that it is paid, or only „Пусни“ where that stands beside it", () => {
   const words = [payWords("Ollama", null, false), payWords("Ollama", { why: "not-pressed" }, true), payWords("Ollama", { why: "new-version", worked: "1", now: "2" }, true)];
   assert.match(freshWords("Ollama"), /^Нов разговор.*плаща се$/);
   assert.deepEqual(words, ["Пусни с Ollama, плаща се", "Продължи с Ollama, плаща се", "Пусни въпреки това, плаща се"]);
+  const beside = [payWords("Ollama", null, false, true), payWords("Ollama", { why: "not-pressed" }, true, true), payWords("Ollama", { why: "new-version", worked: "1", now: "2" }, true, true), freshWords("Ollama", true)];
+  assert.deepEqual(beside, ["Пусни", "Продължи", "Пусни въпреки това", "Нов разговор"]);
 });
 
 test("the cost of OpenCode is only a least when something of it is not known", () => {
+  const paid = { model: "glm-5.3-flash", service: "Ollama", price: [150, 500], priced: "2026-12-31", here: false };
   const spent = { cost: 4_500_000, into: 1, out: 1, unknown: 0, unknownAtMost: 0 };
-  assert.equal(costLine(spent, "2026-12-31", false)[0], "Дотук около 0,0045 $, по цени от 31.12.2026");
-  const [known, not] = costLine({ ...spent, unknown: 1, unknownAtMost: 46_000_000 }, "2026-12-31", false);
+  assert.equal(costLine(spent, paid, false)[0], "Дотук около 0,0045 $, по цени от 31.12.2026");
+  const [known, not] = costLine({ ...spent, unknown: 1, unknownAtMost: 46_000_000 }, paid, false);
   assert.equal(known, "Дотук поне 0,0045 $, по цени от 31.12.2026");
   assert.match(not, /^За 1 въпрос не е известно: най-много още 0,05 \$$/);
 });

@@ -4,6 +4,8 @@
   parent, which must have a height.
 
   What the window gives in `projects` stands below them in the same list, with the same scroll.
+  What it gives in `answer` stands below a row whose request can be answered here. It belongs to the row: with
+  the mouse or the keyboard in it the row stays in its place, and a press in it does not open the session.
   What it gives in `actions` stands at the end of the line on top, which is always in sight.
 
   The row that the person looks at stays where it is while others come and go: the one with the
@@ -19,7 +21,7 @@
   import RowView from "./RowView.svelte";
   import { W } from "./words";
 
-  let { go, projects, actions, top }: { go: (where: Where) => void; projects?: Snippet; actions?: Snippet; top?: Snippet } = $props();
+  let { go, projects, actions, top, answer }: { go: (where: Where) => void; projects?: Snippet; actions?: Snippet; top?: Snippet; answer?: Snippet<[Row]> } = $props();
   begin();
 
   const parts = $derived.by(() => {
@@ -47,7 +49,10 @@
   const find = (key: string) => (key === BELOW ? (bottom ?? null) : list.querySelector<HTMLElement>(`[data-row="${key}"]`));
   const yOf = (row: Element) => row.getBoundingClientRect().top - list.getBoundingClientRect().top;
   const keyOf = (target: EventTarget | null) =>
-    target instanceof Element ? (target.closest<HTMLElement>("[data-row]")?.dataset.row ?? null) : null;
+    target instanceof Element ? (target.closest<HTMLElement>("[data-row]")?.dataset.row ?? belowOf(target)) : null;
+  /** The row whose request this stands below. */
+  const belowOf = (target: EventTarget | null) =>
+    target instanceof Element ? (target.closest<HTMLElement>("[data-below]")?.dataset.below ?? null) : null;
 
   function firstInSight(): string | null {
     for (const row of list.querySelectorAll<HTMLElement>("[data-row]")) if (yOf(row) >= 0) return row.dataset.row ?? null;
@@ -110,7 +115,8 @@
     if (height) list.scrollTop -= height;
   }
 
-  const focus = (key: string) => find(key)?.focus({ preventScroll: true });
+  /** One who stands in what is below the row stays there. */
+  const focus = (key: string) => belowOf(document.activeElement) === key || find(key)?.focus({ preventScroll: true });
 
   /** For the time when the overview is not on the page. */
   function note(key = place.current) {
@@ -188,6 +194,7 @@
   }
 
   function choose(e: MouseEvent) {
+    if (belowOf(e.target)) return;
     const key = keyOf(e.target);
     const row = key && picture.rows.get(key);
     if (!row) return;
@@ -239,7 +246,10 @@
         <h3 data-part={part.id}>{part.words}</h3>
         <ul>
           {#each part.rows as row (row.key)}
-            <li><RowView {row} reached={row.key === entry} /></li>
+            <li>
+              <RowView {row} reached={row.key === entry} whole={!!answer && !!row.answer} />
+              {#if answer && row.answer}<div data-below={row.key}>{@render answer(row)}</div>{/if}
+            </li>
           {/each}
         </ul>
       {:else if at === 0 && picture.groups.length && !projects}

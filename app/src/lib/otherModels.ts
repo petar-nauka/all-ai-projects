@@ -18,8 +18,10 @@ export interface Service {
   id: string;
   name: string;
   client: Client;
-  keysPage: string;
-  moneyPage: string;
+  /** The name of its place in „Други модели“; null for a platform that he wrote. */
+  place: string | null;
+  keysPage: string | null;
+  moneyPage: string | null;
   /** The first is the one to begin with. */
   models: Model[];
   /** When the prices were read: 2026-12-30. */
@@ -62,28 +64,20 @@ export const W = inBoth(
     },
     /** Of OpenCode, in place of the same names in `card`. */
     openCard: {
-      goesOn: "Работи, докато свърши или докато натиснеш „Спри хода“: сам не спира след определен брой стъпки, и всяка стъпка се плаща. Колко е излязло дотук, пише под разговора.",
-      whoIs: "Ти, за всяка промяна на файл, всяка команда, всеки помощник, търсене в текста на файловете и за всичко извън папката на проекта. Без да пита, чете файлове в проекта и вижда имената им. За файлове, които обикновено пазят ключове, пита, а .env не чете.",
-      withoutIs: "Терминал, ключовете от „Тайни“, помощниците, задачите и общата таблица. По средата на хода не взема съобщение.",
+      goesOn: "Работи, докато свърши или докато натиснеш „Спри хода“: сам не спира след определен брой стъпки, и всяка стъпка изпраща целия разговор отново. Колко е излязло дотук, пише под разговора.",
+      whoIs: "Ти, за всяка промяна на файл, всяка команда, всеки помощник и неговите търсения, и за всичко извън папката на проекта. Без да пита, чете файлове в проекта, търси в тях и вижда имената им. За файлове, които обикновено пазят ключове, пита, а .env не чете. Търсенето ги прескача.",
+      withoutIs: "Терминал, MCP сървърите, помощниците, задачите и общата таблица. По средата на хода не взема съобщение.",
     },
     card: {
       where: "Къде отива текстът",
       whereIs: (service: string) => `При ${service}, не при Anthropic и не при OpenAI: каквото напишеш и каквото сесията прочете от проекта.`,
-      paid: "Как се плаща",
-      paidIs: (service: string, input: string, output: string, day: string) =>
-        `От кредита ти в ${service}, на количество текст: ${input} за милион токена изпратен текст и ${output} за милион в отговорите, по цените от ${day}. Всяка стъпка изпраща целия разговор отново. Абонаментът ти за Claude не се ползва.`,
-      paidUnknown: (service: string, model: string, page: string) =>
-        `От кредита ти в ${service}, на количество текст: цената на „${model}“ не е известна тук: виж я в ${page}, преди да пуснеш. Абонаментът ти за Claude не се ползва.`,
+      howLong: "Докога работи",
       who: "Кой разрешава",
-      whoIs: "Ти, за всяка промяна на файл и за командите, които променят нещо. Файлове чете и команди само за четене пуска, без да пита. „Claude сам“ го няма.",
+      whoIs: "Ти, за всяка промяна на файл и за командите, които променят нещо. Файлове чете и команди само за четене пуска, без да пита. За файлове, които обикновено пазят ключове, пита, а .env не чете. Търсене или команда за четене пак може да покаже какво има в тях, без да пита. „Claude сам“ го няма.",
       without: "Какво няма",
       withoutIs: "PDF, търсенето на Claude в интернет и управлението от телефона.",
       others: "Другите ти сесии",
       othersIs: "Тази сесия не може да им пише и те не могат да пишат на нея.",
-      model: "Модел",
-      perMillion: "за милион токена: изпратени / в отговорите",
-      before: "Преди първото съобщение",
-      later: (service: string, model: string) => `${service}, ${model}: къде отива текстът и как се плаща`,
     },
     held: {
       nothing: "Сесията не е пусната и нищо не е изпратено.",
@@ -113,6 +107,13 @@ export const W = inBoth(
       conversation: "Ход, който вече тече, ще свърши. Нищо друго не се изпраща и нищо не се плаща, докато не отметнеш акаунта пак.",
       line: "Можеш да пишеш. Изпраща се чак когато акаунтът пак е разрешен в проекта.",
     },
+    /** Beside the line for writing, of a file that is named there with „@“. */
+    named: {
+      env: (file: string, service: string) => `„${file}“ не се дава на модел от ${service}: там обикновено има ключове. Моделът може да поиска само имената в него, без стойностите.`,
+      keys: (file: string, service: string) => `„${file}“ обикновено пази ключове. Ако моделът го прочете, вижда го и ${service}.`,
+    },
+    /** On the button, where the model and who is paid stand beside it. */
+    only: { begin: "Пусни", goOn: "Продължи", fresh: "Нов разговор", anyway: "Пусни въпреки това" },
     /** On the button. */
     pay: {
       anyway: "Пусни въпреки това, плаща се",
@@ -140,28 +141,20 @@ export const W = inBoth(
       ollama: "The servers are mainly in the USA, sometimes in Europe. Ollama says that it does not keep the text and does not train models on it.",
     },
     openCard: {
-      goesOn: "It works until it is done or until you press “Stop the turn”: it does not stop by itself after some number of steps, and every step is paid for. What it has cost so far stands under the conversation.",
-      whoIs: "You do, for every change to a file, every command, every helper, searching in the text of files, and everything outside the project folder. It reads files in the project and sees their names without asking. For files that usually hold keys it asks, and it does not read .env.",
-      withoutIs: "A terminal, the keys in “Secrets”, the helpers, the tasks and the shared table. It takes no message in the middle of a turn.",
+      goesOn: "It works until it is done or until you press “Stop the turn”: it does not stop by itself after some number of steps, and every step sends the whole conversation again. What it has cost so far stands under the conversation.",
+      whoIs: "You do, for every change to a file, every command, every helper and its searches, and everything outside the project folder. Without asking it reads files in the project, searches in them and sees their names. For files that usually hold keys it asks, and it does not read .env. The search skips both.",
+      withoutIs: "A terminal, the MCP servers, the helpers, the tasks and the shared table. It takes no message in the middle of a turn.",
     },
     card: {
       where: "Where the text goes",
       whereIs: (service) => `To ${service}, not to Anthropic and not to OpenAI: whatever you write and whatever the session reads from the project.`,
-      paid: "How it is paid for",
-      paidIs: (service, input, output, day) =>
-        `From your credit with ${service}, by the amount of text: ${input} per million tokens of text sent and ${output} per million in the answers, at the prices of ${day}. Every step sends the whole conversation again. Your Claude subscription is not used.`,
-      paidUnknown: (service, model, page) =>
-        `From your credit with ${service}, by the amount of text. The price of “${model}” is not known here: look it up at ${page} before you start. Your Claude subscription is not used.`,
+      howLong: "How long it works",
       who: "Who gives permission",
-      whoIs: "You, for every change to a file and for the commands that change something. It reads files and runs read-only commands without asking. “Claude on its own” is not available.",
+      whoIs: "You, for every change to a file and for the commands that change something. It reads files and runs read-only commands without asking. For files that usually hold keys it asks, and it does not read .env. A search or a command that reads can still show what is in them, without asking. “Claude on its own” is not available.",
       without: "What is missing",
       withoutIs: "PDF, Claude’s web search and control from the phone.",
       others: "Your other sessions",
       othersIs: "It cannot write to them, and they cannot write to it.",
-      model: "Model",
-      perMillion: "per million tokens: sent / in the answers",
-      before: "Before the first message",
-      later: (service, model) => `${service}, ${model}: where the text goes and how it is paid for`,
     },
     held: {
       nothing: "The session was not started and nothing was sent.",
@@ -191,6 +184,11 @@ export const W = inBoth(
       conversation: "A turn that is already going will finish. Nothing else is sent and nothing is paid for until you tick the account again.",
       line: "You can write. It is sent only when the account is allowed in the project again.",
     },
+    named: {
+      env: (file, service) => `“${file}” is not given to a model from ${service}, because such a file usually holds keys. The model can ask only for the names in it, without the values.`,
+      keys: (file, service) => `“${file}” usually holds keys. If the model reads it, ${service} sees it too.`,
+    },
+    only: { begin: "Start", goOn: "Continue", fresh: "New conversation", anyway: "Start anyway" },
     pay: {
       anyway: "Start anyway (paid)",
       goOn: (service) => `Continue with ${service} (paid)`,
@@ -211,10 +209,14 @@ export const services = () => invoke<Service[]>("services");
 /** The model that Claude Code asked last in the terminal of this session. Asked again at `desk-answers`. */
 export const whoAnswers = (id: number) => invoke<string | null>("who_answers", { id });
 export const otherModelOf = (id: number) => invoke<OtherModel | null>("other_model_of", { id });
-export const payForStart = (id: number, versionIsFine: boolean) => invoke<void>("pay_for_start", { id, versionIsFine });
-export const chooseOtherModel = (id: number, model: string) => invoke<void>("choose_other_model", { id, model });
-export const addOtherAccount = (service: string, name: string, model: string, key: number) =>
-  invoke<Listed>("add_other_account", { service, name, model, key });
+/** `stood`: the model that stood beside the button; nothing where the login of Windows is paid. */
+export const payForStart = (id: number, versionIsFine: boolean, stood: OtherModel | null) =>
+  invoke<void>("pay_for_start", { id, versionIsFine, service: stood?.service, model: stood?.model });
+
+/** Only a file of a project named it, and he has chosen none: `OF_A_FILE` in other_model.rs. */
+export const isOfAFile = (model: string) => model.startsWith("?");
+/** A platform that he wrote has its number and its address after the name of the service. */
+export const serviceId = (of: string) => of.replace(/^(opencode-other)-\d+ .*$/, "$1");
 export const changeOtherAccount = (account: string, model: string, key: number) =>
   invoke<Listed>("change_other_account", { account, model, key });
 export const keyNames = () => invoke<{ secrets: KeyName[] }>("plugin:desk-secrets|list").then(({ secrets }) => secrets);
@@ -231,21 +233,16 @@ export const priceOf = (service: Service | undefined, model: string) => {
   return known ? `${money(known.input)} / ${money(known.output)}` : W.priceUnknown;
 };
 
-/** „30.12.2026“, in English “30/12/2026” */
-const dayOf = (read: string) => read.split("-").reverse().join(language() === "bg" ? "." : "/");
-const site = (address: string) => new URL(address).host;
-
-/** What the user reads before the first message. */
-export function card(service: Service, model: string): [string, string][] {
-  const known = service.models.find((one) => one.name === model);
+/** What he can read before a start, under „Още“. What is paid, and to whom the text goes, stands above it. */
+export function moreOf(service: Service): [string, string][] {
   // The servers are the same, whichever program asks them.
-  const from = service.id.replace(/^opencode-/, "");
-  const goes = Object.hasOwn(W.textGoes, from) ? W.textGoes[from as keyof typeof W.textGoes] : "";
-  const own = service.client === "opencode" ? W.openCard : W.card;
-  const price = known ? W.card.paidIs(service.name, money(known.input), money(known.output), dayOf(service.readOn)) : W.card.paidUnknown(service.name, model, site(service.moneyPage));
+  const from = service.place === "ollama-cloud" ? "ollama" : "";
+  const goes = from ? W.textGoes[from] : "";
+  const open = service.client === "opencode";
+  const own = open ? W.openCard : W.card;
   return [
-    [W.card.where, `${W.card.whereIs(service.name)} ${goes}`.trim()],
-    [W.card.paid, service.client === "opencode" ? `${price} ${W.openCard.goesOn}` : price],
+    ...(service.place === "ollama-here" ? [] : [[W.card.where, `${W.card.whereIs(service.name)} ${goes}`.trim()] as [string, string]]),
+    ...(open ? [[W.card.howLong, W.openCard.goesOn] as [string, string]] : []),
     [W.card.who, own.whoIs],
     [W.card.without, own.withoutIs],
     [W.card.others, W.card.othersIs],
@@ -321,10 +318,11 @@ export function paidTo(now: { service: boolean; tick: boolean; works: boolean; w
   return (now.works ? now.with : now.tick) ? "windows" : null;
 }
 
-/** On the button. */
-export function payWords(service: string, held: Held | null, again: boolean): string {
+/** On the button. `beside`: what is paid stands beside it. */
+export function payWords(service: string, held: Held | null, again: boolean, beside = false): string {
+  if (beside) return held?.why === "new-version" ? W.only.anyway : again ? W.only.goOn : W.only.begin;
   if (held?.why === "new-version") return W.pay.anyway;
   return again ? W.pay.goOn(service) : W.pay.begin(service);
 }
 
-export const freshWords = (service: string) => W.pay.fresh(service);
+export const freshWords = (service: string, beside = false) => (beside ? W.only.fresh : W.pay.fresh(service));

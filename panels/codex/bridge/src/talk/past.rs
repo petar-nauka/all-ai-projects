@@ -131,7 +131,9 @@ impl Talk {
             return Err(super::missing().into());
         }
         // What it says by itself is about nothing here.
-        let (codex, _) = Codex::start(&self.what().start, &self.me).map_err(|e| no_list(&e))?;
+        let what = self.what();
+        let (let_in, _) = self.is_let_in(&what.start);
+        let (codex, _) = Codex::start_as(&what.start, &self.me, let_in).map_err(|e| no_list(&e))?;
         let codex = Arc::new(codex);
         let mut reader = lock(&self.reader);
         if reader.closed != closed {

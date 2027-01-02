@@ -28,7 +28,7 @@ await trial(async () => {
   const goes = () => w.js(`document.querySelector("[data-do=network-goes]").checked`);
   const diagnostics = async () => {
     await w.click("#tab-overview");
-    if (!(await w.js(`!!document.querySelector("[data-what=network]")`))) await w.click("#diagnostics");
+    if (!(await w.js(`!!document.querySelector("[data-what=network]")`))) await w.page("#diagnostics");
     await appears("[data-what=network]");
   };
   /** What a new session with Claude Code and a new terminal see. */

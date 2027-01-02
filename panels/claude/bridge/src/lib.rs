@@ -17,9 +17,9 @@ pub use around::{After, Guard, Holds, Load};
 pub use desk_claude::{Of, Percent, Usage};
 pub use desk_talk::kept::{Keep, LARGEST as LARGEST_KEPT};
 pub use desk_talk::{
-    Act, Ask, By, Change, Deed, Drag, Earlier, Found, Held, How, LastTurn, Line, Mark, Message,
-    Named, NotGiven, NotTaken, Other, Outcome, Picture, Queued, Ran, Request, Rests, Search, Sent,
-    Server, Spot, Stage, Turn, Waits, Wrote,
+    Act, Ask, By, Change, Deed, Drag, Earlier, Found, Glance, Held, How, LastTurn, Line, Mark,
+    Message, Named, NotGiven, NotTaken, Other, Outcome, Picture, Queued, Ran, Request, Rests,
+    Search, Sent, Server, Spot, Stage, Turn, Waits, Wrote,
 };
 pub use inside::{Inside, Others, Several, servers_of};
 pub use kept::{handed_from, is_kept, kept_who, remove_kept};
@@ -28,6 +28,7 @@ pub use trust::Trusted;
 pub use view::{Choice, Command, Entry, Limit, Model, Open, Own, Problem, Top, Update, Who};
 
 use around::Around;
+use desk_costs::{Says, Uses};
 use desk_talk::drops::{self, Drops};
 use desk_words::{say, text};
 use std::collections::{BTreeMap, HashMap};
@@ -105,6 +106,7 @@ pub struct Setup<R: Runtime> {
     told: Option<Tell<R>>,
     did: Option<Did<R>>,
     folders: Option<Folders<R>>,
+    uses: Option<Uses>,
     may: Option<May<R>>,
     pays: Option<Pays>,
     around: Option<Around>,
@@ -130,6 +132,7 @@ impl<R: Runtime> Setup<R> {
             told: None,
             did: None,
             folders: None,
+            uses: None,
             may: None,
             pays: None,
             around: None,
@@ -195,8 +198,14 @@ impl<R: Runtime> Setup<R> {
         self
     }
 
+    /// `uses` hears what each conversation has used, with its place: see [`Talks::counting`].
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
+        self
+    }
+
     pub fn build(self) -> TauriPlugin<R> {
-        let Self { list, trusted, opener, told, did, folders, may, pays, around } = self;
+        let Self { list, trusted, opener, told, did, folders, uses, may, pays, around } = self;
         Builder::new("desk-claude-talk")
             .invoke_handler(tauri::generate_handler![
                 open,
@@ -242,6 +251,9 @@ impl<R: Runtime> Setup<R> {
                     let handle = app.clone();
                     talks =
                         talks.doing(move |window, place, deed| did(&handle, window, place, &deed));
+                }
+                if let Some(uses) = uses {
+                    talks = talks.counting(move |place, says| uses(place, says));
                 }
                 if let Some(folders) = folders {
                     let handle = app.clone();
@@ -294,6 +306,22 @@ impl<R: Runtime> Setup<R> {
 /// nothing waits: for a list of what waits. The one who hears `told` may ask from there.
 pub fn asks<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<String> {
     app.state::<Claudes>().talks.asks(window, place)
+}
+
+/// What waits there, whole, when it can be answered without opening the conversation, and the answer.
+pub fn glance<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<Glance> {
+    app.state::<Claudes>().talks.glance(window, place)
+}
+
+/// It waits for Claude Code: not on the thread of the window. See [`Talks::decide_seen`].
+pub fn decide_seen<R: Runtime>(
+    app: &AppHandle<R>,
+    window: &str,
+    place: &str,
+    seen: &Glance,
+    allows: bool,
+) -> Result<(), String> {
+    app.state::<Claudes>().talks.decide_seen(window, place, seen, allows)
 }
 
 /// What Claude Code has said of the limits of the account in the conversation of this place. The one

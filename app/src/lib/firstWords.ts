@@ -5,7 +5,6 @@ export const F = inBoth(
   {
     title: "Първи стъпки",
     lead: "Три неща до първата ти сесия. Всяко можеш да прескочиш и да се върнеш към него.",
-    back: "← Общ преглед",
     done: "готово",
     programs: "Програми",
     needs: `За сесия е нужна поне една от първите две. ${NAME} не ги носи със себе си.`,
@@ -36,7 +35,7 @@ export const F = inBoth(
     comes: `Още нищо не се пуска. В сесията натискаш „Пусни“, влизаш в акаунта си в браузъра и потвърждаваш, че е твоят. ${NAME} не вижда паролата.`,
     open: "Отвори сесията",
     terminal: "Само терминал",
-    otherCodex: (version: string) => `Този Codex е ${version}. „Разговор“ е проверен само с 0.180, затова сесията е в терминал.`,
+    otherCodex: (version: string) => `Този Codex е ${version}. „Разговор“ иска поне 0.180, затова сесията е в терминал.`,
     read: "Разбрах",
     nobody: (program: string, account: string) => `Още никой не е влязъл в ${program} с акаунта „${account}“.`,
     login: (program: string) => `Влизаш ти, в самия ${program} и в страницата, която той отвори. После прозорецът сам проверява кой е влязъл.`,
@@ -47,7 +46,6 @@ export const F = inBoth(
   {
     title: "First steps",
     lead: "Three things before your first session. You can skip any of them and come back to it.",
-    back: "← Overview",
     done: "done",
     programs: "Programs",
     needs: `A session needs at least one of the first two. The app does not include them.`,
@@ -78,7 +76,7 @@ export const F = inBoth(
     comes: `Nothing starts yet. In the session you press “Start”, log in to your account in the browser and confirm that it is yours. The app does not see the password.`,
     open: "Open the session",
     terminal: "Just a terminal",
-    otherCodex: (version) => `This is Codex ${version}. “Conversation” has only been checked with 0.180, so the session is in a terminal.`,
+    otherCodex: (version) => `This is Codex ${version}. “Conversation” needs at least 0.180, so the session is in a terminal.`,
     read: "OK",
     nobody: (program, account) => `Nobody has logged in to ${program} with the account “${account}” yet.`,
     login: (program) => `You log in yourself, in ${program} and on the page that it opens. Then this window checks who is logged in.`,

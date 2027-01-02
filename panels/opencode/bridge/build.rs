@@ -7,6 +7,7 @@ fn main() {
         "say",
         "outcome",
         "decide",
+        "take_back",
         "stop",
         "end",
         "close",

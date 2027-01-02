@@ -49,7 +49,7 @@ await trial(async () => {
   await w.click(`[data-tab="1"] .name`);
 
   console.log("A press on a sign");
-  check("each sign has a name and a tooltip, the key on the one used last", await w.js(`[...document.querySelectorAll("[data-new]")].map(b=>[b.dataset.new,b.title===b.ariaLabel&&b.title])`), [["claude-code", "Нова сесия с Claude Code (Ctrl+Shift+N)"], ["codex", "Нова сесия с Codex"], ["opencode", "Нова сесия с OpenCode"], ["terminal", "Нов терминал"]]);
+  check("each sign has a name and a tooltip, the key on the one used last", await w.js(`[...document.querySelectorAll("[data-new]")].map(b=>[b.dataset.new,b.title===b.ariaLabel&&b.title])`), [["claude-code", "Нова сесия с Claude Code (Ctrl+Shift+N)"], ["codex", "Нова сесия с Codex"], ["opencode", "Нова сесия с друг модел"], ["terminal", "Нов терминал"]]);
   await w.click("[data-new=claude-code]");
   await appears(START);
   check("Claude Code: a tab with a name, chosen, not started", [await w.js(named), await w.js(front), await w.js(standing(1)), await has("dialog")], [["Сесия 1"], "Сесия 1", "не е пусната · още няма разговор", false]);
@@ -74,7 +74,7 @@ await trial(async () => {
   check("another program in the same tab", [await w.js(named), (await w.js(`document.querySelector("[data-session='3']").title`)).split("\n")[1], await w.js(picked("way"))], [["Сесия 1", "Сесия 2", "Сесия 3"], "Codex · Личен, разговор", "conversation"]);
   await choice("way", "terminal");
   check("the other kind of Codex", (await w.js(`document.querySelector("[data-session='3']").title`)).split("\n")[1], "Codex · Личен, в терминал");
-  check("only what works with an account is offered, and no plain terminal", await w.js(`[...document.querySelectorAll("input[name=program]")].map(i=>i.value)`), ["claude-code", "codex", "opencode", "other-model"]);
+  check("only what works with an account is offered, and no plain terminal", await w.js(`[...document.querySelectorAll("input[name=program]")].map(i=>i.value)`), ["claude-code", "codex", "opencode"]);
   await choice("program", "claude-code");
   check("and back, in the same tab", [await w.js(named), await w.js(front)], [["Сесия 1", "Сесия 2", "Сесия 3"], "Сесия 3"]);
   check("still nothing runs", agents(), []);
@@ -97,6 +97,9 @@ await trial(async () => {
   check("an Enter that is only held starts nothing", agents().length, 1);
   await w.click("[data-new=codex]");
   await w.until(`${named}.length===5 && document.querySelector("input[name=way]")`);
+  // The last one that was chosen for Codex: in this trial, in the third tab.
+  check("a new one with Codex begins in the way last chosen for it", await w.js(picked("way")), "terminal");
+  await choice("way", "conversation");
   await choice("account", "codex-work");
   await w.click(START);
   await w.until(READY);
@@ -277,7 +280,7 @@ await trial(async () => {
   check("nothing is wider than the window", await cut(), []);
   check("the signs, the button of the tasks and at least one whole tab are seen", await w.js(`(()=>{const seen=e=>{const b=e.getBoundingClientRect();return b.width>0&&b.right<=innerWidth&&document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest("button")===e};
     const r=document.querySelector(".sessions-row .row").getBoundingClientRect();
-    return [[...document.querySelectorAll("[data-new],[data-do=tasks],.end")].filter(e=>!e.disabled).every(seen),[...document.querySelectorAll(".sessions-row .tab")].some(t=>{const b=t.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1})]})()`), [true, true]);
+    return [[...document.querySelectorAll("[data-new],[data-do=together],.end")].filter(e=>!e.disabled).every(seen),[...document.querySelectorAll(".sessions-row .tab")].some(t=>{const b=t.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1})]})()`), [true, true]);
   await w.picture("5-narrow");
   const last = await w.js(`Number([...document.querySelectorAll(".sessions-row [data-session]")].at(-1).dataset.session)`);
   await w.choose(last);
@@ -320,7 +323,11 @@ await trial(async () => {
   const [cx, cy, cw, ch] = await at(`${pointed(`session-${next}`)} [data-do=close-tab]`);
   await press2(cx - 6, cy + ch / 2, 1);
   await appears(chosen(next));
-  check("a press beside it opens the tab, and it stands where it stood", [await inRow(), await at(`${pointed(`session-${next}`)} [data-do=close-tab]`)], [[stays, next, runs], [cx, cy, cw, ch]]);
+  // In a narrow row the tab in front keeps 172 points and the others give way to 168: it may grow by 4, and half a point for rounding.
+  // Here the tab that was in front stands to the right, so the cross goes to the right. In another order it may go to the left,
+  // by less than 4; that is harmless too, since the second press of a quick pair never closes (see below).
+  const [nx, ...same] = await at(`${pointed(`session-${next}`)} [data-do=close-tab]`);
+  check("a press beside it opens the tab, and the cross moves by 4 points at most", [await inRow(), same, Math.abs(nx - cx) <= 4.5 ? "near" : nx - cx], [[stays, next, runs], [cy, cw, ch], "near"]);
   await mouse("mouseMoved", cx + cw / 2, cy + ch / 2);
   await press2(cx + cw / 2, cy + ch / 2, 1);
   await goes(`.sessions-row [data-session='${next}']`);

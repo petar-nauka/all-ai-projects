@@ -62,6 +62,7 @@ fn play(name: &str) -> Option<(&'static str, &'static str)> {
         "strange" => ("play=strange", WORK),
         "reviewer" => ("strict", WORK),
         "version" => ("old", WORK),
+        "newer" => ("new", WORK),
         "given" => ("play=echo", WORK),
         "past" => ("play=talk holds", WORK),
         "past-words" => ("by-words holds", WORK),
@@ -298,6 +299,12 @@ impl Plays {
         let bare = (!name.starts_with("review")).then_some("no-sandbox");
         let mut words: Vec<_> = words.split(' ').chain(bare).collect();
         words.extend(self.record.then_some("record"));
+        const DESCRIBED: &str = concat!(
+            "describes=",
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../../../crates/desk-codex/tests/common/described-0.180.json"
+        );
+        words.extend((name == "newer").then_some(DESCRIBED));
         words.extend(key.map(|_| "keeps-words"));
         // As the real window has it from its database.
         // The scenes with a list say it only by what was kept.

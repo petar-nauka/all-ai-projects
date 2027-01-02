@@ -94,7 +94,13 @@ await trial(async () => {
     await w.key("KeyA", "a", 65, 2);
     await w.type(what);
   };
-  const pressed = () => w.js(`["changes","tasks","table"].map(d=>document.querySelector('.wide [data-do="'+d+'"]')?.getAttribute("aria-pressed"))`);
+  /** „Промени“, and which of the three behind „Заедно“ is on. */
+  const pressed = async () => {
+    await w.click(".wide [data-do=together]");
+    const on = await w.js(`[document.querySelector(".wide [data-do=changes]").ariaPressed,document.querySelector(".wide [data-do=together]").ariaPressed,...[...document.querySelectorAll("[role=menu]:popover-open [data-do][aria-checked=true]")].map(e=>e.dataset.do)]`);
+    await w.key("Escape", "Escape", 27);
+    return on;
+  };
   const agree = async () => {
     await press('dialog [data-do="act"]');
     await goes("dialog");
@@ -133,26 +139,25 @@ await trial(async () => {
   /** What goes out at the side of the table. */
   const out = () => w.js(`(()=>{const edge=document.querySelector(".tables").getBoundingClientRect().right;return [...document.querySelectorAll(".tables *")].filter(e=>!e.closest(".text")&&e.checkVisibility()&&e.getBoundingClientRect().right>edge+1).map(e=>e.className||e.tagName)})()`);
 
-  /** Whether each of the three buttons is seen whole. */
+  /** Whether each of the three buttons, „Табло“, „Промени“ and „Заедно“, is seen whole. */
   const whole = () => w.js(`(()=>{const row=document.querySelector(".wide").parentElement.getBoundingClientRect();return [...document.querySelectorAll(".wide button")].map(b=>{const r=b.getBoundingClientRect();return r.width>0&&r.left>=row.left-1&&r.right<=innerWidth+1&&b.scrollWidth<=b.clientWidth+1})})()`);
 
   await start();
 
   console.log("Where „Маса“ is");
   await go(1);
-  await appears(".wide [data-do=tasks]");
-  check("„Маса“ stands third, after „Промени“ and „Задачи“, and is not on", [await texts(".wide button"), await pressed()], [["Промени", "Задачи", "Маса"], ["false", "false", "false"]]);
-  if (!(await has(".wide [data-do=table]"))) return;
-  await press(".wide [data-do=table]");
+  await appears(".wide [data-do=together]");
+  check("„Маса“ is behind „Заедно“, and nothing is on", [await words(".wide [data-do=together]"), await pressed()], ["Заедно ▾", ["false", "false"]]);
+  await w.beside("table");
   await becomes(".tables", "Още няма маси");
-  check("one press opens it in the place of the editor", [await pressed(), await texts(".places h2")], [["false", "false", "true"], ["Файлове", "Маса"]]);
+  check("one press opens it in the place of the editor", [await pressed(), await texts(".places h2")], [["false", "true", "table"], ["Файлове", "Маса"]]);
   await press(".tables [data-do=new]");
   check("without two sessions it says what is missing", (await words(".tables form fieldset")).includes("В този проект няма две сесии"));
   await press(".tables [data-do=cancel]");
-  await press(".wide [data-do=tasks]");
+  await w.beside("tasks");
   await goes(".tables");
-  check("it is one of the three at a time", await pressed(), ["false", "true", "false"]);
-  await press(".wide [data-do=table]");
+  check("it is one of the three at a time", await pressed(), ["false", "true", "tasks"]);
+  await w.beside("table");
   await appears(".tables");
   check("no folder is made before the first table", [existsSync(tables()), files(2)], [false, []]);
 
@@ -362,7 +367,7 @@ await trial(async () => {
   check("the table of one maker goes on, and Codex has got nothing since", [given(3), given(4)], held);
   check("no word of the table of Claude is in anything that Codex ever got", [3, 4].map((id) => [ASKED, LATER, "24 заявки"].filter((word) => given(id).includes(word))), [[], []]);
   await go(2);
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await appears(".tables");
   await w.make("claude-work", "terminal");
   await w.make("codex-personal", "terminal");
@@ -374,7 +379,7 @@ await trial(async () => {
 
   console.log("From the keyboard, and in a small window");
   await go(1);
-  await press(".wide [data-do=tasks]");
+  await w.beside("tasks");
   await w.key("KeyK", "k", 75, 2);
   await w.until(`document.activeElement?.matches("dialog[open] input")`);
   await w.type("маса");
@@ -382,7 +387,7 @@ await trial(async () => {
   check("Ctrl+K finds it, of the project in front first", (await texts("#found [data-found]")).map((t) => t.split(" · ")[0]).filter((t) => t.startsWith("Маса")), ["Маса в проекта Проект 1", "Маса в проекта Проект 2", "Маса в проекта Проект 3"]);
   await enter();
   await appears(".tables");
-  check("and Enter opens it", await pressed(), ["false", "false", "true"]);
+  check("and Enter opens it", await pressed(), ["false", "true", "table"]);
   await w.menu("beside", "session-3");
   await w.until(`document.querySelectorAll("[data-half]").length===2`);
   for (const [width, height] of [[1200, 800], [720, 520]]) {
@@ -415,7 +420,7 @@ await trial(async () => {
   await start();
   await appears(".tables [data-top]");
   await w.until(`document.querySelector("[data-field=line]")?.value`);
-  check("it is open with no press, on the same table, with what he had typed", [await pressed(), (await words("[data-top]")).includes(ASKED), await value("[data-field=line]")], [["false", "false", "true"], true, `Още не е на масата: ${UNSENT}`]);
+  check("it is open with no press, on the same table, with what he had typed", [await pressed(), (await words("[data-top]")).includes(ASKED), await value("[data-field=line]")], [["false", "true", "table"], true, `Още не е на масата: ${UNSENT}`]);
   check("nothing runs, nothing was given, and its seat says that it is not started", [agents().length, [1, 2, 3, 4].map(given).map((now, i) => now === then[i]), await words(`${seat(0)} [data-is=not-now]`)], [0, [true, true, true, true], "Сесията не е пусната. Пусни я и се върни за хода."]);
   await w.picture("10-restart");
   await w.picture("10-restart-dark", true);
@@ -427,7 +432,7 @@ await trial(async () => {
   await w.until(`document.querySelector("[data-field=line]").value.includes(${q(UNSENT)})`);
   // At once: the page writes it a moment later by itself.
   await go(0);
-  await w.click("li[data-project='2'] [data-do=ask]");
+  await w.ofProject(2, "remove");
   await appears("li[data-project='2'] [data-what=table]");
   check("the question says that what he typed goes, and that the tables stay", await words("li[data-project='2'] [data-what=table]"), "Написано в „Маса“, което не е на никоя маса. То ще се изтрие. Самите маси са файлове в папката и остават.");
   await w.picture("11-removed");
@@ -441,27 +446,27 @@ await trial(async () => {
 
   console.log("„Пази текста“ is switched off");
   check("before it, what he had typed was in the folder of the program", page().includes(UNSENT));
-  const box = "#look-choice input[name=keep-texts]";
-  await w.click("[data-do=look]");
-  await appears("#look-choice:popover-open");
+  const box = ".settings input[name=keep-texts]";
+  await w.page("#settings");
   await w.click(box);
-  await w.until(`document.querySelector("#look-choice [data-do=texts-off]") || !document.querySelector("${box}").checked`);
-  if (await has("#look-choice [data-do=texts-off]")) await press("#look-choice [data-do=texts-off]");
+  await w.until(`document.querySelector(".settings [data-do=texts-off]") || !document.querySelector("${box}").checked`);
+  if (await has(".settings [data-do=texts-off]")) await press(".settings [data-do=texts-off]");
   await w.until(`document.querySelector("${box}").checked===false`);
-  await w.key("Escape", "Escape", 27);
+  await w.click(".settings [data-do=back]");
+  await appears("[data-field=line]");
   await fill("[data-field=line]", `И това не е: ${UNSENT}`);
   await sleep(1200);
   check("then only which table is open is kept", [page().includes(UNSENT), page().includes(one)], [false, true]);
 
   console.log("Closed with the page off");
-  await press(".wide [data-do=table]");
+  await w.beside("table");
   await goes(".tables");
   await sleep(300);
   await w.close();
   await start();
-  await appears(".wide [data-do=table]");
+  await appears(".wide [data-do=together]");
   await sleep(500);
-  check("then it stays off", [await pressed(), await has(".tables")], [["false", "false", "false"], false]);
+  check("then it stays off", [await pressed(), await has(".tables")], [["false", "false"], false]);
 
   console.log("His first table, by the words of the page for him in the report");
   /** What a person finds by its words, and presses. */
@@ -481,7 +486,8 @@ await trial(async () => {
     await w.until(way === "terminal" ? RUNS : `document.querySelector(".panel[data-ready=true]")||document.querySelector("[data-is=trust]")`);
     if (await has("[data-is=trust]")) await press("[data-do=trust-yes]");
   }
-  await by("Маса"); // 2
+  await by("Заедно", ".wide"); // 2: „Отвори „Заедно“, после „Маса““
+  await by("Маса", "[role=menu]:popover-open", "[data-do]");
   await by("Нова маса", ".tables"); // 3
   await fill("[data-field=question]", "Какво да направим първо?"); // 4
   for (const n of [1, 2]) await by(`Сесия ${n}`, ".tables", "label"); // 5
@@ -505,6 +511,6 @@ await trial(async () => {
   await w.until(`document.querySelector("[data-field=answer]")?.value`);
   await by("Запиши на масата", "dialog");
   await ended();
-  check("his first table has two parts, by ten steps", (readFileSync(join(tables(3), third), "utf8").match(/^## Ход \d/gm) ?? []), ["## Ход 1", "## Ход 2"]);
+  check("his first table has two parts, by the steps of „Помощ“", (readFileSync(join(tables(3), third), "utf8").match(/^## Ход \d/gm) ?? []), ["## Ход 1", "## Ход 2"]);
   await w.picture("12-first-table");
 });

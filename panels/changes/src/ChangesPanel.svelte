@@ -1,23 +1,49 @@
 <!-- Which files of a project differ from its last commit, and what was changed in one. It asks Git
-     when it is put on the page, on „Обнови“ and on `again()`. It changes nothing. -->
+     when it is put on the page, on „Обнови“ and on `again()`. It changes nothing in the project: the
+     notes on its lines are kept by the window. -->
 <script lang="ts">
-  import { onMount, tick, untrack } from "svelte";
+  import { mount, onMount, tick, unmount, untrack } from "svelte";
   import Sign from "../../../theme/signs/Sign.svelte";
   import { number } from "../../../words/both.ts";
   import { inForce } from "../../keys/src/force.svelte";
   import { leave, look, readTexts, stop, unseen, type Changes, type File, type Texts, type Unseen } from "./bridge";
+  import { holdsKeys } from "../../files/src/holdsKeys";
+  import type { Recipient } from "../../files/src/recipient";
+  import SendExcerpt from "../../files/src/SendExcerpt.svelte";
   import Both from "./Both.svelte";
+  import type { Beside } from "./lines";
+  import NoteCard from "./NoteCard.svelte";
+  import { startWriting } from "./NoteField.svelte";
+  import { fits, MOST_LINES, type Note, type Place, textFor, wentWith, type Where, whereNow } from "./notes";
+  import type { ChangeNotes } from "./notes.svelte";
+  import NotesList from "./NotesList.svelte";
   import { groups, opens, parted, shown } from "./shown";
   import { instead, W } from "./words";
 
   let {
     project,
     open,
+    notes,
+    recipients = [],
+    send,
+    putNotesAside,
+    versions,
   }: {
     /** The number that the Rust side gave to `set_projects`. */
     project: number;
     /** „Отвори“ was pressed on this file: its path from the folder of the project, with `/`. */
     open: (path: string) => void;
+    /** The notes of all projects. Without them no lines are chosen here. */
+    notes?: ChangeNotes;
+    /** Who can get them, the one to offer first at the top. */
+    recipients?: Recipient[];
+    /** Puts the text where he writes in that session, and sends nothing. Throws the words for him when it is
+     * not taken. `waits`: whether he still waits for it. */
+    send?: (to: Recipient, text: string, waits: () => boolean) => Promise<void>;
+    /** Gives the file of the notes that does not open another name. */
+    putNotesAside?: () => Promise<void>;
+    /** To the page where the files are kept as they are, and put back. */
+    versions?: () => void;
   } = $props();
 
   let panel: HTMLElement;
@@ -44,6 +70,133 @@
   const file = $derived(rows.find((f) => f.path === chosen) ?? null);
   const all = $derived(seen ? seen.files.length + seen.more : 0);
   const view = $derived(file && texts ? shown(file, texts) : null);
+
+  const ofProject = $derived(notes?.of(project) ?? []);
+  const waiting = $derived(ofProject.filter((one) => !one.sent).length);
+  const draft = $derived(notes?.drafts.get(project));
+  /** The list of the notes stands in the place of a file. */
+  let listing = $state(false);
+  let both = $state<ReturnType<typeof Both>>();
+  let aim = $state.raw<{ side: Note["side"]; line: number } | null>(null);
+  /** The texts of the files that have notes, as they are now, or why there are none. */
+  let known = $state.raw(new Map<string, Texts | "gone" | "unread">());
+  let offering = false;
+  /** The one that leads is offered first, whoever got the last text. */
+  const last = { recipient: null };
+  let part = $state.raw<(ReturnType<typeof textFor> & { keys: string[] }) | null>(null);
+  let wentWrong = $state("");
+
+  /** Those of the file that is shown, and the one that is being written for it: `null`. */
+  const here = $derived.by(() => {
+    const now = texts;
+    if (!now || !chosen) return [];
+    const shownSides = view?.texts.map(({ side }) => side) ?? [];
+    return [...ofProject.map((one) => ({ number: one.number as number | null, place: one as Place })), ...(draft?.number === null ? [{ number: null, place: draft as Place }] : [])]
+      .filter(({ place }) => place.path === chosen)
+      // Where only one of two same texts is shown, the other has the same lines.
+      .map(({ number, place }) => ({ number, place, where: whereNow(place, now), side: shownSides.includes(place.side) ? place.side : shownSides[0] }));
+  });
+  const closed = () => void tick().then(() => (both ? both.back() : panel.focus()));
+  const put = (number: number | null) => (place: HTMLElement) => {
+    const card = mount(NoteCard, { target: place, props: { notes: notes!, project, number, closed } });
+    return () => void unmount(card);
+  };
+  const beside = $derived<Beside[]>(
+    here
+      .filter(({ where, side }) => where.is === "here" && side)
+      .map(({ number, place, side }) => ({ key: `${project} ${number ?? `new ${place.side} ${place.from} ${place.lines.length}`}`, side: side!, line: place.from + place.lines.length - 1, put: put(number) })),
+  );
+  /** Their lines are not where they were: they stand over the text, and say so. */
+  const loose = $derived(here.filter(({ where, side }) => where.is !== "here" || !side));
+
+  function begin(place: Omit<Place, "path">): string {
+    if (!fits(place.lines)) return W.notes.tooMany(MOST_LINES);
+    startWriting();
+    wentWrong = "";
+    notes!.begin(project, { ...place, path: chosen!, number: null, text: "" }).catch((e) => (wentWrong = W.notes.keptNot(words(e))));
+    return "";
+  }
+  const words = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+  let checking = 0;
+  /** Reads the files that have notes, one after the other: a question for a text gives up the one before it. */
+  async function check() {
+    const [mine, of] = [++checking, project];
+    const next: typeof known = new Map();
+    for (const path of new Set(ofProject.map((one) => one.path))) {
+      const listed = rows.some((f) => f.path === path);
+      // The list may be cut, or not be there at all: then nobody knows.
+      let now: Texts | "gone" | "unread" = listed || !seen || seen.more ? "unread" : "gone";
+      if (listed)
+        for (let tries = 0; tries < 3; tries++)
+          try {
+            now = await readTexts(of, path);
+            break;
+          } catch (e) {
+            if (unseen(e).state !== "stopped") break;
+          }
+      if (mine !== checking || of !== project) return false;
+      next.set(path, now);
+    }
+    known = next;
+    return true;
+  }
+  const whereIs = (note: Note): Where | null => (known.has(note.path) ? whereNow(note, known.get(note.path)!) : null);
+
+  function toNotes() {
+    shut();
+    wentWrong = "";
+    listing = true;
+    known = new Map();
+    void check();
+  }
+  function fromNotes() {
+    checking++;
+    listing = false;
+    void tick().then(() => panel.querySelector<HTMLElement>("[data-do=notes]")?.focus());
+  }
+  async function toLine(note: Note, where: Where | null) {
+    if (!rows.some((f) => f.path === note.path)) return open(note.path);
+    checking++;
+    listing = false;
+    choose(note.path);
+    await tick();
+    list?.querySelector(`#${row(note.path)}`)?.scrollIntoView({ block: "nearest" });
+    aim = where?.is === "here" ? { side: note.side, line: note.from } : null;
+  }
+  async function offer() {
+    if (offering) return;
+    offering = true;
+    wentWrong = "";
+    const of = project;
+    try {
+      // One that he was writing goes with the others.
+      if (draft?.text.trim()) await notes!.save(of);
+      // As the files are at the press, and not when the list was opened.
+      await ask();
+      // A question that came between, as when a session has ended its turn, gives up this one.
+      while (of === project && listing && !(await check()));
+    } catch (e) {
+      wentWrong = W.notes.keptNot(words(e));
+      return;
+    } finally {
+      offering = false;
+    }
+    const all = ofProject.filter((one) => !one.sent);
+    if (of !== project || !listing || !all.length) return;
+    part = { ...textFor(all, (note) => whereIs(note) ?? { is: "unread" }), keys: [...new Set(all.map((one) => one.path))].filter(holdsKeys) };
+  }
+  async function hand(to: Recipient, text: string): Promise<string | null> {
+    const mine = part!;
+    try {
+      await send!(to, text, () => part === mine);
+    } catch (e) {
+      return words(e);
+    }
+    await notes!.went(wentWith(mine.parts, text), to.name, Date.now()).catch((e) => (wentWrong = W.notes.markedNot(words(e))));
+    return null;
+  }
+
   const row = (path: string | null) => `change-${rows.findIndex((f) => f.path === path)}`;
 
   async function ask() {
@@ -71,6 +224,7 @@
     if (!rows.some((f) => f.path === at)) at = rows[Math.min(Math.max(place, 0), rows.length - 1)]?.path ?? null;
     if (!rows.some((f) => f.path === chosen)) shut();
     else void read();
+    if (listing) void check();
     await tick();
     if (held && !panel.contains(document.activeElement)) (list ?? panel).focus();
     if (onceMore) void ask();
@@ -101,6 +255,7 @@
 
   function choose(path: string) {
     at = path;
+    if (listing) [listing, checking] = [false, checking + 1];
     if (chosen === path) return;
     chosen = path;
     texts = trouble = null;
@@ -109,7 +264,7 @@
 
   function shut() {
     reading++;
-    chosen = texts = trouble = null;
+    chosen = texts = trouble = aim = null;
   }
 
   async function go(path: string | undefined) {
@@ -126,7 +281,8 @@
     const here = rows.findIndex((f) => f.path === at);
     if (again) {
       if (!asking) void ask();
-    } else if (e.key === "Escape" && chosen) {
+    } else if (e.key === "Escape" && listing) fromNotes();
+    else if (e.key === "Escape" && chosen) {
       shut();
       list?.focus();
     } else if (e.target !== list) return;
@@ -148,20 +304,24 @@
   $effect(() => {
     void project;
     untrack(() => {
-      seen = why = at = null;
+      seen = why = at = part = null;
+      listing = false;
+      checking++;
+      wentWrong = "";
       shut();
       void ask();
     });
   });
   onMount(() => () => {
     turn++;
+    checking++;
     void leave();
   });
 </script>
 
 <svelte:window onkeydown={keys} />
 
-<section class={["changes", { open: file }]} aria-label={W.panel} tabindex="-1" data-changes={asking ? "asks" : "still"} bind:this={panel}>
+<section class={["changes", { open: file || listing }]} aria-label={W.panel} tabindex="-1" data-changes={asking ? "asks" : "still"} bind:this={panel}>
   <header>
     <p role="status">
       {#if seen}
@@ -171,10 +331,15 @@
       {#if long}<span data-asking>{W.asking}</span>{/if}
     </p>
     {#if long}<button data-control="quiet" data-do="stop" onclick={() => void stop()}>{W.stop}</button>{/if}
+    {#if notes && (ofProject.length || notes.broken)}
+      <button data-control="quiet" data-do="notes" title={W.notes.countTitle} aria-expanded={listing} onclick={() => (listing ? fromNotes() : toNotes())}>{W.notes.count(waiting || ofProject.length)}</button>
+    {/if}
+    {#if versions}<button data-control="quiet" data-do="versions" title={W.versionsTitle} onclick={versions}>{W.versions}</button>{/if}
     <button data-control="quiet" data-do="refresh" title={inForce.keys.title("changes.refresh", W.refresh)} onclick={() => asking || void ask()}>{W.refresh}</button>
   </header>
 
-  {#if why || (seen && !all)}
+  {#if listing && notes && (why || (seen && !all))}{@render ofNotes(notes)}
+  {:else if why || (seen && !all)}
     {const [head, body] = $derived(instead(why ?? "clean"))}
     <div class="instead" data-state={why?.state ?? "clean"}>
       <strong>{head}</strong>
@@ -198,7 +363,8 @@
         </div>
       </div>
       <div class="right">
-        {#if file}
+        {#if listing && notes}{@render ofNotes(notes)}
+        {:else if file}
           <div class="head">
             <div class="name">
               <strong data-chosen>{file.path}</strong>
@@ -212,7 +378,13 @@
             {:else if view}{#each view.notes as note (note)}<span data-note>{note}</span>{/each}
             {:else}<span class="wait">{W.reading}</span>{/if}
           </div>
-          {#if view}<Both texts={view.texts} />{/if}
+          {#if wentWrong}<p class="note bad" role="alert">{wentWrong}</p>{/if}
+          {#if loose.length && notes}
+            <div class="loose" data-loose>
+              {#each loose as { number, where } (number)}<NoteCard {notes} {project} {number} {where} whole {closed} />{/each}
+            </div>
+          {/if}
+          {#if view}<Both bind:this={both} texts={view.texts} {beside} begin={notes && begin} bind:aim />{/if}
         {:else}
           <div class="instead">
             <span>{W.choose}</span>
@@ -224,9 +396,18 @@
   {/if}
 </section>
 
+{#if part}
+  <SendExcerpt files={last} {recipients} part={{ doc: { unsaved: false }, text: part.text, dropped: part.dropped }} title={W.notes.sendTitle} keys={part.keys} {hand} close={() => ((part = null), void tick().then(() => listing && panel.querySelector<HTMLElement>("[data-notes]")?.focus()))} />
+{/if}
+
+{#snippet ofNotes(all: ChangeNotes)}
+  <NotesList notes={all} {project} where={whereIs} go={toLine} send={send && offer} problem={wentWrong} putAside={putNotesAside} close={fromNotes} />
+{/snippet}
+
 {#snippet line(f: File)}
   {const [folder, name] = $derived(parted(f.path))}
-  {const marks = $derived([f.was && W.was(f.was), f.secret && W.secret, f.folder && W.folder, f.taken !== "no" && W.taken[f.taken]].filter(Boolean))}
+  {const mine = $derived(ofProject.filter((one) => one.path === f.path && !one.sent).length)}
+  {const marks = $derived([mine > 0 && W.notes.count(mine), f.was && W.was(f.was), f.secret && W.secret, f.folder && W.folder, f.taken !== "no" && W.taken[f.taken]].filter(Boolean))}
   <div class={["row", { here: f.path === at }]} role="option" id={row(f.path)} aria-selected={f.path === chosen} data-change={f.path} title={f.path}>
     <span class="path"><b>{name}</b> <span>{folder.slice(0, -1)}</span></span>
     {#if marks.length}<small>{marks.join(" · ")}</small>{/if}
@@ -311,6 +492,11 @@
     padding: 8px 14px;
     font-size: 12px;
     color: var(--soft);
+  }
+  .loose {
+    flex: none;
+    max-height: 40%;
+    overflow: auto;
   }
   h3 {
     padding: 10px 14px 4px;

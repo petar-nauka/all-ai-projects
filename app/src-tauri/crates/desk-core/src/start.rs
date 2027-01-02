@@ -3,7 +3,7 @@
 
 use crate::environment;
 use crate::error::DeskError;
-use crate::paths::{folder_in, project_folder, real};
+use crate::paths::{folder_in, project_folder, real, session_folder};
 use crate::profile::{Client, Profile};
 use crate::programs::Installed;
 use crate::store::Store;
@@ -109,7 +109,7 @@ pub fn describe(
     if installed.client != profile.client {
         return Err(DeskError::ProgramOfAnotherProfile);
     }
-    let folder = project_folder(project, &store.root)?;
+    let folder = session_folder(project, &store.root)?;
     let variables = variables(store, profile, parent)?;
     if profile.client == Client::OpenCode {
         // Its library says the rest: the settings, the relay and the word in place of the key.

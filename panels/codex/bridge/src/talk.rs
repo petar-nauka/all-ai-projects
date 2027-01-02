@@ -13,21 +13,25 @@ use crate::git;
 use crate::inside::Seen;
 use crate::kept::{FORM, Head, Kept, KeptError, body};
 use crate::trust::Answers;
+use crate::untried::Untried;
 use crate::view::{
     Approves, AsksTrust, Choice, Doing, Entry, Form, Gone, Hold, Letter, Limit, Limits, OTHER,
     Offer, Open, Own, Problem, Repository, Reviewable, Reviewed, Skill, Top, Update, Wanted, Who,
-    Word, ask, decided, entry, findings, is_open, ran, request, reviewer, sandbox, words, wrote,
+    Word, ask, beside, decided, entry, findings, is_open, ran, request, reviewer, sandbox, words,
+    wrote,
 };
 use desk_codex::{
     Account, Approvals, CHECKED_VERSIONS, Cause, Codex, Conversation, Decision, Error, Event, Me,
-    Message, RequestId, Review, Reviewer, Rules, Sandbox, Start, Target, TurnEnd, Unknown,
+    Message, RequestId, Review, Reviewer, Rules, Sandbox, Start, Target, Tokens, TurnEnd, Unknown,
+    is_newer,
 };
+use desk_costs::{Otherwise, Says, Sum, Total, Uses};
 use desk_talk::drops::picture;
 use desk_talk::kept::{Files, Keep, Record};
 use desk_talk::{
-    Act, By, Change, Deed, Earlier, Fill, Found, Held, LastTurn, Line, Mark, Message as Later,
-    Named, News, NotGiven, Other, Outcome, Picture, Queue, Ran, Rests, Search, Sent, Server, Sheet,
-    Teller, Turn, Waits, above, files, now as clock,
+    Act, By, Change, Deed, Earlier, Fill, Found, Glance, Held, LastTurn, Line, Mark,
+    Message as Later, Named, News, NotGiven, Other, Outcome, Picture, Queue, Ran, Rests, Search,
+    Sent, Server, Sheet, Teller, Turn, Waits, above, files, now as clock,
 };
 use desk_words::{say, text};
 use serde::Serialize;
@@ -42,6 +46,8 @@ use std::time::{Duration, Instant, SystemTime};
 
 /// The shortest time between two pieces for the panel: at most 40 a second.
 const PAUSE: Duration = Duration::from_millis(25);
+/// By this name Codex says that the rules of a conversation have changed.
+const RULES: &str = "thread/settings/updated";
 /// How long a server may take to end by itself when it is asked to.
 const POLITE: Duration = Duration::from_secs(5);
 /// The same, for each of its two steps, when the person takes back that everything is allowed.
@@ -311,6 +317,42 @@ struct Inner {
     /// Who is told how it stands, with its window and place, and what was told last.
     teller: Option<(String, String, Sender<News<Told>>)>,
     told: Option<AllTold>,
+    /// Who hears what is used, with its place.
+    uses: Option<(String, Uses)>,
+    used: Used,
+}
+
+/// What Codex has said of the tokens of this conversation since the server began.
+#[derive(Default)]
+struct Used {
+    /// The conversation began in this start of the server.
+    new: bool,
+    total: Option<Tokens>,
+    /// The questions of turns that this server had. It matters only when nobody knows what of the
+    /// total was counted before.
+    here: Tokens,
+    /// `total` is not told yet.
+    waits: bool,
+}
+
+impl Used {
+    fn hears(&mut self, total: Option<Tokens>, last: Option<Tokens>, in_turn: bool) {
+        // Codex can say the same once more.
+        if total.is_none() || total == self.total {
+            return;
+        }
+        (self.total, self.waits) = (total, true);
+        if let Some(last) = last.filter(|_| in_turn) {
+            self.here.input = self.here.input.saturating_add(last.input);
+            self.here.cached = self.here.cached.saturating_add(last.cached);
+            self.here.output = self.here.output.saturating_add(last.output);
+        }
+    }
+}
+
+fn sum(t: Tokens) -> Sum {
+    let sent = Some(t.input.saturating_sub(t.cached));
+    Sum { sent, answered: Some(t.output), cached: Some(t.cached), ..Sum::default() }
 }
 
 impl Inner {
@@ -397,9 +439,37 @@ impl Inner {
         }
     }
 
+    /// After a turn, and when nothing more will come.
+    fn tell_used(&mut self) {
+        let (Some((place, uses)), Some(total), Some(open)) =
+            (&self.uses, self.used.total, &self.top.conversation)
+        else {
+            return;
+        };
+        if !std::mem::take(&mut self.used.waits) {
+            return;
+        }
+        let model = open.model.clone();
+        let here = std::mem::take(&mut self.used.here);
+        let now = (here != Tokens::default()).then(|| (model.clone(), sum(here)));
+        // One counter for all models of the conversation.
+        let all = vec![Total { counter: String::new(), model, sum: sum(total) }];
+        let says = Says {
+            conversation: open.id.clone(),
+            new: self.used.new,
+            before: false,
+            all,
+            otherwise: Otherwise::Now(now.into_iter().collect()),
+        };
+        uses(place, says);
+    }
+
     /// Gives the panel what has changed since the last time, and tells how it stands.
     fn flush(&mut self) {
         self.tell();
+        if self.turn.is_none() {
+            self.tell_used();
+        }
         let now = (
             self.sheet.requests(),
             self.sheet.waiting(),
@@ -679,6 +749,15 @@ impl Inner {
         }
     }
 
+    /// The first that waits, whole, for an answer without opening the conversation. Nothing when that
+    /// one has to be answered here.
+    fn glance(&self) -> Option<Glance> {
+        if self.top.asks_trust.is_some() || self.codex.is_none() {
+            return None;
+        }
+        self.sheet.glance(|_, request| beside(request))
+    }
+
     /// A request begins to wait, with its place in the conversation.
     fn wait(
         &mut self,
@@ -831,9 +910,10 @@ impl Inner {
                 }
             }
             Event::Trouble { message, goes_on, .. } => self.sheet.trouble(message, goes_on),
-            Event::Fill { conversation, used, whole, .. } => {
+            Event::Fill { conversation, used, whole, total, last, .. } => {
                 if self.is_ours(&conversation) {
                     self.top().fill = Some(Fill { used, whole });
+                    self.used.hears(total, last, self.turn.is_some());
                 }
             }
             Event::Rerouted { conversation, model, .. } => {
@@ -853,6 +933,14 @@ impl Inner {
             Event::AccountChanged => {}
             Event::Unknown(Unknown { method, message, request }) => {
                 *self.top().unknown.entry(method.clone()).or_default() += 1;
+                // It says that some rules have changed, and not in a way that can be read: they can be ours.
+                if method == RULES
+                    && let Some(open) = &self.top.conversation
+                {
+                    let conversation = open.id.clone();
+                    let (approvals, sandbox) = Default::default();
+                    self.take(Event::Rules { conversation, reviewer: None, approvals, sandbox });
+                }
                 if let Some(id) = request {
                     let raw = message["params"].clone();
                     self.wait(id, None, |number| Entry::Cannot {
@@ -1232,6 +1320,7 @@ struct Talk {
     me: Me,
     judge: Option<Judge>,
     answers: Arc<Answers>,
+    untried: Arc<Untried>,
     /// What [`Talks::around`] was given, with the name of this place.
     around: Option<(String, Around)>,
     /// Told what the person chose, for this place.
@@ -1728,12 +1817,14 @@ impl Talk {
         let around = self.around.as_ref();
         let after = around
             .map(|(place, around)| around(place, &start.first_arguments, &mut start.variables));
-        let (codex, events) = match Codex::start(&start, &self.me) {
+        let (let_in, number) = self.is_let_in(&start);
+        let (codex, events) = match Codex::start_as(&start, &self.me, let_in) {
             Ok((codex, events)) => (Arc::new(codex), events),
             Err(error) => {
+                let problem = self.why_not(&start, number, error);
                 self.change(run, |inner| {
                     inner.top().server = Server::Failed;
-                    inner.not_opened(problem(error));
+                    inner.not_opened(problem);
                 });
                 return;
             }
@@ -1751,6 +1842,7 @@ impl Talk {
             inner.codex = Some(Arc::clone(&codex));
             inner.top().server = Server::Alive;
             inner.top().version = Some(format!("{a}.{b}.{c}"));
+            inner.top().untried = !codex.is_tried();
         });
         if known.is_none() {
             // Closed while it was starting.
@@ -1783,6 +1875,37 @@ impl Talk {
         }
         drop(codex);
         self.listen(run, &events);
+    }
+
+    /// Whether the person has let in this file of Codex, and its number.
+    fn is_let_in(&self, start: &Start) -> (bool, Option<String>) {
+        let number = Untried::number(&start.program);
+        let let_in = number.as_ref().is_some_and(|n| self.untried.is_let_in(&start.program, n));
+        (let_in, number)
+    }
+
+    /// Why this Codex did not start. A newer one than those that were tried is asked for its description first,
+    /// and then the person can let it in.
+    fn why_not(&self, start: &Start, number: Option<String>, error: Error) -> Problem {
+        let Error::Version(Some(found)) = &error else { return problem(error) };
+        let Some(number) = number.filter(|_| is_newer(found)) else { return problem(error) };
+        if self.untried.is_known(start, &number) {
+            return Problem::Untried { found: found.clone(), number };
+        }
+        Problem::Version { found: Some(found.clone()), checked: checked(), differs: true }
+    }
+
+    /// The person lets in the Codex that they were asked about, and the start goes on.
+    fn let_in(self: &Arc<Self>) -> Result<(), String> {
+        let inner = self.lock();
+        let Some(Problem::Untried { number, .. }) = &inner.top.problem else {
+            return Err(text("Вече е решено.", "This has already been decided.").into());
+        };
+        let (number, fresh) = (number.clone(), inner.fresh);
+        drop(inner);
+        let kept = self.untried.let_in(&self.what().start.program, &number);
+        kept.map_err(|e| not_remembered(&e))?;
+        self.start(fresh)
     }
 
     /// What Codex is told of the project at this start. Nothing when it is not started now: the person is
@@ -1985,6 +2108,7 @@ impl Talk {
             }
             // Codex has no commands that begin a message.
             let above = above::offered(inner.sheet.entries(), |_| false);
+            inner.used = Used { new: earlier.is_none(), ..Used::default() };
             let top = inner.top();
             (top.conversation, top.state) = (Some(open), Some(Doing::Idle));
             top.above = above;
@@ -2693,6 +2817,18 @@ impl Talk {
         });
     }
 
+    /// For what the person read outside the conversation: only when exactly that still waits.
+    fn decide_seen(&self, seen: &Glance, allows: bool) -> Result<(), String> {
+        let inner = self.lock();
+        let now = inner.glance().filter(|now| seen.is_still(now, allows));
+        let now = now.filter(|now| !allows || now.may()).ok_or(desk_talk::other_by_now())?;
+        let (how, decision) = match allows {
+            true => (Waits::Accepted, Decision::Accept),
+            false => (Waits::Declined, Decision::Decline),
+        };
+        self.settle_in(inner, now.number, how, |codex, id| codex.answer(id, decision), |_| {})
+    }
+
     fn decide(&self, number: u32, decision: Decision) -> Result<(), String> {
         let how = match decision {
             Decision::Accept => Waits::Accepted,
@@ -2726,8 +2862,20 @@ impl Talk {
         give: impl FnOnce(&Codex, &RequestId) -> Result<(), Error>,
         mark: impl FnOnce(&mut Entry),
     ) -> Result<(), String> {
+        self.settle_in(self.lock(), number, how, give, mark)
+    }
+
+    /// What is answered is taken in the lock in which the request was looked at. The request keeps its
+    /// number in Codex, and what it asks for does not change there.
+    fn settle_in(
+        &self,
+        inner: MutexGuard<'_, Inner>,
+        number: u32,
+        how: Waits,
+        give: impl FnOnce(&Codex, &RequestId) -> Result<(), Error>,
+        mark: impl FnOnce(&mut Entry),
+    ) -> Result<(), String> {
         let gone = text("Codex вече не чака това.", "Codex is no longer waiting for this.");
-        let inner = self.lock();
         let run = inner.run;
         let id = inner.sheet.of(number).map(|asked| asked.id.clone()).ok_or(gone)?;
         let codex = inner.codex.clone().ok_or(gone)?;
@@ -2776,6 +2924,7 @@ impl Talk {
         let mut inner = self.lock();
         inner.run += 1;
         inner.panel = None;
+        inner.tell_used();
         if let Some(codex) = inner.codex.take() {
             codex.end();
         }
@@ -3046,12 +3195,14 @@ fn said(error: &Error) -> String {
     }
 }
 
+/// The versions of Codex that the library was tried with.
+fn checked() -> Vec<String> {
+    CHECKED_VERSIONS.map(|(a, b)| format!("{a}.{b}")).into()
+}
+
 fn problem(error: Error) -> Problem {
     match error {
-        Error::Version(found) => Problem::Version {
-            found,
-            checked: CHECKED_VERSIONS.map(|(a, b)| format!("{a}.{b}")).into(),
-        },
+        Error::Version(found) => Problem::Version { found, checked: checked(), differs: false },
         Error::OtherReviewer { .. } => Problem::Reviewer,
         other => Problem::Other { why: said(&other) },
     }
@@ -3068,7 +3219,9 @@ pub struct Talks {
     keeper: Option<Keeper>,
     folders: Option<Folders>,
     around: Option<Around>,
+    uses: Option<Uses>,
     answers: Arc<Answers>,
+    untried: Arc<Untried>,
     /// How many panels came until now. Each has a number of its own in all places: one from before
     /// the closing of its place leaves when another is already there.
     panels: AtomicU32,
@@ -3084,7 +3237,9 @@ impl Talks {
             keeper: None,
             folders: None,
             around: None,
+            uses: None,
             answers: Arc::default(),
+            untried: Arc::default(),
             panels: AtomicU32::new(0),
         }
     }
@@ -3164,10 +3319,26 @@ impl Talks {
         self
     }
 
+    /// From now on `uses` hears what each conversation has used, with its place: when a turn has ended
+    /// and when it is closed, also after its panel is gone. It is called while the conversation is held,
+    /// so it may only hand the word on.
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
+        self
+    }
+
     /// From now on the answers of the person about what a project has set for Codex are kept in this file.
     /// Without it they are asked for once in each start of the program.
     pub fn trusting(mut self, file: PathBuf) -> Self {
         self.answers = Arc::new(Answers::at(file));
+        self
+    }
+
+    /// From now on it is kept in this file that the person has let in a Codex that was not tried. Beside it
+    /// Codex writes its description, in a folder that is gone afterwards: not below the folder for temporary
+    /// files. Without it they are asked once in each start of the program.
+    pub fn letting_in(mut self, file: PathBuf) -> Self {
+        self.untried = Arc::new(Untried::at(file));
         self
     }
 
@@ -3245,7 +3416,8 @@ impl Talks {
                 let top = Top { choice, missing: !there, ..Top::default() };
                 let hosted = self.may.is_some();
                 let project = what.project.clone();
-                let mut inner = Inner { teller, hosted, top, project, ..Inner::default() };
+                let uses = self.uses.clone().map(|uses| (place.into(), uses));
+                let mut inner = Inner { teller, hosted, top, project, uses, ..Inner::default() };
                 let record = match self.keep_of(owner, place).filter(|_| how.keep) {
                     Some(keep) => match Record::of(keep, place, FORM) {
                         Ok(record) => Some(record),
@@ -3278,6 +3450,7 @@ impl Talks {
                     me,
                     judge,
                     answers: Arc::clone(&self.answers),
+                    untried: Arc::clone(&self.untried),
                     around,
                     chosen,
                     record,
@@ -3534,6 +3707,12 @@ impl Talks {
         self.get(owner, place)?.trust(yes)
     }
 
+    /// The person lets in the newer Codex of [`Problem::Untried`]: for every conversation, until the file of the
+    /// program is another one.
+    pub fn let_in(&self, owner: &str, place: &str) -> Result<(), String> {
+        self.get(owner, place)?.let_in()
+    }
+
     /// The person has seen who is logged in now, and work can go on.
     pub fn account_seen(&self, owner: &str, place: &str) -> Result<(), String> {
         self.get(owner, place)?.account_seen();
@@ -3589,6 +3768,23 @@ impl Talks {
             return Some(what.into());
         }
         inner.sheet.first()?.1
+    }
+
+    /// The same whole, when it can be answered without opening the conversation: see [`Glance`].
+    pub fn glance(&self, owner: &str, place: &str) -> Option<Glance> {
+        self.get(owner, place).ok()?.lock().glance()
+    }
+
+    /// The person answered what [`Talks::glance`] gave. Nothing is answered when something else waits by
+    /// now. A "yes" is for this once.
+    pub fn decide_seen(
+        &self,
+        owner: &str,
+        place: &str,
+        seen: &Glance,
+        allows: bool,
+    ) -> Result<(), String> {
+        self.get(owner, place)?.decide_seen(seen, allows)
     }
 
     /// How much of its limits the account has used, as this conversation knows it.
@@ -3663,6 +3859,14 @@ mod tests {
             assert_eq!(inner.top.hold, Some(hold));
             inner.take(rules("on-request", "readOnly"));
             assert!(!inner.not_ours());
+            // Rules that have changed and cannot be read count as wider.
+            inner.take(Event::Unknown(Unknown {
+                request: None,
+                method: RULES.into(),
+                message: json!({ "method": RULES, "params": {} }),
+            }));
+            assert!(inner.not_ours());
+            inner.take(rules("on-request", "readOnly"));
             assert_eq!(inner.top.hold, Some(hold));
         }
     }

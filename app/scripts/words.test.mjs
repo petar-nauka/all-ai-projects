@@ -42,7 +42,7 @@ test("what is told without a page is in both languages too", async () => {
   };
   const [bg, en] = [await inLanguage("bg", all), await inLanguage("en", all)];
   assert.deepEqual(en.filter((text) => CYRILLIC.test(text)), []);
-  assert.deepEqual(bg.filter((text) => !CYRILLIC.test(text)), ["Claude Code", "Codex", "OpenCode"]);
+  assert.deepEqual(bg.filter((text) => !CYRILLIC.test(text)), ["Claude Code", "Codex"]);
 });
 
 test("the request to the lead session begins with its empty line, and is whole in one language", async () => {

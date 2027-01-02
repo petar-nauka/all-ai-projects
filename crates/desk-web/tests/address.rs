@@ -107,6 +107,29 @@ fn it_goes_with_its_headers_and_the_key_in_its_own_line() {
 }
 
 #[test]
+fn a_page_under_an_address_is_asked_with_get() {
+    let base = Address::of("https://api.example.com/v1").unwrap();
+    assert_eq!(base.under("/models"), Address::of("https://api.example.com/v1/models"));
+    let bare = Address::of("https://api.example.com").unwrap();
+    assert_eq!(bare.under("/models"), Address::of("https://api.example.com/models"));
+    for bad in ["models", "/a?b", "/a b", "/a#b", "/a\\b", ""] {
+        assert_eq!(base.under(bad), None, "{bad}");
+    }
+    assert_eq!(Address::of("https://api.example.com/v1?a=1").unwrap().under("/models"), None);
+
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    drop(listener);
+    let (_, told) = server(&format!("127.0.0.1:{port}"), GOOD);
+    let here = Address::of(&format!("http://127.0.0.1:{port}/v1")).unwrap();
+    let asked = Ask { verb: Verb::Get, body: b"", ..PLAIN };
+    let (reply, _) = all(&here.under("/models").unwrap(), &asked);
+    assert_eq!(reply.end, End::Whole);
+    let heard = told.recv().unwrap();
+    assert!(heard.starts_with("GET /v1/models HTTP/1.1\r\n"), "{heard}");
+}
+
+#[test]
 fn it_is_led_nowhere_with_the_key() {
     let (elsewhere, asked) = server("127.0.0.1:0", GOOD);
     let _ = elsewhere;

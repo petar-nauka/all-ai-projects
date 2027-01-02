@@ -48,6 +48,8 @@ pub struct Days {
     /// The projects about which a question is under way, also one that nobody waits for any more.
     busy: Arc<Mutex<HashSet<i64>>>,
     turns: OnTurns,
+    /// What each project costs stands on the same hours.
+    costs: crate::costs::Work,
 }
 
 fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -56,8 +58,10 @@ fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Days {
     pub fn new(root: &Path) -> Self {
+        let recorder = Recorder::new(&root.join(FOLDER), Windows);
         Self {
-            recorder: Arc::new(Recorder::new(&root.join(FOLDER), Windows)),
+            costs: crate::costs::Work::new(root, recorder.today()),
+            recorder: Arc::new(recorder),
             told: Mutex::default(),
             asks: Mutex::default(),
             busy: Arc::default(),
@@ -88,6 +92,10 @@ impl Days {
         let (done, over) = channel();
         let _ = tell.send(Word::End(done));
         let _ = over.recv_timeout(LAST_WAIT);
+    }
+
+    pub fn work(&self) -> &crate::costs::Work {
+        &self.costs
     }
 
     pub fn recorder(&self) -> &Recorder<Windows> {
@@ -302,7 +310,11 @@ pub fn record_days(desk: State<'_, Arc<Desk>>, on: bool) -> Result<(), String> {
 
 #[tauri::command(async)]
 pub fn erase_days(desk: State<'_, Arc<Desk>>) -> Result<(), String> {
-    desk.days.recorder.erase().map_err(|e| e.to_string())
+    let words = |e: std::io::Error| e.to_string();
+    // What was on its way is counted before, and does not come back after it.
+    desk.days.costs.count();
+    desk.days.recorder.erase().map_err(words)?;
+    desk.days.costs.costs().erase_hours().map_err(words)
 }
 
 #[cfg(test)]

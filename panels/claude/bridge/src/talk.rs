@@ -11,18 +11,19 @@ use crate::kept::{FORM, Head, Kept, KeptError, With, body};
 use crate::trust::Trusted;
 use crate::view::{
     Choice, Did, EFFORTS, Entry, LIMIT, Open, Own, Problem, QUESTION, SERVER_ENDED, Top, Update,
-    Who, answered, cause, cause_with, command, commands, did, models, moves, questions,
+    Who, answered, beside, cause, cause_with, command, commands, did, models, moves, questions,
     refuses_model, request, takes, wrote,
 };
 use desk_claude::{
     About, Answer, Block, Claude, Conversation, Decision, Denied, ENDED_BY_DESK, Error, Event,
-    Limit, Message, Mode, Notice, Permission, RequestId, Speaker, Start, TurnEnd, Usage,
+    Limit, Message, Mode, Notice, Permission, RequestId, Speaker, Start, Tokens, TurnEnd, Usage,
     background_of, commands_of, mode_of,
 };
+use desk_costs::{Otherwise, Says, Sum, Total, Uses};
 use desk_talk::kept::{Files, Keep, Record};
 use desk_talk::{
-    Act, By, Deed, Earlier, Found, Held, LastTurn, Line, Mark, Message as Later, Named, News,
-    NotGiven, Other, Outcome, Picture, Queue, Ran, Rests, Search, Sent, Server, Sheet, Spot,
+    Act, By, Deed, Earlier, Found, Glance, Held, LastTurn, Line, Mark, Message as Later, Named,
+    News, NotGiven, Other, Outcome, Picture, Queue, Ran, Rests, Search, Sent, Server, Sheet, Spot,
     Teller, Turn, Waits, above, drops, files, now as clock,
 };
 use desk_words::{say, text};
@@ -32,7 +33,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::ffi::OsString;
 use std::hash::{BuildHasher, RandomState};
 use std::os::windows::io::BorrowedHandle;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
@@ -102,6 +103,8 @@ pub struct Standing {
     /// How much of what Claude started works in the background, also between the turns: an end of
     /// the program cuts it.
     pub background: usize,
+    /// Who approves what Claude wants to do now.
+    pub who: Who,
 }
 
 /// What the person writes to Claude.
@@ -378,6 +381,10 @@ struct Inner {
 
     teller: Option<(String, String, Sender<News<Told>>)>,
     told: Option<Last>,
+    /// Who hears what is used, with its place.
+    counts: Option<(String, Uses)>,
+    /// The conversation began in this start of the program.
+    new: bool,
 }
 
 impl Inner {
@@ -429,6 +436,8 @@ impl Inner {
             last: self.top.last,
             handed: self.handed(),
             background: self.top.background,
+            // While Claude Code is asked for another one, nobody can say that it is the person.
+            who: if self.top.asked_who.is_some() { Who::Claude } else { self.top.who },
         }
     }
 
@@ -454,6 +463,15 @@ impl Inner {
                 .into(),
             ),
         })
+    }
+
+    /// The first that waits, whole, for an answer without opening the conversation. Nothing when that
+    /// one has to be answered here.
+    fn glance(&self, project: &Path) -> Option<Glance> {
+        if self.top.asks_trust.is_some() || self.stop || self.claude.is_none() {
+            return None;
+        }
+        self.sheet.glance(|_, request| beside(request, project))
     }
 
     /// What the first that waits is.
@@ -956,12 +974,16 @@ impl Inner {
                 if self.top.turn == Some(Turn::Asked) {
                     self.begins();
                 }
+                let mut other = false;
                 if let Some(open) = &mut self.top().conversation {
                     if let Some(id) = started.conversation {
+                        other = open.id != id;
                         open.id = id;
                     }
                     open.version = started.version;
                 }
+                // Nobody knows whether another one in the same start counts from nothing.
+                self.new &= !other;
                 if let Some(mode) = started.permission_mode {
                     self.works_in(mode);
                 }
@@ -1188,8 +1210,44 @@ impl Inner {
         }
     }
 
+    /// The program says it of the whole conversation, so nothing is added up here.
+    fn used(&mut self, end: &TurnEnd) {
+        let (Some((place, uses)), Some(open)) = (&self.counts, &self.top.conversation) else {
+            return;
+        };
+        if end.all.is_empty() {
+            return;
+        }
+        // Another service need not say how much it read from its memory.
+        let of_service = self.top.service.is_some();
+        let sum = |t: Tokens| {
+            let new = t.input.saturating_add(t.written);
+            let answered = Some(t.output);
+            if of_service {
+                Sum { whole: Some(new.saturating_add(t.read)), answered, ..Sum::default() }
+            } else {
+                Sum { sent: Some(new), answered, cached: Some(t.read), ..Sum::default() }
+            }
+        };
+        let now = end.tokens.map(|t| (open.model.clone().unwrap_or_default(), sum(t)));
+        let all = end.all.iter().map(|(model, t)| Total {
+            counter: model.clone(),
+            model: model.clone(),
+            sum: sum(*t),
+        });
+        let says = Says {
+            conversation: open.id.clone(),
+            new: self.new,
+            before: false,
+            all: all.collect(),
+            otherwise: Otherwise::Now(now.into_iter().collect()),
+        };
+        uses(place, says);
+    }
+
     fn turn_ended(&mut self, end: TurnEnd) {
         self.begins();
+        self.used(&end);
         // A turn that was over before the stop came to it has ended by itself.
         let by_person = self.stop && (end.is_error || self.stopped);
         if by_person {
@@ -1788,6 +1846,7 @@ impl Talk {
             inner.again = false;
             (inner.left, inner.named, inner.greeted) = (None, false, false);
             (inner.resumed, inner.returns, inner.returned) = (goes_on, goes_on, None);
+            inner.new = !goes_on;
             inner.terminal.clear();
             if !goes_on {
                 inner.written = false;
@@ -2409,6 +2468,19 @@ impl Talk {
         Ok(())
     }
 
+    /// The same for what the person read outside the conversation: only when exactly that still waits.
+    fn decide_seen(&self, seen: &Glance, allows: bool) -> Result<(), String> {
+        let project = self.what().project.clone();
+        let inner = self.lock();
+        let now = inner.glance(&project).filter(|now| seen.is_still(now, allows));
+        let now = now.filter(|now| !allows || now.may()).ok_or(desk_talk::other_by_now())?;
+        let decided = match allows {
+            true => (Waits::Accepted, Decision::Allow),
+            false => (Waits::Declined, Decision::Refuse(no_words().into())),
+        };
+        self.settle_in(inner, now.number, |_| Ok(decided))
+    }
+
     /// The answers of the person to a question of Claude, by the numbers of its parts.
     fn reply(&self, number: u32, answers: &BTreeMap<String, String>) -> Result<(), String> {
         self.settle(number, |asked| {
@@ -2425,13 +2497,23 @@ impl Talk {
     }
 
     /// Gives Claude Code what the person decided, once. **The only place in the panel from which
-    /// a request for permission is answered**, and only [`Talk::decide`] and [`Talk::reply`] come here.
+    /// a request for permission is answered**, and only [`Talk::decide`], [`Talk::decide_seen`] and
+    /// [`Talk::reply`] come here.
     fn settle(
         &self,
         number: u32,
         how: impl FnOnce(&Asked) -> Result<(Waits, Decision), &'static str>,
     ) -> Result<(), String> {
-        let mut inner = self.lock();
+        self.settle_in(self.lock(), number, how)
+    }
+
+    /// In the lock in which the request was looked at.
+    fn settle_in(
+        &self,
+        mut inner: MutexGuard<'_, Inner>,
+        number: u32,
+        how: impl FnOnce(&Asked) -> Result<(Waits, Decision), &'static str>,
+    ) -> Result<(), String> {
         let asked = inner.sheet.of(number).cloned().ok_or(gone())?;
         let claude = inner.claude.clone().ok_or(gone())?;
         if inner.stop {
@@ -2698,6 +2780,7 @@ pub struct Talks {
     may: Option<May>,
     pays: Option<Pays>,
     around: Option<Around>,
+    uses: Option<Uses>,
     /// Who approves in the next new conversation of a place that is not open: see [`Talks::will_approve`].
     next: Mutex<HashMap<String, Who>>,
     /// How many panels came until now. Each has a number of its own in all places: one from before
@@ -2717,6 +2800,7 @@ impl Talks {
             may: None,
             pays: None,
             around: None,
+            uses: None,
             next: Mutex::default(),
             panels: AtomicU32::new(0),
         }
@@ -2783,6 +2867,14 @@ impl Talks {
         around: impl Fn(&str, &mut Vec<(OsString, OsString)>) -> After + Send + Sync + 'static,
     ) -> Self {
         self.around = Some(Arc::new(around));
+        self
+    }
+
+    /// From now on `uses` hears what each conversation has used, with its place: when a turn has ended
+    /// and when it is closed, also after its panel is gone. It is called while the conversation is held,
+    /// so it may only hand the word on.
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
         self
     }
 
@@ -2860,7 +2952,8 @@ impl Talks {
                 let now = what().ok_or(text("Това не е в списъка.", "This is not in the list."))?;
                 let there = is_there(&now);
                 let teller = self.teller.to().map(|to| (owner.into(), place.into(), to));
-                let mut inner = Inner { teller, ..Inner::default() };
+                let counts = self.uses.clone().map(|uses| (place.into(), uses));
+                let mut inner = Inner { teller, counts, ..Inner::default() };
                 inner.top.missing = !there;
                 inner.top.service.clone_from(&now.service);
                 let record = match self.keep_of(owner, place).filter(|_| how.keep) {
@@ -3187,6 +3280,26 @@ impl Talks {
     pub fn asks(&self, owner: &str, place: &str) -> Option<String> {
         let talk = self.get(owner, place).ok()?;
         talk.lock().asks()
+    }
+
+    /// The same whole, when it can be answered without opening the conversation: see [`Glance`].
+    pub fn glance(&self, owner: &str, place: &str) -> Option<Glance> {
+        let talk = self.get(owner, place).ok()?;
+        let project = talk.what().project.clone();
+        let inner = talk.lock();
+        inner.glance(&project)
+    }
+
+    /// The person answered what [`Talks::glance`] gave. Nothing is answered when something else waits by
+    /// now. A "yes" is for this once.
+    pub fn decide_seen(
+        &self,
+        owner: &str,
+        place: &str,
+        seen: &Glance,
+        allows: bool,
+    ) -> Result<(), String> {
+        self.get(owner, place)?.decide_seen(seen, allows)
     }
 
     /// What Claude Code has said of the limits of the account in this conversation, each kind once.

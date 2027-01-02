@@ -141,6 +141,8 @@ fn main() {
                         .map(|p| desk_secrets_bridge::Tick { number: p.number, folder: p.folder });
                     let draft = Draft {
                         name: name.into(),
+                        address: String::new(),
+                        note: String::new(),
                         value: Some(value.into()),
                         all: false,
                         projects: projects.collect(),

@@ -1,6 +1,7 @@
 //! One running server: its process, the lines in both directions, and the calls.
 
 use crate::error::Error;
+use crate::known::is_newer;
 use crate::message::{
     Account, Approval, Asked, Conversation, Decision, Event, Found, Limit, Message, Model, Named,
     Question, RESOLVED, RequestId, Rules, Settings, Skill, Unknown, is_full, login_refused,
@@ -126,6 +127,13 @@ impl Codex {
     /// Starts `app-server` and makes the first exchange. The receiver gives all events and
     /// must be read: they gather in memory until then.
     pub fn start(what: &Start, me: &Me) -> Result<(Self, Receiver<Event>), Error> {
+        Self::start_as(what, me, false)
+    }
+
+    /// As [`Codex::start`]. With `let_in` a version that is [newer](crate::is_newer) than those that were tried
+    /// starts too: only when the person has let in exactly this file, after [`is_known`](crate::is_known) has
+    /// said that its messages are the ones of this library.
+    pub fn start_as(what: &Start, me: &Me, let_in: bool) -> Result<(Self, Receiver<Event>), Error> {
         check(what)?;
         let mut command = Command::new(&what.program);
         command
@@ -183,8 +191,9 @@ impl Codex {
         };
         codex.version = version(&answer)?;
         let (major, minor, patch) = codex.version;
-        if !CHECKED_VERSIONS.contains(&(major, minor)) {
-            return Err(Error::Version(Some(format!("{major}.{minor}.{patch}"))));
+        let named = format!("{major}.{minor}.{patch}");
+        if !codex.is_tried() && !(let_in && is_newer(&named)) {
+            return Err(Error::Version(Some(named)));
         }
         codex.send(&json!({ "method": "initialized" }))?;
         Ok((codex, receiver))
@@ -193,6 +202,11 @@ impl Codex {
     /// The version that the server gave in the first exchange.
     pub fn version(&self) -> (u32, u32, u32) {
         self.version
+    }
+
+    /// Whether the library was tried with this version. When not, the person has let it in.
+    pub fn is_tried(&self) -> bool {
+        CHECKED_VERSIONS.contains(&(self.version.0, self.version.1))
     }
 
     /// Who is logged in, as Codex has it on this computer. It asks for no new token.

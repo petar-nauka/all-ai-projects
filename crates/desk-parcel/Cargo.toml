@@ -13,6 +13,7 @@ description = "A project of Project Desk in one file: out, checked, and in again
 doctest = false
 
 [dependencies]
+desk-keys-in-files = { path = "../desk-keys-in-files" }
 desk-words = { path = "../desk-words" }
 flate2 = "1"
 serde = { version = "1", features = ["derive"] }

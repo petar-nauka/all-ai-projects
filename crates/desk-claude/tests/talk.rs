@@ -8,6 +8,7 @@ use common::{
 };
 use desk_claude::{
     Block, Claude, Conversation, Decision, ENDED_BY_DESK, Error, Event, Permission, Speaker, State,
+    Tokens,
 };
 use serde_json::{Value, json};
 use std::os::windows::io::{AsHandle, OwnedHandle};
@@ -152,7 +153,13 @@ fn an_answer_comes_in_parts_and_in_its_order() {
     assert_eq!((whole.from, &whole.helper_of, &whole.error), (Speaker::Claude, &None, &None));
     assert!(whole.blocks == [Block::Text(words.into())]);
     assert_eq!((&*end.kind, end.is_error, end.text.as_deref()), ("success", false, Some(words)));
-    assert_eq!(end.usage, json!({ "input_tokens": 3, "output_tokens": 4 }));
+    let usage = json!({ "input_tokens": 3, "output_tokens": 4, "cache_creation_input_tokens": 10,
+        "cache_read_input_tokens": 100 });
+    assert_eq!(end.usage, usage);
+    let turn = Tokens { input: 3, written: 10, read: 100, output: 4 };
+    assert_eq!(end.tokens, Some(turn));
+    let small = Tokens { input: 1, output: 1, ..Tokens::default() };
+    assert_eq!(end.all, [("stand-in-large".into(), turn), ("stand-in-small".into(), small)]);
     assert_eq!(end.cost_usd, Some(0.25));
     assert!(run.claude.unknown().is_empty());
 }

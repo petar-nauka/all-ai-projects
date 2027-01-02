@@ -55,7 +55,15 @@ fn begun() -> (TempDir, SecretsDesk, StandIn, Projects) {
 }
 
 fn draft(name: &str, value: Option<&str>, projects: Vec<Tick>) -> Draft {
-    Draft { name: name.into(), value: value.map(Into::into), all: false, projects, ask: false }
+    Draft {
+        name: name.into(),
+        address: String::new(),
+        note: String::new(),
+        value: value.map(Into::into),
+        all: false,
+        projects,
+        ask: false,
+    }
 }
 
 fn for_all(name: &str, value: Option<&str>, projects: Vec<Tick>) -> Draft {
@@ -89,6 +97,34 @@ fn a_secret_says_which_accounts_are_paid_with_it() {
         assert_eq!(row.accounts, paid, "{}", row.name);
     }
     assert!(rows.iter().any(|row| row.number == 1));
+}
+
+#[test]
+fn the_address_and_the_note_are_kept_and_changed_without_the_value() {
+    let (_folder, desk, ..) = begun();
+    let with = |address: &str, note: &str, value| Draft {
+        address: address.into(),
+        note: note.into(),
+        ..for_all("n8n", value, vec![])
+    };
+    let of = || desk.list().unwrap().secrets.remove(0);
+    let first = with("https://n8n.example.com", "header X-N8N-API-KEY", Some(VALUE));
+    let number = desk.keep(None, first).unwrap();
+    assert_eq!((&*of().address, &*of().note), ("https://n8n.example.com", "header X-N8N-API-KEY"));
+    let since = of().value_since;
+    desk.keep(Some(number), with("https://new.example.com", "", None)).unwrap();
+    assert_eq!((&*of().address, &*of().note), ("https://new.example.com", ""));
+    assert_eq!(of().value_since, since);
+
+    // Sessions see both, so the value may not stand there, not even one that was kept before.
+    for draft in [with(VALUE, "", None), with("", &format!("x {VALUE}"), None)] {
+        assert_eq!(kind(desk.keep(Some(number), draft)), "valueInNote");
+    }
+    let named = draft(VALUE, None, vec![]);
+    assert_eq!(kind(desk.keep(Some(number), named)), "valueInNote");
+    assert_eq!(kind(desk.keep(Some(number), with("", "a\nb", None))), "badNote");
+    assert_eq!(kind(desk.keep(Some(number), with("", &"x".repeat(1000), None))), "longNote");
+    assert_eq!(of().address, "https://new.example.com");
 }
 
 #[test]

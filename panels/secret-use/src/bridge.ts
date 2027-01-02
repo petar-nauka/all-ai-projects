@@ -30,7 +30,7 @@ export type How = { exit: number } | "stopped_by_user" | "session_over" | "asker
 export type Ended = Run & { how: How; at: number };
 /** `closed`: the session may not ask any more. `server`: it is of the key of an MCP server. */
 /** Of a helper it is `helper`, and `words` is empty. */
-export type Note = { session: string; words: string; helper: HelperNote | null; closed: boolean; read: boolean; server: boolean };
+export type Note = { session: string; words: string; helper: HelperNote | null; closed: boolean; read: boolean; server: boolean; /** It got the names in a `.env`. Such a one stands beside any other of its session. */ names: boolean };
 export type Now = { questions: Question[]; running: Run[]; ended: Ended[]; notes: Note[]; helpers: HelpersNow };
 export type Said = "once" | "untilTheEnd" | "no";
 

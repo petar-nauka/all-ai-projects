@@ -555,6 +555,7 @@ name = "desk-files-bridge"
 version = "0.1.0"
 dependencies = [
  "desk-files",
+ "desk-keys-in-files",
  "serde",
  "tauri",
  "tauri-plugin",
@@ -574,6 +575,13 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tempfile",
+]
+
+[[package]]
+name = "desk-keys-in-files"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
 ]
 
 [[package]]

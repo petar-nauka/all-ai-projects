@@ -160,11 +160,11 @@ test("the text of nothing but these is taken from a session, and nothing is sent
   assert.match(root("app/src/lib/Overview.svelte"), /put: \(text: string\) => room\.giveIdea\(/);
 });
 
-// The public copy has no way back: nobody outside had 0.5.1.
-const noWayBack = !existsSync(new URL("../../../portable/back-to-051.cmd", import.meta.url));
-test("the way back to 0.5.1 knows the newest form of the database", { skip: noWayBack }, () => {
+// The public copy of the source has no way back.
+const noWayBack = !existsSync(new URL("../../../portable/back-to-061.cmd", import.meta.url));
+test("the way back to 0.6.1 knows the newest form of the database", { skip: noWayBack }, () => {
   const forms = +/const CHANGES: \[&str; (\d+)\]/.exec(root("app/src-tauri/crates/desk-core/src/projects.rs"))[1];
-  assert.equal(+/\$NEWEST_FORM = (\d+)/.exec(root("portable/back-to-051.cmd"))[1], forms);
+  assert.equal(+/\$NEWEST_FORM = (\d+)/.exec(root("portable/back-to-061.cmd"))[1], forms);
   const ofTasks = +/const CHANGES: \[&str; (\d+)\]/.exec(root("crates/desk-tasks/src/store.rs"))[1];
-  assert.equal(+/\$TASKS_NEWEST = (\d+)/.exec(root("portable/back-to-051.cmd"))[1], ofTasks);
+  assert.equal(+/\$TASKS_NEWEST = (\d+)/.exec(root("portable/back-to-061.cmd"))[1], ofTasks);
 });

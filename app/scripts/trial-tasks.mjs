@@ -130,7 +130,7 @@ await trial(async () => {
   };
   /** The place of the tasks is on, whatever is there. */
   const toTasks = async () => {
-    if (!(await has("[data-do=tasks][aria-pressed=true]"))) await w.click("[data-do=tasks]");
+    if (!(await has("[data-do=together][aria-pressed=true]"))) await w.beside("tasks");
     await appears(".tasks");
   };
 
@@ -142,7 +142,7 @@ await trial(async () => {
 
   console.log("A project without a lead session");
   await go(1);
-  await w.click("[data-do=tasks]");
+  await w.beside("tasks");
   const noLead = `document.querySelector(".tasks .list")?.innerText.includes("„Направи водеща“")`;
   await w.until(noLead);
   check("the place says once how to name one, and offers nobody's proposal", [(await w.js(`document.querySelector(".places > section:last-child").innerText`)).split("водеща“").length - 1, await has("[data-view=create]"), await has("[data-do=request]")], [1, false, false]);
@@ -461,7 +461,7 @@ await trial(async () => {
 
   console.log("A project with tasks is removed");
   await go(0);
-  await w.click("li[data-project='2'] [data-do=ask]");
+  await w.ofProject(2, "remove");
   await appears("li[data-project='2'] [data-what=tasks]");
   check("the question says how many tasks go with it", (await words("li[data-project='2'] [data-what=tasks]")).startsWith("Задачи в него: 4."));
   await w.click("li[data-project='2'] [data-do=remove]");
@@ -482,12 +482,12 @@ await trial(async () => {
   check("each session that runs has its row, three of Claude Code and two conversations with Codex", [await w.js(`document.querySelectorAll("[data-kind=place]").length`), agents().length], [5, 7]);
   await w.click("footer details summary");
   await w.click("#tab-overview");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=tasks]");
   await sleep(2500);
   check("Диагностика: opened, with the count of each state, and the processes", [await words("[data-what=tasks]"), await words("[data-diagnostic]")], ["Отворени. готова: 2, спряна: 1, в опашката: 4, чака те: 1", "Задачи в работа: 0 · подадени: 0 · живи процеси: 7 · в опашката: 4"]);
   await w.picture("13-diagnostics");
-  await w.click(".page > header button");
+  await w.click("#tab-overview");
 
   console.log("A session that tells nothing: Codex in a terminal");
   await go(1);
@@ -563,14 +563,14 @@ await trial(async () => {
   check("what waited for an answer is cut, and nobody waits for the user", [await has("h3[data-part=waits]"), await has("h3[data-part=failed]"), titleOf(w.pid)], [false, true, NAME]);
 
   console.log("The project is removed, now that nothing of it is in work");
-  await w.click("li[data-project='2'] [data-do=ask]");
+  await w.ofProject(2, "remove");
   await appears("li[data-project='2'] [data-what=tasks]");
   await w.click("li[data-project='2'] [data-do=remove]");
   await goes("li[data-project='2']");
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=tasks]");
   check("its tasks went with it", await words("[data-what=tasks]"), "Отворени. готова: 2, спряна: 1, в опашката: 1");
-  await w.click(".page > header button");
+  await w.click("#tab-overview");
 
   console.log("A sudden end");
   await go(1);
@@ -619,7 +619,7 @@ await trial(async () => {
   await appears('[data-draft="3"]');
   check("after the start it is there with the correction, and nothing was approved", [await value(draft(0, "name")), await got("claude-personal")], ["Каталог с поправка", ""]);
   await go(0);
-  await w.click("li[data-project='1'] [data-do=ask]");
+  await w.ofProject(1, "remove");
   await appears("li[data-project='1'] [data-what=proposal]");
   check("the question before the project is removed names the proposal too", await words("li[data-project='1'] [data-what=proposal]"), "Предложение за задачи, което не е одобрено. То ще се изтрие, заедно с поправките ти.");
   await w.close();
@@ -645,7 +645,7 @@ await trial(async () => {
   await w.line("exit 0");
   await says(1, "Приключила");
   await go(0);
-  await w.click("#diagnostics");
+  await w.page("#diagnostics");
   await appears("[data-what=tasks]");
   check("Диагностика says it too", await words("[data-what=tasks]"), "Не са отворени: Записът на задачите не може да се прочете. Нищо не е променено в него.");
   await w.close();

@@ -92,18 +92,18 @@ await trial(async () => {
   check("„Общ преглед“ is in front", await w.js(`document.querySelector("#tab-overview").ariaSelected`), "true");
 
   console.log("Into a group and out of it, by the menu");
-  check("the menu of a tab", await menuOf(tab(1)), ["move", "ideas", "close"]);
-  await menuOf(tab(1), "move");
+  check("the menu of a tab", await menuOf(tab(1)), ["settings", "helpers", "ideas", "harness", "favourite", "group", "versions", "copies", "save", "open", "close", "remove"]);
+  await menuOf(tab(1), "group");
   await w.click("dialog [data-field=group]");
   await w.type("Работа");
   await w.click("dialog [data-do=act]");
   await becomes("a new group stands with its name before its project", ROW, "Работа+1 1 2 3");
-  await menuOf(tab(3), "move");
+  await menuOf(tab(3), "group");
   await w.click("dialog input[type=radio][value='0']");
   await w.click("dialog [data-do=act]");
   await becomes("a second one goes to it, from its other end", ROW, "Работа+2 1 3 2");
   check("written, the same group as in the list on the left", [await groupOf(1), await groupOf(3), await groupOf(2)], ["Работа", "Работа", ""]);
-  check("the menu has one more there", await menuOf(tab(3)), ["move", "out", "ideas", "close"]);
+  check("the menu has one more there", await menuOf(tab(3)), ["settings", "helpers", "ideas", "harness", "favourite", "group", "out", "versions", "copies", "save", "open", "close", "remove"]);
   await menuOf(tab(3), "out");
   await becomes("out again: it stands alone", ROW, "Работа+1 1 3 2");
   check("written", await groupOf(3), "");

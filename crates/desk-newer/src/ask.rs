@@ -1,5 +1,6 @@
 //! Whom to ask, and what its answer is. The request itself goes by `desk-web`.
 
+use crate::read::Version;
 use desk_web::{End, Request};
 use std::time::{Duration, Instant};
 
@@ -9,6 +10,9 @@ const HEADERS: [(&str, &str); 2] =
     [("Accept", "application/vnd.github+json"), ("X-GitHub-Api-Version", "2026-03-10")];
 /// More than this is no answer to the question.
 const MOST: usize = 1024 * 1024;
+/// The names of the versions of OpenCode for Windows at npm, and nothing else of it: about a hundred bytes,
+/// `{"latest":"2.7.0",…}`. The form was read on 2027-01-01.
+const OPENCODE: &str = "/-/package/@opencode%2fcli-windows-x64/dist-tags";
 
 /// `account/name`, as GitHub writes them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +49,8 @@ impl Repository {
 pub enum Server {
     /// By `https` alone, with a certificate that Windows trusts.
     GitHub,
+    /// The registry of npm, as `GitHub` is asked.
+    Npm,
     /// One of ours on this computer, for the tests and the trials: 127.0.0.1 and this port, never
     /// through a proxy.
     Here(u16),
@@ -54,6 +60,7 @@ impl Server {
     fn there(self) -> desk_web::Server {
         match self {
             Self::GitHub => desk_web::Server::Web("api.github.com"),
+            Self::Npm => desk_web::Server::Web("registry.npmjs.org"),
             Self::Here(port) => desk_web::Server::Here(port),
         }
     }
@@ -113,6 +120,32 @@ pub fn ask(server: Server, repository: &Repository, patience: Patience) -> Answe
     Answer::Strange
 }
 
+/// The newest version of OpenCode, as npm says it. Asks once, and goes nowhere else. Nothing when it did not say
+/// one that is surely a number: then there is nothing to tell. Waits for the network, as [`ask`].
+pub fn ask_opencode(server: Server, patience: Patience) -> Option<Version> {
+    let headers = [("Accept", "application/json")];
+    // The name says nothing of the user, and not which program this is.
+    let request = Request {
+        name: "desktop-client",
+        path: OPENCODE,
+        headers: &headers,
+        key: None,
+        body: None,
+    };
+    let patience = desk_web::Patience { step: patience.step, all: patience.all };
+    let mut all = Vec::new();
+    let came =
+        desk_web::ask(server.there(), &request, patience, &|| false, &mut |status, piece| {
+            all.extend_from_slice(piece);
+            status == 200 && all.len() <= MOST
+        });
+    if came.status != Some(200) || came.end != End::Whole {
+        return None;
+    }
+    let said: serde_json::Value = serde_json::from_slice(&all).ok()?;
+    Version::new(said["latest"].as_str()?)
+}
+
 enum Got {
     Answer(Answer),
     Led(String),
@@ -163,6 +196,14 @@ mod tests {
         assert_eq!(
             repository().page(),
             "https://github.com/some-account/Some.Program_2/releases/latest"
+        );
+    }
+
+    #[test]
+    fn npm_is_asked_by_https_at_one_address() {
+        assert_eq!(
+            Server::Npm.there().start() + OPENCODE,
+            "https://registry.npmjs.org/-/package/@opencode%2fcli-windows-x64/dist-tags"
         );
     }
 

@@ -11,23 +11,30 @@
   import { HelpersToday, readNote, secretUses } from "../../../panels/secret-use/src";
   import Sign from "../../../theme/signs/Sign.svelte";
   import AccountCheck from "./AccountCheck.svelte";
+  import EnvTried from "./EnvTried.svelte";
   import { askInTalk, loginOf, type Moment, parts, when } from "./accounts";
   import { shortOfAccount } from "./all-limits";
   import { allLimits } from "./everyLimit.svelte";
-  import { accountName, hasText, openAddress, planSession, programAndAccount, type OtherModel, type Plan, type Project, type Session, type Way } from "./desk";
+  import { accountName, hasText, openAddress, planSession, programAndAccount, type Client, type OtherModel, type Plan, type Project, type Session, type Way } from "./desk";
   import { mayWork, stateOf } from "./marks";
   import HourLine from "./messages/HourLine.svelte";
   import MessageLine from "./messages/MessageLine.svelte";
+  import WorksIn from "./copies/WorksIn.svelte";
+  import { K } from "./copies/words";
   import EarlyText from "./EarlyText.svelte";
   import { F } from "./firstWords";
+  import { C } from "./modelChoiceWords";
+  import { CLOUD, HERE } from "./modelPlaces";
   import ProcessButtons from "./ProcessButtons.svelte";
   import ProgramChoice from "./ProgramChoice.svelte";
   import Updates from "./Updates.svelte";
-  import { freshWords, goesOn, hasNoKey, otherModelOf, payForStart, payWords, W as Other, whoAnswers, type Held } from "./otherModels";
-  import OtherModelCard from "./OtherModelCard.svelte";
+  import { saidOfNamed } from "./namedFile";
+  import { freshWords, goesOn, hasNoKey, isOfAFile, moreOf, otherModelOf, payForStart, reason, payWords, W as Other, whoAnswers, type Held } from "./otherModels";
+  import { eachPaid, howPaid, paidFrom } from "./paidWords";
+  import ModelChoice from "./ModelChoice.svelte";
   import OtherModelHeld from "./OtherModelHeld.svelte";
   import { First } from "./first.svelte";
-  import { type Kind, notYet } from "./programs";
+  import { notYet } from "./programs";
   import { begin as beginOnce, type Own, type Shown } from "./oneStart";
   import { room } from "./room.svelte";
   import { T as OfWindows } from "./windowsLoginWords";
@@ -85,6 +92,9 @@
   const seen = $derived(room.seen.get(session.id));
   /** The service whose model answers here in place of Claude, paid with a key. */
   const service = $derived(room.serviceOf(session.profile));
+  const warnsOf = (path: string) => (service ? saidOfNamed(path, service) : null);
+  /** „Друг модел“, chosen or about to be. */
+  const byOther = $derived(!!service || room.wantsOther.has(session.id));
   const fromWindows = $derived(room.isFromWindows(session.profile));
   /** Who is paid for each start, as the button says it; null for a login. */
   const payer = $derived(service?.name ?? (fromWindows ? OfWindows.payer : null));
@@ -102,10 +112,13 @@
   });
   /** In a conversation it stands in the answers; in a terminal Claude Code says only which model it asked. */
   let toldBy = $state.raw<string | null>(null);
+  /** The account and the session are new objects at each reading of them: what was told stays then. A terminal is new
+   * at a start, and then it goes. */
+  const asksWho = $derived(service ? session.id : null);
   $effect(() => {
     toldBy = null;
-    if (!service || !terminal) return;
-    const id = session.id;
+    const id = asksWho;
+    if (id === null || !terminal) return;
     let last = true;
     const ask = () => void whoAnswers(id).then((now) => last && (toldBy = now), () => {});
     const hear = (e: Event) => (e as CustomEvent<number>).detail === id && ask();
@@ -128,9 +141,11 @@
   let accountProblem = $state("");
   /** Nothing was ever started here, so the program and the account can still be chosen. */
   const fresh = $derived(kept === "none" && !came && !terminal && !opened && !visit);
-  const offered = $derived(service && !openCode ? room.otherModelsFor(project) : room.accountsFor(project, client));
+  /** He has chosen a separate copy that is not made yet: nothing starts in the project in its place. */
+  let wantsCopy = $state(false);
+  const offered = $derived(room.accountsFor(project, client));
   /** Accounts of this program that are on the list and are not allowed in this project. */
-  const notAllowed = $derived(room.listed.filter((p) => p.client === client && !p.other === !service && !project.allowed.includes(p.id)));
+  const notAllowed = $derived(room.listed.filter((p) => p.client === client && !p.other && !project.allowed.includes(p.id)));
   const inARow = (all: string[]) => {
     const names = all.map((name) => Q.page.name(name));
     const end = names.pop() ?? "";
@@ -157,6 +172,7 @@
     void kept;
     void asTalk;
     void session.profile;
+    void session.copy;
     // Its account can go off the list and come back, and so can the tick for this project.
     void room.profiles;
     void mayNot;
@@ -178,6 +194,46 @@
   $effect(() => {
     if (room.pressedTalks.has(session.id)) untrack(() => room.takePressedTalk(session.id));
   });
+
+  // „Започни деня“ presses „Продължи“ here. Only for a conversation that goes on: one that would begin anew is left
+  // to him.
+  $effect(() => {
+    const asked = room.goesOn;
+    if (asked?.session !== session.id || starting || checking || parting || visit || (terminal && !terminal.canStart)) return;
+    const whyNot = () => accountProblem || refused || (held && payer && held.why !== "not-pressed" ? reason(held, payer, label).what : "");
+    const not = () =>
+      untrack(() => {
+        room.goesOn = null;
+        asked.tell({ go: false, why: whyNot() });
+      });
+    if (refused || kept !== "known" || off) return not();
+    // It was open here already, and its program has ended.
+    if (opened) {
+      if (!above.stage || above.canEnd || above.stage === "starting") return;
+      if (!(returns ? returns.canGoOn : above.canStart)) return not();
+    } else if (!terminal) {
+      if (!plan || (asTalk && !above.rests)) return;
+      if (asTalk && above.rests !== "returns") return not();
+    }
+    untrack(() => {
+      room.goesOn = null;
+      const goes = opened ? goOnHere(asked.wanted) : begin("button", false, { ...shown, onlyReturns: true });
+      void goes.then((go) => {
+        // He went to the session, or left it, in the middle: the view that is there now presses.
+        if (!go && away && asked.wanted()) room.goesOn = asked;
+        else asked.tell({ go, why: go || away ? "" : whyNot() });
+      });
+    });
+  });
+
+  /** „Продължи“ in the panel of one that has ended here. */
+  async function goOnHere(wanted: () => boolean): Promise<boolean> {
+    const [one, panel] = [returns, above];
+    if (!(await (payer ? begin("panel") : hearFree())) || away || !wanted()) return false;
+    if (one) one.goOn();
+    else panel.start();
+    return true;
+  }
 
   // The panel of OpenCode starts nothing when it comes on the page. What opened it here was a press that has been
   // heard and paid for already, so that press goes on in the panel, once.
@@ -255,7 +311,14 @@
   async function change(what: Promise<string>) {
     accountProblem = await what;
   }
-  const changeClient = (kind: Kind) => change(room.changeClient(project, session, kind));
+  const changeClient = (kind: Client) => change(room.changeClient(project, session, kind));
+  /** To the other program that can work with the chosen model: Claude Code can with Ollama in the cloud. */
+  const switches = $derived.by(() => {
+    const place = service && fresh ? room.placeOfAccount(session.profile) : null;
+    const wanted = model && !isOfAFile(model.model) ? model.model : null;
+    if (!place || !wanted || place.id !== CLOUD) return null;
+    return () => room.chooseModel(session, place.id, wanted, openCode ? "claude-code" : "opencode");
+  });
   const changeAccount = (profile: string) => change(room.changeAccount(project, session, profile, session.way));
 
   async function press(e: SubmitEvent) {
@@ -264,6 +327,10 @@
     // What stood on the button when it was pressed.
     await begin("form", held?.why === "new-version");
   }
+  /** The model that stood beside the button, by session: the press was for that one. */
+  const stood = new Map<number, OtherModel | null>();
+  /** Only a file of a project says which model it is: he chooses first. */
+  const ofAFile = $derived(!!model && isOfAFile(model.model));
 
   const shown: Shown = {
     get project() { return project.id; },
@@ -277,15 +344,16 @@
   };
   const own: Own = {
     planned: async (id, more) => !!(await (away ? planSession(id).catch(() => null) : look(more))),
-    pay: payForStart,
+    pay: (id, fine) => payForStart(id, fine, stood.get(id) ?? null),
     isOnPage: () => !away,
   };
 
   async function begin(from: "form" | "button" | "panel", fine = false, one = shown): Promise<boolean> {
-    if (room.waiting.has(one.id)) return false;
+    if (room.waiting.has(one.id) || (wantsCopy && one.id === session.id)) return false;
     if (!away) accountProblem = "";
     // As it stands at the press: he can answer from another page.
     const pressed = { ...one };
+    if (!away) stood.set(one.id, model && { ...model });
     const found = await hearKeys(pressed.id, from === "panel", () => beginOnce(pressed, from, fine, room, own));
     if (found === false) return false;
     if (!found?.go) room.forgetKeys(pressed.id);
@@ -384,7 +452,7 @@
   /** For the buttons of the panel itself. */
   const paid = $derived(
     payer
-      ? { words: { begin: payWords(payer, held, false), goOn: payWords(payer, held, true), fresh: freshWords(payer) }, busy: starting || checking || parting, first: hearPress }
+      ? { words: { begin: payWords(payer, held, false, !!service), goOn: payWords(payer, held, true, !!service), fresh: freshWords(payer, !!service) }, busy: starting || checking || parting, first: hearPress }
       : { busy: starting || checking || parting, first: hearFree },
   );
   /** A conversation that has ended or is from before and still stands here, of such an account. Its
@@ -403,7 +471,11 @@
   /** The panel is on the page, with what is open or with what is from before. */
   const talks = $derived(!visit && !terminal && (opened || (rests && asTalk && (!refused || off))));
 
-  const openFile = (file: OpenFile) => room.openFile(project.id, file);
+  /** The editor shows the project: a file of a copy is not opened as the one of the same name there. */
+  const openFile = (file: OpenFile) => {
+    if (session.copy) room.problem = K.notOpened;
+    else room.openFile(project.id, file);
+  };
 
   const quoted = (words: string[]) => words.map((w) => (/\s/.test(w) ? `"${w}"` : w)).join(" ");
   /** The line comes a second or more after the press on „Пусни“. Who writes in a file by then goes on
@@ -466,7 +538,7 @@
           fresh={kept === "none" ? undefined : () => (room.wantsFresh = session.id)}
           shut={!!shut && !working}
           first={payer ? undefined : { disabled: starting, start: () => startFree(() => terminal.start()) }}
-          paid={payer ? { words: payWords(payer, held, kept !== "none"), disabled: starting || checking || parting, start: pay } : undefined}
+          paid={payer ? { words: payWords(payer, held, kept !== "none", !!service), disabled: starting || checking || parting, start: pay } : undefined}
         />
       {:else if talks && ofCodex && !off}
         <button
@@ -489,7 +561,7 @@
         {:else if off}
           <!-- Nothing here starts it: why is said below. -->
         {:else if payer && (returns?.canGoOn || above.canStart)}
-          <button data-control="main" data-do="start" title={Q.page.nothingSent} disabled={starting || checking || parting} onclick={pay}>{payWords(payer, held, !!returns?.canGoOn)}</button>
+          <button data-control="main" data-do="start" title={Q.page.nothingSent} disabled={starting || checking || parting} onclick={pay}>{payWords(payer, held, !!returns?.canGoOn, !!service)}</button>
         {:else if returns?.canGoOn}
           <button data-control="main" data-do="start" title={Q.page.goOnHint(session.program)} disabled={starting} onclick={() => startFree(() => returns.goOn())}>{Q.page.goOn}</button>
         {:else if above.canStart}
@@ -518,6 +590,8 @@
       <button data-control="sign" data-do="version-read" aria-label={Q.ok} title={Q.ok} onclick={() => ((warning = ""), terminal?.focus())}><Sign name="close" /></button>
     </p>
   {/if}
+
+  {#if service && !codex && !openCode}<EnvTried asks={() => room.lookFor("claude-code")} />{/if}
 
   <MessageLine {session} />
   <HourLine {project} {session} />
@@ -575,6 +649,7 @@
       </p>
     {/if}
     {#if plan?.serversOnlyInTalk.length}<p class="note" data-what="servers-only-in-talk">{Q.page.serversOnlyInTalk(inARow(plan.serversOnlyInTalk), plan.serversOnlyInTalk.length > 1)}</p>{/if}
+    {#if plan?.serversInProject?.length}<p class="note" data-what="servers-in-project">{K.serversInProject(inARow(plan.serversInProject))}</p>{/if}
     {#if plan?.serversOfFiles.length}
       {const more = $derived(plan.serversOfFilesMore)}
       <p class="note" data-what="servers-of-files">{Q.page.serversOfFiles([...plan.serversOfFiles.map((name) => Q.page.name(name)), ...(more ? [Q.page.oneMore(String(more))] : [])].join(", "))}</p>
@@ -608,8 +683,13 @@
     {/if}
   {/snippet}
 
+  {#snippet through()}
+    {#if switches}<button type="button" data-control="quiet" data-do="other-program" disabled={starting || checking || parting} onclick={() => void change(switches())}>{C.through}: {openCode ? "Claude Code" : "OpenCode"}</button>{/if}
+  {/snippet}
+
   {#snippet pays()}
-    {#if service}
+    <!-- One from a file has no account of his yet: whom he will pay is not known. -->
+    {#if service && !ofAFile}
       <p class="pays" data-what="pays">
         {#if answers}
           <b data-what="answers" title={terminal ? Other.byProgram : Other.byAnswer}>{(terminal ? Other.asks : Other.answers)(answers, service.name)}</b>
@@ -618,9 +698,15 @@
           <b>{service.name}</b>
           {#if model}<span>{model.model}</span>{/if}
         {/if}
-        <strong>{Q.page.paid}</strong>
-        <span>{Q.page.goesTo(new URL(service.moneyPage).host)}</span>
-        <button type="button" data-control="quiet" data-do="money" title={service.moneyPage} onclick={() => openAddress(service.moneyPage)}>{Q.page.spending}</button>
+        {const at = $derived(room.placeOfAccount(session.profile))}
+        {const spends = $derived(service.moneyPage)}
+        {#if service.place === HERE}
+          <span data-what="to-whom" data-host="">{paidFrom(service)}</span>
+        {:else}
+          {#if howPaid(service) === "account"}<strong>{Q.page.paid}</strong>{:else}<span>{paidFrom(service)}</span>{/if}
+          <span data-what="to-whom" data-host={at?.hosts[0] ?? ""}>{Q.page.goesTo(at?.hosts[0] ?? service.name)}</span>
+        {/if}
+        {#if spends}<button type="button" data-control="quiet" data-do="money" title={spends} onclick={() => openAddress(spends)}>{Q.page.spending}</button>{/if}
       </p>
     {:else if byWindows}
       <p class="pays" data-what="pays">
@@ -701,7 +787,7 @@
     {@render key()}
     {@render late()}
     <div class="terminal"><TerminalPanel program={place} {place} head={false} pictures {endsToo} {sign} {openAddress} {openFile} /></div>
-    <ToTasks {project} {session} />
+    {#if !session.copy}<ToTasks {project} {session} />{/if}
   {:else if talks}
     {@render account(live)}
     {@render pays()}
@@ -723,17 +809,21 @@
             head={false}
             waits={!opened}
             reads={off}
-            openFile={({ path, line }) => void room.files.get(project.id)?.files.docs.open(path, { number: line, column: 0, length: 0 })}
+            openFile={({ path, line }) => {
+              if (session.copy) room.problem = K.notOpened;
+              else void room.files.get(project.id)?.files.docs.open(path, { number: line, column: 0, length: 0 });
+            }}
             {sign}
+            inTerminal={changeWay}
           />
         {:else if openCode}
-          <OpenCodePanel program={place} {place} head={false} reads={off} {paid} stopped={taken ? goesOn.line : undefined} {sign}>
+          <OpenCodePanel program={place} {place} head={false} reads={off} {paid} stopped={taken ? goesOn.line : undefined} toOwn={() => room.toModels()} {sign} {warnsOf}>
             {#snippet first()}
-              <p data-what="trial-says">{Q.page.trialOpen(service?.name ?? "")}</p>
+              <p data-what="trial-says">{Q.page.trialOpen} {service ? eachPaid(service) : ""}</p>
             {/snippet}
           </OpenCodePanel>
         {:else}
-          <ClaudePanel program={place} {place} {endsToo} head={false} waits={!opened} reads={off} {paid} stopped={taken ? goesOn.line : undefined} {sign}>
+          <ClaudePanel program={place} {place} {endsToo} head={false} waits={!opened} reads={off} {paid} stopped={taken ? goesOn.line : undefined} {sign} {warnsOf}>
             {#snippet first()}
               <p data-what="trial-says">
                 {service ? Q.page.trialPaid(service.name) : byWindows ? OfWindows.trial : Q.page.trialSays}
@@ -746,12 +836,17 @@
         {/if}
       </div>
     {/key}
-    {#if opened}<ToTasks {project} {session} />{/if}
+    {#if opened && !session.copy}<ToTasks {project} {session} />{/if}
   {:else}
     <form class={["before-start", { above: before?.earlier }]} onsubmit={press} onkeydowncapture={once}>
       {#if fresh}
-        <ProgramChoice now={service && !openCode ? "other-model" : client} disabled={starting || checking || parting} change={changeClient} />
-        {#if client !== "opencode"}<Updates {client} asks={codex ? () => room.lookFor("codex") : undefined} />{/if}
+        <ProgramChoice now={byOther ? "opencode" : client} disabled={starting || checking || parting} change={changeClient} />
+      {/if}
+      {#if byOther && (fresh || ofAFile)}
+        <ModelChoice {project} {session} {model} {client} disabled={starting || checking || parting} />
+      {/if}
+      {#if fresh && !byOther}
+        <Updates {client} asks={codex ? () => room.lookFor("codex") : undefined} />
         <fieldset disabled={starting || checking || parting}>
           <legend>{Q.page.account}</legend>
           {#each offered as p (p.id)}
@@ -767,8 +862,7 @@
                 }}
               />
               {accountName(p.label)}
-              {#if p.other}<span class="soft">{Q.page.paid}</span>
-              {:else if p.fromWindows}<span class="soft">{OfWindows.pays}</span>
+              {#if p.fromWindows}<span class="soft">{OfWindows.pays}</span>
               {:else if p.id === project.profile}<span class="soft">{Q.page.byDefault}</span>
               {:else if p.id === last}<span class="soft">{Q.page.usedLast}</span>{/if}
               {#if !p.fromWindows && short(p.id)}<span class="soft" data-limits-of={p.id}>{short(p.id)}</span>{/if}
@@ -782,36 +876,43 @@
             <button type="button" data-control="quiet" data-do="to-settings" onclick={() => room.toSettings(project.id)}>{Q.page.settings}</button>
           </p>
         {/if}
-        {#if ways.length}
-          <fieldset disabled={starting || checking || parting}>
-            <legend>{Q.page.how}</legend>
-            {#each ways as [value, name, about] (value)}
-              <label class={{ chosen: value === session.way }}>
-                <input
-                  type="radio"
-                  name="way"
-                  {value}
-                  checked={value === session.way}
-                  onchange={(e) => {
-                    notYet(e, session.way);
-                    void room.changeWay(project.id, session.id, value);
-                  }}
-                />
-                <span><strong>{name}</strong> <span class="soft">{about}</span></span>
-              </label>
-            {/each}
-          </fieldset>
-        {/if}
       {/if}
-      {#if refused && shut}
+      {#if fresh && ways.length && (!byOther || service)}
+        <fieldset disabled={starting || checking || parting}>
+          <legend>{Q.page.how}</legend>
+          {#each ways as [value, name, about] (value)}
+            <label class={{ chosen: value === session.way }}>
+              <input
+                type="radio"
+                name="way"
+                {value}
+                checked={value === session.way}
+                onchange={(e) => {
+                  notYet(e, session.way);
+                  void room.changeWay(project.id, session.id, value);
+                }}
+              />
+              <span><strong>{name}</strong> <span class="soft">{about}</span></span>
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
+      {#if fresh}
+        <WorksIn project={project.id} {session} disabled={starting || checking || parting} bind:waits={wantsCopy} came={(sessions) => room.gotCopy(project.id, sessions)} toPage={() => room.toCopies(project.id)} />
+      {/if}
+      {#if (byOther && !service) || ofAFile || wantsCopy}
+        <!-- No model is chosen: there is nothing to start. -->
+      {:else if refused && shut}
         {@render account(false)}
       {:else if refused}
         <p class="bad" role="alert">{refused}</p>
+        <!-- Such as when OpenCode is not on this computer: the same model can work through the other program. -->
+        {#if switches && !gone}<div>{@render through()}</div>{/if}
       {:else if plan && trouble && !payer}
         {@render account(false)}
       {:else if plan}
         {#if service && model}
-          <OtherModelCard session={session.id} {service} other={model} {fresh} disabled={starting || checking || parting} chosen={(name) => (model = model && { ...model, model: name })} />
+          {#if !fresh}{@render pays()}{/if}
           {@render account(false)}
         {:else if payer}
           {@render account(false)}
@@ -835,8 +936,8 @@
         {/if}
         {@render servers()}
         <div class="starts">
-          <button type="submit" data-control="main" data-do="start" disabled={checking || starting || parting} {@attach first}>
-            {payer ? payWords(payer, held, kept !== "none") : kept === "none" ? Q.page.start : Q.page.goOn}
+          <button type="submit" data-control="main" data-do="start" disabled={checking || starting || parting || (!!service && !model)} {@attach first}>
+            {payer ? payWords(payer, held, kept !== "none", !!service) : kept === "none" ? Q.page.start : Q.page.goOn}
           </button>
           {#if checking}<span class="soft" role="status">{service ? Q.page.checksKey : fromWindows ? OfWindows.checks : Q.page.checksAccount}</span>
           {:else if pressing}<span class="soft" role="status">{Q.page.checksProgram}</span>{/if}
@@ -850,6 +951,14 @@
           {/if}
         </div>
         {#if accountProblem && !service}<p class="bad" role="alert">{accountProblem}</p>{/if}
+        {#if service}
+          <details data-what="more">
+            <summary>{C.more}</summary>
+            <p class="soft" data-what="works-through">{C.through}: {session.program}. {C.throughSays}</p>
+            <dl>{#each moreOf(service) as [name, text] (name)}<dt>{name}</dt><dd>{text}</dd>{/each}</dl>
+            {@render through()}
+          </details>
+        {/if}
         {@render details()}
       {/if}
       {@render key()}

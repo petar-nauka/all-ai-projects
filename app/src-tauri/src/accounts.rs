@@ -5,7 +5,7 @@
 //!
 //! Nothing here writes to a log, and no error text holds an answer: it has an email in it.
 
-use crate::other_models::Press;
+use crate::other_models::{OfStart, Press};
 use crate::terminals::{Wanted, wanted};
 use crate::{Answered, Desk, limits, other_models, parcels, path, picture, talks, text};
 use desk_accounts::{Finding, Now};
@@ -123,7 +123,7 @@ impl Accounts {
         visits.contains(&session)
     }
 
-    fn talks(&self, session: i64) -> bool {
+    pub(crate) fn talks(&self, session: i64) -> bool {
         self.lock().get(&session).is_some_and(|k| k.talks)
     }
 
@@ -231,7 +231,7 @@ fn start_of(desk: &Desk, what: &ToStart) -> Result<Start, DeskError> {
     prepare(
         &desk.launcher.store,
         what,
-        &path(),
+        &crate::own_opencode::path(desk, what.profile.client),
         crate::network::parent(),
     )
 }
@@ -610,8 +610,8 @@ pub fn lets_claude_talk(desk: &Desk, place: &str) -> bool {
 }
 
 /// Asked before each start of OpenCode, on a thread of its own: the same check as before Claude Code,
-/// and with a yes the key for its relay.
-pub fn lets_opencode_talk(desk: &Desk, place: &str) -> Option<String> {
+/// and with a yes what its relay gets.
+pub fn lets_opencode_talk(desk: &Desk, place: &str) -> Option<OfStart> {
     let Some(Wanted::Session(session)) = wanted(place) else {
         return None;
     };
@@ -710,7 +710,7 @@ pub fn to_visit(desk: &Desk, session: i64) -> Option<Start> {
 #[serde(rename_all = "camelCase")]
 pub struct Listed {
     /// The one that was changed, or that is new.
-    account: String,
+    pub(crate) account: String,
     profiles: Vec<Profile>,
     arrangement: Arrangement,
 }
@@ -774,7 +774,7 @@ fn put_back(desk: &Desk, account: &str) -> Answered<Listed> {
 
 /// Refuses while a session of this account runs, in a terminal or as a conversation, and while
 /// its client is open for a login.
-fn rests(desk: &Desk, projects: &Projects, account: &str) -> Result<(), DeskError> {
+pub(crate) fn rests(desk: &Desk, projects: &Projects, account: &str) -> Result<(), DeskError> {
     let label = projects.profile(account)?.label;
     for project in projects.arrangement()?.projects {
         let own = project.sessions.sessions.into_iter();
@@ -811,7 +811,7 @@ pub fn change(
 }
 
 /// What was heard was about the earlier account, or about the earlier login of it.
-fn forget_seen(desk: &Desk, session: i64) {
+pub(crate) fn forget_seen(desk: &Desk, session: i64) {
     desk.accounts.lock().remove(&session);
     desk.picture.account(
         session,
@@ -1015,11 +1015,14 @@ mod tests {
         let claude = add(Client::ClaudeCode, "claude-work");
         let picture = picture::Picture::for_tests(&root);
         let desk = Desk {
+            own_opencode: Default::default(),
             tasks: crate::tasks::Work::open(&root, picture.shown()),
             tables: crate::tables::Tables::open(&root),
             ideas: desk_ideas::Ideas::new(&root),
+            boards: crate::board::Boards::new(&root),
             harness: desk_harness::Offers::new(&root),
             days: crate::day::Days::new(&root),
+            project_versions: crate::versions::Work::new(&root, &root),
             picture,
             projects: Ok(Mutex::new(projects)),
             launcher: Launcher { store, programs },
@@ -1034,6 +1037,7 @@ mod tests {
             secret_uses: Default::default(),
             went: Default::default(),
             other_models: Default::default(),
+            model_places: Default::default(),
             versions: Default::default(),
         };
         Place {
@@ -1068,6 +1072,7 @@ mod tests {
                 last: None,
                 handed: false,
                 background: 0,
+                who: desk_claude_talk::Who::Person,
             });
             let window = "main".to_string();
             let first = None;
@@ -1107,6 +1112,19 @@ mod tests {
             codex
         ));
         assert!(p.desk.accounts.lock().is_empty());
+    }
+
+    /// One that runs already has a message in its field: it does not go while the files are half changed.
+    #[test]
+    fn no_message_goes_while_the_files_of_its_project_go_back() {
+        let p = place();
+        let project = p.desk.projects().unwrap().project_of(p.claude).unwrap();
+        let sends = || other_models::may_send(&p.desk, &format!("session-{}", p.claude));
+        assert_eq!(sends(), Ok(()));
+        let held = p.desk.quiet.goes_back(project);
+        assert_eq!(sends(), Err(crate::quiet::Why::GoesBack.words().into()));
+        drop(held);
+        assert_eq!(sends(), Ok(()));
     }
 
     /// The session of Claude Code, whose account has the tick or not.

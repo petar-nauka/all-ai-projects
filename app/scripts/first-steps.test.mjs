@@ -41,7 +41,7 @@ test("every text is there in both languages, with the same things put in it", ()
 test("the page in English has not one Bulgarian letter, with a project and without", () => {
   const nothing = async () => [];
   for (const project of [null, { name: "Shop", folder: "C:\\Trial\\Shop" }]) {
-    const draw = () => render(FirstSteps, { props: { project, look: nothing, page: nothing, add: nothing, bring: nothing, begin: nothing, back: nothing } }).body.replace(/<!--.*?-->/gs, "");
+    const draw = () => render(FirstSteps, { props: { project, look: nothing, page: nothing, add: nothing, bring: nothing, begin: nothing, back: { words: "←", go: nothing } } }).body.replace(/<!--.*?-->/gs, "");
     const [bg, en] = both(draw);
     assert.match(bg, /Първи стъпки/);
     assert.match(en, /First steps/);
@@ -57,17 +57,17 @@ test("a session can be made with what is here and can be started, never with Git
   assert.deepEqual(first.clientsHere(here("codex", "claude-code").map((one) => (one.what === "codex" ? { ...one, problem: "?" } : one))), ["claude-code"]);
 });
 
-test("a conversation is offered with the same Codex that the server lets through", () => {
+test("a conversation is offered with the Codex that the server was tried with, and with a newer one", () => {
   const rust = readFileSync(join(app, "../crates/desk-codex/src/server.rs"), "utf8");
   const [, list] = /CHECKED_VERSIONS: \[\(u32, u32\); \d+\] = \[(.*?)\];/.exec(rust);
   const checked = [...list.matchAll(/\((\d+), (\d+)\)/g)].map(([, a, b]) => `${a}.${b}`);
   assert.deepEqual(checked, ["0.180"]);
-  for (const version of checked) assert.ok(first.canTalk(`${version}.0`));
-  for (const other of ["0.181.0", "0.18.0", "0.1800.0", "1.180.0", null]) assert.ok(!first.canTalk(other), `${other}`);
+  for (const version of [...checked.map((one) => `${one}.0`), "0.181.0", "0.1800.0", "1.0.0"]) assert.ok(first.canTalk(version), version);
+  for (const other of ["0.179.0", "0.18.0", "", "x", null]) assert.ok(!first.canTalk(other), `${other}`);
 });
 
-test("a new session begins in a terminal with a Codex that would be refused in a conversation", () => {
-  const ways = (client) => [null, "0.180.4", "0.181.0"].map((version) => first.wayOfNew(client, version));
+test("a new session begins in a terminal with a Codex that is too old for a conversation", () => {
+  const ways = (client) => [null, "0.181.0", "0.179.0"].map((version) => first.wayOfNew(client, version));
   assert.deepEqual(ways("codex"), ["conversation", "conversation", "terminal"]);
   assert.deepEqual(ways("claude-code"), ["terminal", "terminal", "terminal"]);
   assert.deepEqual(ways("opencode"), ["conversation", "conversation", "conversation"], "it has no terminal here");

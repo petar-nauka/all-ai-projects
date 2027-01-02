@@ -17,8 +17,10 @@ export type Problem =
   | { kind: "return"; why: string }
   | { kind: "other"; why: string };
 
-/** The model that answers, by whom, and its price: thousandths of a dollar for a million tokens. */
-export type Model = { model: string; service: string; input: number; output: number; priced: string };
+/** The model that answers, by whom, and its price, of what goes in and of what comes out: thousandths of a
+ * dollar for a million tokens, or nothing when nobody knows it. `here`: on this computer. `priced` is empty
+ * for a price that the place itself says. */
+export type Model = { model: string; service: string; here: boolean; price: [number, number] | null; priced: string };
 /** The count of the relay. The costs are in billionths of a dollar. `unknown`: so many questions had no
  * count, and `unknownAtMost` is the most that they can have cost. */
 export type Spent = { cost: number; into: number; out: number; unknown: number; unknownAtMost: number };
@@ -31,7 +33,13 @@ export type About = {
   outside: boolean;
   /** The command goes on after the turn. */
   background: boolean;
+  /** What can be allowed with it until the end of the session. */
+  session: Allowed | null;
 };
+
+/** A command in the same words and the same folder, or the searches of helpers. `seen` stands for what was in the files that
+ * the command names. */
+export type Allowed = { kind: "command"; command: string; folder: string; seen: string } | { kind: "searches" };
 
 export type Top = Common.Top & {
   problem: Problem | null;
@@ -51,12 +59,15 @@ export type Top = Common.Top & {
   last: Standing["last"];
   /** Why the last turn failed: see `Told::why` in bridge/src/talk.rs. */
   why: string | null;
+  allowed: Allowed[];
+  /** OpenCode does not search in the text of files: our own program for it is missing. */
+  noSearch: boolean;
   unknown: Record<string, number>;
 };
 
 /** What only a conversation with OpenCode has. */
 export type Own =
-  | { kind: "step"; tool: string; about: string; status: string }
+  | { kind: "step"; tool: string; about: string; status: string; /** A search in one file that is not searched here. */ shut?: boolean }
   | { kind: "helper"; id: string; title: string; state: string; why: string; steps: string[]; text: string }
   /** What went on after a turn was stopped by the person. */
   | { kind: "stoppedRest" }
@@ -96,6 +107,8 @@ export const outcome = (place: string, mark: string) => ask<Outcome | null>("out
 export const add = () => Promise.reject(new Error("no message in the middle of a turn"));
 export const reply = () => Promise.reject(new Error("no questions with choices"));
 export const decide = (place: string, number: number, decision: Decision) => ask("decide", { place, number, decision });
+/** From now on it asks for this again. */
+export const takeBack = (place: string, one: Allowed) => ask("take_back", { place, one });
 /** Ends all that works, also after the turn. */
 export const stop = (place: string) => ask("stop", { place });
 export const end = (place: string) => ask("end", { place });

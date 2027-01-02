@@ -171,6 +171,13 @@ impl Play {
         let here = self.project.lock().unwrap().clone();
         let at = |name: &str| here.join(name).display().to_string();
         let who = format!("x-opencode-session-id: {TALK}\r\n");
+        if text.starts_with("падни бавно") {
+            // It goes down while the service still thinks.
+            let (who, text) = (who.clone(), text.to_owned());
+            thread::spawn(move || answer_to(&who, &text));
+            thread::sleep(Duration::from_millis(500));
+            std::process::exit(3);
+        }
         let answer = answer_to(&who, text);
         if !answer.starts_with("HTTP/1.1 200") {
             return "refused";
@@ -181,7 +188,7 @@ impl Play {
             "команда" => {
                 think();
                 tell("Искам да видя какво има в папката. ");
-                let input = json!({ "command": "Get-ChildItem -Force | Sort-Object Name", "description": "Показва файловете" });
+                let input = json!({ "command": "Get-ChildItem -Force", "description": "Показва файловете" });
                 let places = json!({ "locations": [{ "path": here.display().to_string() }] });
                 if !self.tool("shell", "execute", &input, &places) {
                     return refused;

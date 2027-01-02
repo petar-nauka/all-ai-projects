@@ -4,6 +4,7 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
+import { CLOUD, tellsLists } from "./made-up-cloud.mjs";
 import { built, check, family, open, place, prepare, sleep, text, trial } from "./window.mjs";
 
 const q = JSON.stringify;
@@ -16,11 +17,14 @@ const shapes = [Buffer.from(KEY), Buffer.from(KEY, "utf16le"), Buffer.from(Buffe
 
 /** What came to the made-up service: whether with the key, and whether a conversation was named to it. */
 const asked = [];
+/** What was asked of its lists and of the money. */
+const lists = [];
 /** Commands that the made-up model asks for, when the message says „мрежа“. The relay lets none through. */
 const ways = [String.raw`dir \\127.0.0.1\none\x`, "cd $env:TEMP"].map((command) => JSON.stringify({ command }));
 const service = createServer((request, answer) => {
   let body = "";
   request.setEncoding("utf8").on("data", (part) => (body += part)).on("end", async () => {
+    if (tellsLists(request, answer, KEY, lists)) return;
     asked.push({ key: request.headers.authorization === `Bearer ${KEY}`, talk: Object.keys(request.headers).filter((name) => name.includes("session")).length > 0 });
     const calls = body.includes("мрежа") && ways.length ? [{ index: 0, id: "call-1", type: "function", function: { name: "shell", arguments: ways.shift() } }] : null;
     const said = calls ? `data: ${JSON.stringify({ choices: [{ delta: { tool_calls: calls } }] })}\n\ndata: {"choices":[{"delta":{},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":12000,"completion_tokens":900}}\n\ndata: [DONE]\n\n` : `data: {"choices":[{"delta":{"content":"да"}}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":12000,"completion_tokens":900}}\n\ndata: [DONE]\n\n`;
@@ -40,7 +44,7 @@ await trial(async () => {
   copyFileSync(join(built, "desk-test-client.exe"), join(programs, "opencode.exe"));
   copyFileSync(join(built, "desk-opencode-play.exe"), join(programs, "desk-opencode-play.exe"));
   const nameOfPath = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH");
-  const start = () => open(data, { [nameOfPath]: `${programs};${process.env.SystemRoot}\\System32`, PROJECT_DESK_MODEL_PORT: `${service.address().port}` });
+  const start = () => open(data, { [nameOfPath]: `${programs};${process.env.SystemRoot}\\System32`, PROJECT_DESK_MODEL_PORTS: `ollama-cloud=${service.address().port}` });
   let w;
   const words = async (selector) => (await w.js(text(selector)))?.replace(/\s+/g, " ").trim();
   const has = (selector) => w.js(`!!document.querySelector(${q(selector)})`);
@@ -53,18 +57,13 @@ await trial(async () => {
   const pick = (selector, part) =>
     w.js(`(()=>{const s=document.querySelector(${q(selector)});s.selectedIndex=[...s.options].findIndex(o=>o.text.includes(${q(part)}));s.dispatchEvent(new Event("change",{bubbles:true}));return s.selectedIndex})()`);
   const played = () => family(w.pid).filter((p) => /opencode/i.test(p.name)).map((p) => p.name);
-  const toAccounts = async () => {
-    await w.click("#tab-overview");
-    if (await has("#accounts")) await w.click("#accounts");
-    await appears("[data-what=accounts]");
-  };
   const toProject = (n) => w.click(`[data-tab="${n}"] .name`);
   let id;
   const tick = async () => {
     await w.click("#tab-overview");
     if (!(await has("[data-project='1']"))) await w.click("[data-control=quiet]");
     await press(`[data-project="1"] [data-do=change]`);
-    await w.click(`[data-project="1"] input[name=allowed][value="${id}"]`);
+    await w.click(`[data-project="1"] input[name=place][value="ollama-cloud"]`);
     await press(`[data-project="1"] form button[type=submit]`);
     await goes(`[data-project="1"] form`);
   };
@@ -96,49 +95,47 @@ await trial(async () => {
   w = await start();
   await w.size(1500, 900);
 
-  console.log("The key, and the account");
+  /** „Друг модел“, with a session of its own in this project. */
+  const another = async () => {
+    await w.click("[data-new=opencode]");
+    await appears("[data-what=model-choice]");
+  };
+
+  console.log("The key, in the new session itself");
   await toProject(1);
-  await w.click("[data-new=opencode]");
-  await appears("[data-what=row-problem]");
-  check("without an account the sign says what is missing", (await words("[data-what=row-problem]")).includes("OpenCode"));
-  console.log(`     ${await words("[data-what=row-problem]")}`);
-  await w.picture("01-no-account");
-  await toAccounts();
-  await press("[data-do=add-account]");
-  await w.click("input[name=client][value=opencode]");
-  await press("[data-do=to-secrets]");
-  await appears(".secrets");
-  await press(".secrets [data-do=add]");
-  await w.click("dialog [data-field=name]");
-  await w.type("Ollama, пробен");
-  await w.click("dialog [data-field=value]");
+  await another();
+  check("nothing can be started before a model is chosen, and nobody was asked", [await has(START), lists.length + asked.length], [false, 0]);
+  check("beside Claude Code and Codex stands one choice for all others", await w.js(`[...document.querySelectorAll("input[name=program]")].map(i=>i.value)`), ["claude-code", "codex", "opencode"]);
+  await appears("[data-place=ollama-cloud] [data-do=connect]");
+  await w.picture("01-nothing-connected");
+  await w.picture("01-nothing-connected-dark", true);
+  await w.click("[data-place=ollama-cloud] [data-field=key]");
   await w.type(KEY);
-  await press("dialog [data-do=act]");
-  await goes("dialog");
-  await toAccounts();
-  await press("[data-do=add-account]");
-  await w.click("input[name=client][value=opencode]");
-  check("the name of the key is offered", (await pick("select[name=key]", "Ollama, пробен")) > 0);
-  check("the price stands beside the model", (await words("[data-what=price]")).includes("0,15 $ / 0,50 $"));
-  check("there is no tick for all projects", await has("input[name=everywhere]"), false);
-  await w.picture("02-form");
-  await w.picture("02-form-dark", true);
-  await press("[data-do=add-yes]");
-  await w.until(`[...document.querySelectorAll("[data-account-of]")].length===5`);
-  id = await w.js(`[...document.querySelectorAll("[data-account-of]")].map(s=>s.dataset.accountOf).find(i=>i.startsWith("opencode"))`);
-  check("its card: the model with its price", await words(`[data-account-of="${id}"] [data-what=model]`), "glm-5.3-flash, 0,15 $ / 0,50 $");
-  await w.picture("03-account");
-  await tick();
+  await press("[data-place=ollama-cloud] [data-do=connect]");
+  await appears("[data-what=models]");
+  const offered = () => w.js(`[...document.querySelectorAll('[data-what=models] [data-group="ollama-cloud"] [data-model]')].map(b=>b.dataset.model)`);
+  await w.until(`document.querySelectorAll('[data-group="ollama-cloud"] [data-model]').length>=5`);
+  await w.picture("02-list");
+  await w.click(`[data-group="ollama-cloud"] [data-do=all]`);
+  check("all models of the cloud, none left out", (await offered()).sort(), [...CLOUD].sort());
+  check("one without tools is there and cannot be chosen", await w.js(`document.querySelector('[data-model="minimax-m3"]').getAttribute("aria-disabled")`), "true");
+  await w.click("[data-field=find]");
+  await w.type("new");
+  await w.until(`document.querySelectorAll("[data-model]").length===1`);
+  check("the search", await offered(), ["a-new-one:7b"]);
+  await w.js(`(i=>{i.value="";i.dispatchEvent(new Event("input",{bubbles:true}))})(document.querySelector("[data-field=find]"))`);
+  await w.click(`[data-group="ollama-cloud"] [data-model="glm-5.3-flash"]`);
+  await w.until(`document.querySelector("[data-what=chosen][data-chosen]")?.dataset.chosen==="glm-5.3-flash"`);
 
   console.log("Before the start");
-  await toProject(1);
-  await w.click("[data-new=opencode]");
-  await appears("[data-what=other-model-card]");
-  check("a session of OpenCode, as a conversation, and no other way is offered", [await w.js(`document.querySelector("input[name=program]:checked").value`), await has("article input[name=way]"), await has("article [data-do=way]")], ["opencode", false, false]);
-  const card = await words("[data-what=other-model-card]");
-  check("where the text goes, who pays, who approves", ["При Ollama, не при Anthropic", "0,15 $ за милион", "Кой разрешава Ти", "не може да им пише", "докато натиснеш „Спри хода“"].filter((part) => !card.includes(part)), []);
-  check("the button says that it is paid", await words(START), "Пусни с Ollama, плаща се");
-  check("nothing of OpenCode is there before a press, and nothing was asked", [played(), asked.length], [[], 0]);
+  id = await w.js(`window.__TAURI_INTERNALS__.invoke("model_places").then(all=>all.find(p=>p.id==="ollama-cloud").accounts.find(a=>a.startsWith("opencode")))`);
+  check("who is paid stands over the button", await words("[data-what=pays-how]"), "Плаща се от сметката ти в Ollama.");
+  check("the button", await words(START), "Пусни");
+  check("a conversation, and no other way is offered", [await has("article input[name=way]"), await has("article [data-do=way]")], [false, false]);
+  await w.click("[data-what=more] summary");
+  const card = await words("[data-what=more]");
+  check("where the text goes, who approves, and what works underneath", ["Работи чрез: OpenCode", "При Ollama, не при Anthropic", "Кой разрешава Ти", "не може да им пише", "докато натиснеш „Спри хода“"].filter((part) => !card.includes(part)), []);
+  check("the relay was asked nothing and nothing of OpenCode is there before a press", [played(), asked.length], [[], 0]);
   await w.picture("04-before-start");
   await w.picture("04-before-start-dark", true);
 
@@ -147,7 +144,7 @@ await trial(async () => {
   await ready();
   check("one OpenCode, the stand-in", played(), ["desk-opencode-play.exe"]);
   check("it says that it is a trial and what is paid", (await words("[data-is=first]")).includes("още не е изпитван с истински проект"));
-  check("one line says who is paid and where the text goes", (await words("[data-what=pays]")).includes("плаща се текстът отива при ollama.com"));
+  check("one line says who is paid and where the text goes", (await words("[data-what=pays]")).includes("текстът отива при ollama.com"));
   await w.picture("05-ready");
   await say("команда");
   await appears(".panel [data-do=accept]");
@@ -161,7 +158,7 @@ await trial(async () => {
   await w.picture("07-answered");
   await w.picture("07-answered-dark", true);
 
-  check("the day of the prices is written as a day", (await words("[data-is=cost]")).endsWith("по цени от 31.12.2026"));
+  check("the day of the prices is written as a day", (await words("[data-is=cost]")).endsWith("по цени от 01.01.2027"));
 
   console.log("A ready message in the middle of a turn");
   await say("бавно");
@@ -241,15 +238,16 @@ await trial(async () => {
   await press("article [data-do=end]");
   await press(".panel [data-do=end-yes]");
   await w.until(`document.querySelector("article [data-do=start]")?.innerText.includes("Продължи")`);
-  check("the button above says that it is paid, and nothing of it is left", [await words(START), played()], ["Продължи с Ollama, плаща се", []]);
+  check("the button above says that it is paid, and nothing of it is left", [await words(START), played()], ["Продължи", []]);
   await w.picture("10-stopped");
   await press(START);
   await ready();
   check("one press is enough", [await has(HELD), played()], [false, ["desk-opencode-play.exe"]]);
 
   console.log("A second conversation beside it");
-  await w.click("[data-new=opencode]");
-  await appears("[data-what=other-model-card]");
+  await another();
+  await appears("[data-what=chosen]");
+  check("the last one stands chosen", await w.js(`document.querySelector("[data-what=chosen]").dataset.chosen`), "glm-5.3-flash");
   await press(START);
   await ready();
   await say("втора");
@@ -280,7 +278,7 @@ await trial(async () => {
   check("the conversation is there with its cost, and nothing starts by itself", [await cost(), played()], [together, []]);
   const GO = ".panel [data-do=go-on]";
   await appears(GO);
-  check("to go on is paid", await words(GO), "Продължи с Ollama, плаща се");
+  check("to go on is paid", await words(GO), "Продължи");
   await w.picture("11-after-closing");
   await press(GO);
   await ready();

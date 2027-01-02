@@ -128,3 +128,15 @@ fn the_keys_of_the_older_one_stay_for_their_projects() {
     let seen = old.list().unwrap().remove(1);
     assert!(seen.name == "Друго" && seen.is_for(&older(shop())) && !seen.is_for(&older(site())));
 }
+
+#[test]
+fn the_older_one_keeps_a_note_that_it_does_not_know() {
+    let (_folder, new, old, number) = begun();
+    new.change(number, Change { note: Some("за магазина".into()), ..Change::default() }).unwrap();
+    let change =
+        store::Change { name: Some("Друго име".into()), ..store::Change::default() };
+    old.change(number, change).unwrap();
+    let seen = new.list().unwrap().remove(0);
+    assert_eq!((seen.name.as_str(), seen.note.as_str()), ("Друго име", "за магазина"));
+    assert_eq!(new.value(number).unwrap().expose(), VALUE);
+}

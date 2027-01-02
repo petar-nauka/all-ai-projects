@@ -95,6 +95,7 @@ test("the words name the file and the hour, and a record from before stays in si
 const list = "../../../../panels";
 const files = {
   "": {
+    "./room.svelte": "export const room = new Proxy({}, { get: (_, name) => globalThis.deskGiven.room[name] });",
     "../room.svelte": "export const room = new Proxy({}, { get: (_, name) => globalThis.deskGiven.room[name], set: () => true });",
     "../marks": `export const ownWord = (id) => globalThis.deskGiven.own?.[id] ?? { own: "over", rests: true }; export const endOf = (id) => globalThis.deskGiven.end?.[id] ?? ""; export const looksStopped = () => false;`,
     "../talks": `export const isClaude = (s) => s.program === "Claude Code"; export const isOpenCode = (s) => s.program === "OpenCode"; export const waits = (t) => t?.waiting ?? 0;`,
@@ -139,11 +140,14 @@ test("the page has every row in both languages, and the tick only where it may b
     rec({ session: 3, worked: today }), rec({ session: 4, worked: today }), rec({ session: 6, worked: today }), rec({ session: 7, began: today - 9, worked: today, asked: today - 10, over: today, became: "done", found: today, files: [FILE] }),
     rec({ session: 9, worked: today - 86_400_000 }),
   ];
-  const given = { room: roomWith(all), way: { 5: { how: "put", why: "codex" }, 6: { how: "put", why: "asks" } }, own: { 5: { own: "not-known", rests: false } } };
+  const given = { room: { ...roomWith(all), page: "ending" }, way: { 5: { how: "put", why: "codex" }, 6: { how: "put", why: "asks" } }, own: { 5: { own: "not-known", rests: false } } };
   globalThis.deskGiven = given;
   const { ending } = await pages.load("lib/ending/ending.svelte.ts");
   await ending.load();
   const page = await pages.draw(["the page", "lib/ending/EndingPage.svelte", { back: { words: "←", go() {} } }, given]);
+  // It is the last part of „Денят“.
+  assert.match(page, /<h1[^>]*>Денят<\/h1>/);
+  assert.deepEqual([...page.matchAll(/data-part-of="(start-day|day|ending)" aria-pressed="(true|false)"/g)].map(([, part, on]) => [part, on]), [["start-day", "false"], ["day", "false"], ["ending", "true"]]);
   const kinds = Object.fromEntries([...page.matchAll(/<li data-session="(\d+)" data-kind="([a-z]+)"[^>]*>\s*<input([^>]*)>/g)].map(([, id, kind, box]) => [id, [kind, / checked/.test(box), / disabled/.test(box)]]));
   assert.deepEqual(kinds, { 1: ["none", true, false], 2: ["found", false, false], 3: ["off", false, false], 4: ["none", false, false], 5: ["deaf", false, false], 6: ["none", false, true], 7: ["shut", false, false] });
   const shut = page.match(/<li data-session="7".*?<\/li>/s)[0];

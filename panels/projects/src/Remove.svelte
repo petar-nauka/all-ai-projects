@@ -6,7 +6,7 @@
   import Question from "./Question.svelte";
   import { W, whyWords } from "./words";
 
-  type Props = { project: Project; goesWith: () => string | Promise<string>; act: () => void | Promise<void>; close: () => void };
+  type Props = { project: Pick<Project, "name" | "folder">; goesWith: () => string | Promise<string>; act: () => void | Promise<void>; close: () => void };
   let { project, goesWith, act, close }: Props = $props();
   const words = untrack(async () => (await goesWith()).trim());
   let ready = $state(false);

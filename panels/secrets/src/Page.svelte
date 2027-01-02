@@ -14,7 +14,7 @@
   import { asideWords, asTrouble, canBePutAside, changedWords, copiedWords, forWords, leftWords, paysWords, removeTitle, troubleWords, W } from "./words";
 
   /** The way to where he came from, when the page is one of a window, and to the page of what the
-   * sessions used; `line`: to the line there from which a session learns that it can ask. `servers`: to the
+   * sessions used; `line`: to the text there that a session gets at its start. `servers`: to the
    * MCP servers, which get keys from here. */
   let { back, uses, servers }: { back?: { words: string; go: () => void }; uses?: (line: boolean) => void; servers?: () => void } = $props();
 
@@ -151,12 +151,6 @@
     {/if}
     <p class="guards" data-guards>{page && page.lock.state !== "off" ? L.guards : W.guards}</p>
     {#if page && page.lock.state !== "off" && !page.withWindows}<p class="guards" data-not-heard><b>{L.notHeard}</b></p>{/if}
-    {#if uses && page?.secrets.length}
-      <p class="guards" data-not-known>
-        {W.notKnown}
-        <button type="button" data-control="quiet" data-do="line" onclick={() => uses(true)}>{W.toLine}</button>
-      </p>
-    {/if}
     {#if copied}
       <div class="copied" data-copied={copied.number}>
         <p role="status">{copied.late ? W.late : copiedWords(nameOf(copied.number))}</p>
@@ -180,12 +174,21 @@
     {:else if !page.secrets.length}
       <p class="soft" data-empty>{W.empty}</p>
     {:else}
+      <!-- Not in the head: in a small window the question of a session would lie over its button. -->
+      {#if uses}
+        <p class="guards told" data-told>
+          {W.told}
+          <button type="button" data-control="quiet" data-do="line" onclick={() => uses(true)}>{W.toTold}</button>
+        </p>
+      {/if}
       <ul aria-label={W.page}>
         {#each page.secrets as secret (secret.number)}
           <li data-secret={secret.number}>
             <div class="what">
               <strong data-name>{secret.name}</strong>
               {#if secret.ask}<span class="ask" data-ask>{W.asks}</span>{/if}
+              {#if secret.address}<span class="said" data-address>{secret.address}</span>{/if}
+              {#if secret.note}<span class="said" data-note>{secret.note}</span>{/if}
               <small data-for>{forWords(secret, page.projects)}</small>
               <small data-changed>{changedWords(secret)}</small>
             </div>
@@ -300,6 +303,10 @@
     font-size: 0.93em;
   }
 
+  .told {
+    margin-bottom: 10px;
+  }
+
   .news:empty {
     display: none;
   }
@@ -356,6 +363,11 @@
 
   strong {
     font-weight: 600;
+  }
+
+  .said {
+    display: block;
+    overflow-wrap: anywhere;
   }
 
   .ask {

@@ -1,0 +1,37 @@
+ВРЪЩАНЕ КЪМ 0.6.1
+
+Това е за данни, които вече са били с 0.6.1. По-стара версия не отваря данните, след като новата е пусната веднъж, докато не направиш това. Ако новата версия ти пречи да работиш и трябва да се върнеш:
+
+Преди това, докато новата версия още е пусната: ако имаш сесии в отделни копия, вземи каквото ти трябва от „Отделни копия…“. Ако „Версии…“ на някой проект пише, че връщане е прекъснато, първо избери там как да бъдат файловете. 0.6.1 не знае нито за едното, нито за другото.
+
+Най-лесно е с back-to-061.cmd. Той стои до този файл. Спри всички сесии и затвори програмата, пусни back-to-061.cmd, прочети какво пише и натисни Enter. Щом каже "Готово", пусни 0.6.1, а не тази версия. Нищо не се трие. Ако не стане, направи същото на ръка:
+
+1) Спри всички сесии и затвори програмата. Ако иконата ѝ е долу вдясно при часовника, щракни я с десния бутон и избери "Спри всичко и затвори".
+2) Отвори папката с данните: копирай %LOCALAPPDATA%\Project Desk в реда за адрес на Explorer. Направи в нея нова папка "от новата версия" и премести там project-desk.sqlite. Ако до него има project-desk.sqlite-wal или project-desk.sqlite-shm, премести и тях, не ги изтривай. Не ги пропускай: останат ли до копието, може да го повредят.
+3) Отвори папката "database-copies" и копирай form-18-copy-1.sqlite в папката с данните, при другите файлове. Ако има няколко, които започват с form-18, вземи този с най-голямото число накрая.
+4) Преименувай копирания файл на project-desk.sqlite.
+5) Не пускай програмата от менюто "Старт", преди да си пуснал 0.6.1 веднъж от нейната папка: дотогава прекият път пуска новата версия, а тя пак ще допълни данните.
+6) Ако програмата е в папка, сложи папката с 0.6.1 на мястото на сегашната и я пусни.
+Ако е инсталирана, махни я от инсталираните приложения на Windows. Данните остават. После пусни инсталатора на 0.6.1.
+
+Списъкът с проекти и сесии е пак такъв, какъвто е бил преди първото пускане на новата версия. Каквото си добавил или преименувал след това, го няма в него: проекти, сесии, акаунти. Задачите остават. Файловете в проектите ти, черновите и ключовете от "Тайни" остават. Отделните копия и запазените версии на файловете остават в папката с данните, но 0.6.1 не ги показва. Нов обикновен терминал може да покаже най-горе текста на терминал, който си отворил в същия проект в тази версия: това е само текст отпреди. Не връщай по този начин по-старо копие от това.
+
+----------------------------------------------------------------
+
+GOING BACK TO 0.6.1
+
+This is for data that 0.6.1 has already worked with. Once the new version has been started, an older one does not open the data until you have done this. If the new version keeps you from working and you have to go back:
+
+Before that, while the new version is still running: if you have sessions in separate copies, take what you need from "Separate copies…". If "Versions…" of a project says that a return was cut short, choose there first how the files should be. 0.6.1 knows nothing of either.
+
+The easiest way is back-to-061.cmd. It stands beside this file, and it speaks the language that you have chosen in the app. Stop all sessions and close the app, start back-to-061.cmd and press Enter. When it says "Done", start 0.6.1 and not this version. When it says "Nothing in the data has been changed", it did not go back. Nothing is deleted. If it does not work, do the same by hand:
+
+1) Stop all sessions and close the app. If its icon is at the bottom right by the clock, right-click it and choose "Stop everything and close".
+2) Open the data folder: copy %LOCALAPPDATA%\Project Desk into the address bar of Explorer. Make a new folder in it, "from the new version", and move project-desk.sqlite there. If project-desk.sqlite-wal or project-desk.sqlite-shm is beside it, move those too, do not delete them. Do not leave them out: beside the copy they can damage it.
+3) Open the folder "database-copies" and copy form-18-copy-1.sqlite into the data folder, beside the other files. If there are several that begin with form-18, take the one with the highest number at the end.
+4) Rename the copied file to project-desk.sqlite.
+5) Do not start the app from the Start menu before you have started 0.6.1 once from its own folder: until then the shortcut starts the new version, and that would add to the data again.
+6) If the app is in a folder, put the folder with 0.6.1 in the place of the present one and start it.
+If it is installed, remove it from the installed apps of Windows. The data stays. Then start the installer of 0.6.1.
+
+The list of projects and sessions is again as it was before the new version was first started. What you have added or renamed since then is not in it: projects, sessions, accounts. The tasks stay. The files in your projects, the drafts and the keys from "Secrets" stay. The separate copies and the kept versions of the files stay in the data folder, but 0.6.1 does not show them. A new plain terminal may show at the top the text of a terminal that you opened in the same project in this version: it is only text from before. Do not go back to an older copy than this one in this way.

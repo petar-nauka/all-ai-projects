@@ -7,6 +7,7 @@ pub mod above;
 mod deeds;
 pub mod drops;
 pub mod files;
+mod glance;
 pub mod kept;
 mod news;
 mod queue;
@@ -15,6 +16,7 @@ mod sheet;
 mod view;
 
 pub use deeds::{Act, Deed, How, Mark, Outcome, Ran, Stage, Wrote, now, outcome};
+pub use glance::{Beside, Field, Glance, Kind, Why, holds_more, other_by_now};
 pub use news::{News, Teller};
 pub use queue::{Held, Message, Queue, Queued};
 pub use sheet::{Changed, Sheet};

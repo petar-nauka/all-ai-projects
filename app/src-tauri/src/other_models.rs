@@ -11,10 +11,10 @@ use desk_accounts::Now;
 use desk_core::accounts::Heard;
 use desk_core::error::DeskError;
 use desk_core::other_model::{
-    KEY_VARIABLE, Key, LoggedIn, OtherModel, SERVICES, Service, brings_a_login, has_of_a_login,
-    needs_a_key,
+    KEY_VARIABLE, Key, LoggedIn, NO_KEY, OtherModel, SERVICES, Service, brings_a_login,
+    has_of_a_login, needs_a_key,
 };
-use desk_core::sessions::ChosenModel;
+use desk_opencode_talk::{keys, secret};
 use desk_secret_use_bridge::{Hidden, SecretError, Store};
 use serde_json::Value;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -42,6 +42,7 @@ pub struct Press {
 /// One start may have the key.
 struct Let {
     account: String,
+    /// [`NO_KEY`] for a place that wants none.
     key: i64,
     key_since: u64,
     version: String,
@@ -68,6 +69,12 @@ struct Sessions {
     keys: HashMap<i64, i64>,
     /// By session, the model that was asked last in its terminal.
     answers: HashMap<i64, String>,
+}
+
+/// What one start of OpenCode gets for its relay. Not `Debug`: it can hold a key.
+pub struct OfStart {
+    /// Nothing for a place that wants none.
+    pub key: Option<String>,
 }
 
 #[derive(Default)]
@@ -147,7 +154,7 @@ impl OtherModels {
     pub fn lets(&self, session: i64, account: &str, other: &OtherModel, version: String) {
         let one = Let {
             account: account.into(),
-            key: other.key,
+            key: if other.needs_key() { other.key } else { NO_KEY },
             key_since: other.key_since,
             version,
             at: Instant::now(),
@@ -191,11 +198,21 @@ impl OtherModels {
         Some((one, value))
     }
 
-    /// For OpenCode, whose relay has the key in this same program: nothing of it is in a variable.
-    pub fn take_key(&self, desk: &Desk, session: i64) -> Option<String> {
+    /// For OpenCode, whose relay has the key in this same program: nothing of it is in a variable. Without
+    /// an answer nothing starts.
+    pub fn take_key(&self, desk: &Desk, session: i64) -> Option<OfStart> {
+        let wants_none = |one: &Let| one.key == NO_KEY && one.at.elapsed() < STILL_MEANT;
+        if self.all().lets.get(&session).is_some_and(wants_none) {
+            let mut all = self.all();
+            all.lets.remove(&session);
+            all.keys.remove(&session);
+            return Some(OfStart { key: None });
+        }
         let (one, value) = self.take_let(desk, session)?;
         self.all().keys.insert(session, one.key);
-        Some(value.expose().into())
+        Some(OfStart {
+            key: Some(value.expose().into()),
+        })
     }
 
     /// The keys that the programs in these places have: they go on with them after „Тайни“ is locked.
@@ -231,13 +248,17 @@ impl OtherModels {
     }
 }
 
-/// Asked by the panel of Claude Code before each message. One of a session with another service or
+/// Asked by the panels of Claude Code and of OpenCode before each message. One of a session with another service or
 /// with the login of Windows is paid. The program that runs already has the key, so only this keeps a
 /// message back once the user has taken the account away from the project, or the tick from it.
 pub fn may_send(desk: &Desk, place: &str) -> Answered<()> {
     let Some(Wanted::Session(session)) = wanted(place) else {
         return Ok(());
     };
+    // While the files of its project go back: it would read them half changed.
+    if let Some(why) = crate::parcels::why_not(desk, place) {
+        return Err(why.into());
+    }
     let has_windows = desk.other_models.has_windows(session);
     let projects = desk.projects()?;
     let own = projects.to_show(session).map(|what| what.profile);
@@ -283,6 +304,9 @@ fn since(desk: &Desk, key: i64) -> Result<Option<u64>, ()> {
 /// What „Тайни“ says of the key now. It is opened, so that one that does not open is said before
 /// the start, and forgotten at once.
 pub fn key(desk: &Desk, other: &OtherModel) -> Key {
+    if !other.needs_key() {
+        return Key::There(other.key_since);
+    }
     match since(desk, other.key) {
         Err(()) => Key::Shut,
         Ok(None) => Key::Gone,
@@ -319,7 +343,12 @@ pub fn add_to_start(arguments: &mut Vec<OsString>, other: &OtherModel) -> Result
 /// Claude Code takes `--settings` once. When what is there cannot be read, nothing may start: the
 /// start would be without the one or without the other.
 fn join_settings(arguments: &mut Vec<OsString>, other: &OtherModel) -> Result<(), DeskError> {
-    let more = other.settings()?;
+    let mut more = other.settings()?;
+    let (never, asked) = kept_from_it();
+    if let Some(Value::Array(deny)) = more.pointer_mut("/permissions/deny") {
+        deny.extend(never.into_iter().map(Value::from));
+    }
+    more["permissions"]["ask"] = asked.into();
     let at = arguments.iter().position(|one| one == "--settings");
     let Some(place) = at.and_then(|at| arguments.get_mut(at + 1)) else {
         arguments.extend(["--settings".into(), more.to_string().into()]);
@@ -334,6 +363,61 @@ fn join_settings(arguments: &mut Vec<OsString>, other: &OtherModel) -> Result<()
     all.extend(more);
     *place = Value::Object(all).to_string().into();
     Ok(())
+}
+
+/// The ways in which a `grep` goes through all files, `.env` too: nobody asks about them. They are refused and
+/// not asked about, because the search of Claude Code itself does the same work and keeps `.env` out.
+const THROUGH_ALL: [&str; 11] = [
+    "-r",
+    "-R",
+    "-nr",
+    "-nR",
+    "-ir",
+    "-lr",
+    "-Er",
+    "-hr",
+    "-inr",
+    "-nir",
+    "--recursive",
+];
+
+/// The files that such a model does not read, and those for which Claude Code asks the user first: what it
+/// reads goes to another company. One list with OpenCode. A session with Claude itself has none of these rules.
+///
+/// Seen with the real Claude Code 2.1.358 and a made-up service, on 2027-01-01: a denial holds in capital
+/// letters, for the short name, above the project, for a helper, for writing, for `cat .env` and
+/// `Get-Content .env`, and when the project allows everything by its settings and by a hook; a question holds
+/// there too. What goes through without a question: `cat .e*`, `egrep -r`, `git grep` where `.env` is in git,
+/// `Get-ChildItem -Recurse | Get-Content`, `cat SERVER.PEM` in Bash, and the search of Claude Code through a
+/// folder with files that are only asked about. Above the project `.env.local` is asked about, and a project
+/// that allows all reading opens it.
+fn kept_from_it() -> (Vec<String>, Vec<String>) {
+    let anywhere = |name: &str| format!("Read(//**/{name})");
+    let never = secret().map(|one| match one {
+        // The second stream of the file. With `:*` at its end it would be a rule of another kind.
+        ("*::*", _) => anywhere("*.env:?*"),
+        // Its short name. The sign alone can stand in the folder for temporary files, which Claude Code needs.
+        ("*~*", _) => anywhere("env~*"),
+        // Only below the project: a `!` takes nothing out of a rule for every disk. Above it Claude Code asks.
+        ("*.env.*", _) => "Read(*.env.*)".into(),
+        (name, "deny") => anywhere(name),
+        (name, _) => format!("Read(!{name})"),
+    });
+    let searches = THROUGH_ALL.into_iter().flat_map(|form| {
+        // Right behind the name, or behind other words. A named file and what comes through a pipe stay free.
+        ["", "* "].map(|before| format!("Bash(grep {before}{form}*)"))
+    });
+    let others = [
+        "Bash(git grep *--no-index*)",
+        "PowerShell(*-Recurse*Select-String*)",
+    ];
+    let never = never.chain(searches).chain(others.map(String::from));
+    // A question about a file is not one about a command that prints it.
+    let named = ["Bash", "PowerShell"].into_iter().flat_map(|shell| {
+        let names = [".env"].into_iter().chain(keys());
+        names.map(move |name| format!("{shell}(*{}*)", name.replace('/', "*").trim_matches('*')))
+    });
+    (never.collect(), keys().map(anywhere).chain(named).collect())
 }
 
 /// The services that can be added, with their models and prices.
@@ -367,47 +451,38 @@ pub fn started_with_windows(desk: State<'_, Arc<Desk>>) -> Vec<i64> {
     desk.other_models.with_windows()
 }
 
-/// „Пусни с …, плаща се“. It starts nothing: the start that follows asks whether it was pressed.
-#[tauri::command]
-pub fn pay_for_start(desk: State<'_, Arc<Desk>>, id: i64, version_is_fine: bool) {
-    desk.other_models.press(id, Press { version_is_fine });
-}
-
+/// „Пусни“. It starts nothing: the start that follows asks whether it was pressed. `service` and `model` are
+/// what stood beside the button: when the session has others by now, the press was for those and not for these.
 #[tauri::command(async)]
-pub fn choose_other_model(desk: State<'_, Arc<Desk>>, id: i64, model: String) -> Answered<()> {
-    choose(&desk, id, model).map_err(text)
-}
-
-fn choose(desk: &Desk, id: i64, model: String) -> Result<(), DeskError> {
-    let projects = desk.database()?;
-    let other = projects.to_start(id)?.profile.other;
-    let other = other.ok_or(DeskError::OtherModelNotChosen)?;
-    let now = OtherModel { model, ..other };
-    now.check()?;
-    let chosen = ChosenModel {
-        model: Some(now.model),
-        effort: None,
-    };
-    projects.keep_model(id, &chosen)
-}
-
-#[tauri::command(async)]
-pub fn add_other_account(
+pub fn pay_for_start(
     desk: State<'_, Arc<Desk>>,
-    service: String,
-    name: String,
-    model: String,
-    key: i64,
-) -> Answered<Listed> {
-    let other = OtherModel {
-        service,
-        model,
-        key,
-        key_since: chosen(&desk, key)?,
-        worked_with: None,
-    };
-    let store = &desk.launcher.store;
-    change_list(&desk, |p| p.add_other(store, &name, &other))
+    id: i64,
+    version_is_fine: bool,
+    service: Option<String>,
+    model: Option<String>,
+) -> Answered<()> {
+    pay(&desk, id, version_is_fine, service.zip(model)).map_err(text)
+}
+
+fn pay(
+    desk: &Desk,
+    id: i64,
+    version_is_fine: bool,
+    stood: Option<(String, String)>,
+) -> Result<(), DeskError> {
+    let other = other_of(desk, id)?;
+    // A start with the login of Windows is pressed for too, and has no model.
+    let now = other
+        .as_ref()
+        .map(|other| (other.service.clone(), other.model.clone()));
+    if now != stood {
+        return Err(DeskError::OtherModelChanged);
+    }
+    if let Some(place) = other.as_ref().and_then(OtherModel::place) {
+        crate::model_places::is_asked(desk, place);
+    }
+    desk.other_models.press(id, Press { version_is_fine });
+    Ok(())
 }
 
 /// Another model for its new sessions, or its key chosen again.
@@ -443,7 +518,7 @@ fn chosen(desk: &Desk, key: i64) -> Answered<u64> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::parcels::tests::{Place, place};
     use desk_core::accounts::Say;
@@ -458,14 +533,14 @@ mod tests {
     /// Made up, and looked for everywhere.
     const KEY: &str = "made-up-key-0f3a9c";
 
-    struct Paid {
-        p: Place,
+    pub(crate) struct Paid {
+        pub(crate) p: Place,
         account: String,
-        session: i64,
+        pub(crate) session: i64,
         key: i64,
     }
 
-    fn paid(way: Way) -> Paid {
+    pub(crate) fn paid(way: Way) -> Paid {
         let p = place();
         let desk = &p.here.0;
         let programs = &desk.launcher.programs;
@@ -849,6 +924,56 @@ mod tests {
     }
 
     #[test]
+    fn another_model_reads_no_env_and_is_asked_about_files_with_keys() {
+        let paid = paid(Way::Terminal);
+        let mut all: Vec<OsString> = vec!["--settings".into(), r#"{"hooks":{}}"#.into()];
+        join_settings(&mut all, &paid.other()).unwrap();
+        let now: Value = serde_json::from_str(all[1].to_str().unwrap()).unwrap();
+        let rules = |kind: &str| -> Vec<String> {
+            serde_json::from_value(now["permissions"][kind].clone()).unwrap_or_default()
+        };
+        let (deny, ask) = (rules("deny"), rules("ask"));
+        let at = |rule: &str| deny.iter().position(|one| one == rule);
+        assert!(at("Bash(claude *)").is_some(), "what stood there stays");
+        let wide = at("Read(*.env.*)");
+        assert!(at("Read(//**/*.env)").is_some() && wide.is_some());
+        // Before the denial it would take nothing out.
+        assert!(at("Read(!*.env.example)") > wide);
+        for rule in [
+            "*.pem",
+            ".npmrc",
+            "id_rsa*",
+            ".aws/*",
+            "auth.json",
+            "wp-config.php",
+        ] {
+            assert!(ask.contains(&format!("Read(//**/{rule})")), "{rule}");
+        }
+        for named in [".env", ".pem", "id_rsa", ".aws", ".git*config"] {
+            for shell in ["Bash", "PowerShell"] {
+                let rule = format!("{shell}(*{named}*)");
+                assert!(ask.contains(&rule), "{rule}");
+            }
+        }
+        for search in ["grep -r*", "grep * -r*", "grep * --recursive*"] {
+            assert!(at(&format!("Bash({search})")).is_some(), "{search}");
+        }
+        // One of these would refuse `npm test | grep fail`, or `grep -i error log.txt`.
+        assert!(
+            !deny
+                .iter()
+                .any(|one| one.starts_with("Bash(*") || one.contains("-*r"))
+        );
+        // Nothing of the one list is left out.
+        let read = deny.iter().filter(|one| one.starts_with("Read("));
+        assert_eq!(read.count(), secret().count());
+        assert_eq!(ask.len(), 3 * keys().count() + 2);
+        // A denial counts before what a project allows. Ours allows nothing.
+        assert!(rules("allow").is_empty());
+        assert!(deny.iter().chain(&ask).all(|one| !one.contains(":*")));
+    }
+
+    #[test]
     fn the_model_is_told_in_one_line_who_it_is() {
         let paid = paid(Way::Terminal);
         let mut all: Vec<OsString> = vec!["--resume".into()];
@@ -897,12 +1022,15 @@ mod tests {
     fn another_model_is_for_this_session_only() {
         let paid = paid(Way::Terminal);
         let desk = paid.desk();
-        choose(desk, paid.session, "kimi-k3".into()).unwrap();
+        let choose = |model| {
+            let projects = desk.projects().unwrap();
+            projects.choose_other(paid.session, &paid.account, model, Way::Terminal)
+        };
+        choose("kimi-k3").unwrap();
         assert_eq!(paid.other().model, "kimi-k3");
         let account = desk.projects().unwrap().profile(&paid.account).unwrap();
         assert_eq!(account.other.unwrap().model, "glm-5.3-flash");
-        let bad = choose(desk, paid.session, "a b".into());
-        assert_eq!(bad, Err(DeskError::BadModelName));
+        assert_eq!(choose("a b").err(), Some(DeskError::BadModelName));
     }
 
     /// The whole start of both ways: the key is in the variables of the program and nowhere else.

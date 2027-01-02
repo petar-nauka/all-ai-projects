@@ -260,7 +260,7 @@ export const W = inBoth(
       gone: (n) => (n === 1 ? "1 line removed" : `${n} lines removed`),
     },
     troubles: {
-      noProject: "The project is not open in the program.",
+      noProject: "The project is not open in the app.",
       noSession: "This session is no longer in the project. Choose another one for the seat.",
       noTable: "The file of the table is not there. It may have been moved or deleted.",
       notATable: "This is no longer a table: the question, the rules or the seats are missing from the file.",
@@ -286,7 +286,7 @@ export const W = inBoth(
     },
     reserved: (line) => `The line “${line}” looks like a heading of the table. Change it, for example with “###” in front.`,
     fileTrouble: (why) => `The file could not be read or written (${why}).`,
-    keptTrouble: (why) => `The program’s data about the tables could not be read or written (${why}).`,
+    keptTrouble: (why) => `The app’s data about the tables could not be read or written (${why}).`,
   },
 );
 

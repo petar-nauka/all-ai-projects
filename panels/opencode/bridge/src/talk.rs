@@ -3,21 +3,23 @@
 //! also while no panel is there. Nothing starts by itself here: every start is a press of the person,
 //! since what is said after it is paid. Nothing here knows about Tauri.
 
+use crate::allowed::Allowed;
 use crate::files as looks;
 use crate::kept::{FORM, Head, Kept, KeptError, body};
 use crate::view::{
-    About, Entry, Letter, Open, Own, Paid, Problem, Spent, Top, Update, Word, for_person,
+    About, Entry, Letter, Open, Own, Paid, Problem, Spent, Top, Update, Word, beside, for_person,
     is_script, line, merge, of_helper, request, status, step,
 };
+use desk_costs::{Otherwise, Says, Sum, Total, Uses};
 use desk_opencode::{
-    Begun, CHECKED_VERSION, Count, Error, Event, Model, Open as How, OpenCode, Patience,
-    Server as To, Start, Tool, TurnEnd, Works,
+    Before, CHECKED_VERSION, Count, Error, Event, Model, Open as How, OpenCode, Patience, Service,
+    Start, Tool, TurnEnd, Works,
 };
 use desk_talk::drops::picture;
 use desk_talk::kept::{Files, Keep, Record};
 use desk_talk::{
-    By, Earlier, Found, LastTurn, Line, NotGiven, Other, Outcome, Rests, Search, Sent, Server,
-    Sheet, Turn, Waits, files,
+    By, Earlier, Found, Glance, LastTurn, Line, NotGiven, Other, Outcome, Rests, Search, Sent,
+    Server, Sheet, Turn, Waits, files,
 };
 use desk_words::{say, text};
 use serde::Serialize;
@@ -43,7 +45,8 @@ pub type Key = Arc<dyn Fn() -> Option<Let> + Send + Sync>;
 
 /// What one start gets.
 pub struct Let {
-    pub key: String,
+    /// Nothing for a model that wants none. An empty one is not a key, and nothing starts with it.
+    pub key: Option<String>,
     /// Dropped when this OpenCode is over: by it the host knows that something of it can still run.
     pub until_over: Box<dyn Send + Sync>,
 }
@@ -61,15 +64,19 @@ pub struct What {
     pub data: PathBuf,
     /// All that OpenCode and its commands see. Without a key and a login.
     pub variables: Vec<(OsString, OsString)>,
-    pub to: To,
+    pub to: Service,
+    /// The model works on this computer, and costs nothing.
+    pub here: bool,
     pub model: Model,
-    /// The service as the person knows it, such as `Ollama`.
-    pub service: String,
-    /// The day of the price, as it is shown.
+    /// The MCP servers that OpenCode may use: see `desk_opencode::Start`.
+    pub servers: serde_json::Map<String, serde_json::Value>,
+    /// The day of the price, as it is shown. Empty when the place itself says the price of now.
     pub priced: String,
     pub key: Key,
-    /// Hears of each start of OpenCode, for what it takes of the computer.
-    pub begun: Option<Begun>,
+    /// Called around each start of OpenCode: see `desk_opencode::Before`.
+    pub before: Option<Before>,
+    /// `desk-opencode-search.exe`. Without it OpenCode does not search in the text of files.
+    pub search: Option<PathBuf>,
     pub may_send: MaySend,
     pub answer: Patience,
     /// For a start. On a busy computer it takes 20 seconds: see `desk-opencode`.
@@ -125,6 +132,8 @@ impl Default for Opening {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Decision {
     Accept,
+    /// And the same until the end of the session, when it is offered: see [`Allowed::of`].
+    AcceptSession,
     Decline,
     /// No, and all of it ends.
     Cancel,
@@ -153,6 +162,9 @@ struct Asked {
     id: u64,
     tool: String,
     in_script: bool,
+    session: Option<Allowed>,
+    /// OpenCode said more of it than the library reads.
+    unknown: bool,
 }
 
 /// First OpenCode ends, and then the host hears of it.
@@ -190,6 +202,8 @@ struct Inner {
     before: Spent,
     /// Questions on their way, and the most that they can cost.
     on_way: (u32, u64),
+    /// Nobody waits for them any more, and each is counted as not known.
+    over: bool,
     /// The text that comes now, and its number.
     said: String,
     piece: u32,
@@ -207,6 +221,13 @@ struct Inner {
     refusals: (u32, u32, Option<u32>),
     teller: Option<(String, String, Sender<Told>)>,
     told: Option<AllTold>,
+    /// Who hears what is used, with its place, and what was told last.
+    uses: Option<(String, Uses)>,
+    used: Option<Spent>,
+    /// Whether the conversation began in this start of OpenCode. `None`: nothing was started here.
+    new: Option<bool>,
+    /// By the price with which it was started. Without one the money is not known.
+    priced: bool,
 }
 
 /// A poisoned lock only means that another thread panicked; what it holds is sound.
@@ -218,6 +239,17 @@ impl Inner {
     fn top(&mut self) -> &mut Top {
         self.top_changed = true;
         &mut self.top
+    }
+
+    /// The first that waits, whole, for an answer without opening the conversation. Nothing while an
+    /// answer to it is on its way.
+    fn glance(&self) -> Option<Glance> {
+        let (number, asked, _) = self.sheet.asked().next()?;
+        if self.opencode.is_none() || self.answering.contains(&asked.id) {
+            return None;
+        }
+        let about = self.top.about.get(&number);
+        self.sheet.glance(|asked, request| beside(request, about, asked.unknown))
     }
 
     fn standing(&self, place: &str) -> Standing {
@@ -259,9 +291,55 @@ impl Inner {
         }
     }
 
+    /// What the conversation has cost from its beginning. Between two turns, or `now`.
+    fn tell_used(&mut self, now: bool) {
+        let (Some((place, uses)), Some(open), Some(new)) =
+            (&self.uses, &self.top.conversation, self.new)
+        else {
+            return;
+        };
+        let rests = self.top.rests.is_some() || self.opencode.is_none() && !now;
+        let goes_on = self.top.turn.is_some() || self.on_way.0 > 0;
+        let nothing = new && open.spent == Spent::default();
+        if rests || (goes_on && !now) || nothing || self.used == Some(open.spent) {
+            return;
+        }
+        // The first word after a return is of what was there before.
+        let before = self.used.is_none() && !new;
+        self.used = Some(open.spent);
+        let Spent { cost, into, out, unknown, unknown_at_most } = open.spent;
+        let sum = Sum {
+            whole: Some(into),
+            answered: Some(out),
+            cost: self.priced.then_some(cost),
+            unknown: Some(unknown.into()),
+            most: self.priced.then_some(unknown_at_most),
+            ..Sum::default()
+        };
+        // One counter for all models that the conversation has had.
+        let all = vec![Total { counter: String::new(), model: open.model.clone(), sum }];
+        let conversation = open.id.clone();
+        uses(place, Says { conversation, new, before, all, otherwise: Otherwise::Undated });
+    }
+
+    /// Nothing is heard of OpenCode any more. What a question still on its way has cost nobody will
+    /// know, and it is told so.
+    fn last_count(&mut self) {
+        self.over = true;
+        let (asks, most) = std::mem::take(&mut self.on_way);
+        if asks > 0
+            && let Some(open) = &mut self.top().conversation
+        {
+            open.spent.unknown = open.spent.unknown.saturating_add(asks);
+            open.spent.unknown_at_most = open.spent.unknown_at_most.saturating_add(most);
+        }
+        self.tell_used(true);
+    }
+
     /// Gives the panel what has changed since the last time, and tells how it stands.
     fn flush(&mut self) {
         self.tell();
+        self.tell_used(false);
         let spent = self.top.conversation.as_ref().map(|open| open.spent).unwrap_or_default();
         let now = (
             self.sheet.entries().len(),
@@ -323,9 +401,12 @@ impl Inner {
     fn count(&mut self, count: &Count) {
         self.refusals.1 = count.refused;
         self.refusals.2 = count.last_refusal;
-        self.on_way = (count.running, count.running_at_most);
-        let spent = self.before.and(count);
-        if self.top.conversation.as_ref().is_some_and(|open| open.spent != spent)
+        if !self.over {
+            self.on_way = (count.running, count.running_at_most);
+        }
+        let Some(had) = self.top.conversation.as_ref().map(|open| open.spent) else { return };
+        let spent = self.before.and(count).or_more(had);
+        if had != spent
             && let Some(open) = &mut self.top().conversation
         {
             open.spent = spent;
@@ -428,8 +509,18 @@ impl Inner {
                 self.text_over();
                 // The question can know less of the tool than what was told before it, and it can know more.
                 let mut tool = self.tools.get(&asked.tool.id).cloned().unwrap_or_default();
+                let unknown = !asked.unknown.is_empty();
                 merge(&mut tool, asked.tool);
-                let of = Asked { id: asked.id, tool: tool.id.clone(), in_script: is_script(&tool) };
+                let (_, About { session, .. }) = request(0, &tool, &self.project);
+                // The same as what the person allowed until the end of the session: no card.
+                if session.as_ref().is_some_and(|one| self.top.allowed.contains(one))
+                    && let Some(opencode) = &self.opencode
+                    && opencode.answer(asked.id, true).is_ok()
+                {
+                    return self.tool(tool);
+                }
+                let in_script = is_script(&tool);
+                let of = Asked { id: asked.id, tool: tool.id.clone(), in_script, session, unknown };
                 let (project, mut about) = (self.project.clone(), About::default());
                 let number = self.sheet.wait(of, |number| {
                     let (entry, more) = request(number, &tool, &project);
@@ -461,9 +552,11 @@ impl Inner {
                 self.all_over();
                 // What waits is let go before: nothing answers any more.
                 self.sheet.none_waits();
+                self.last_count();
                 self.opencode = None;
                 let top = self.top();
                 top.about.clear();
+                top.allowed.clear();
                 top.server = Server::Ended { code: None, asked: false, last_words };
             }
             // The library has ended all of it already, and told of the turn.
@@ -472,6 +565,7 @@ impl Inner {
             Event::Held(why) => {
                 self.sheet.push(Entry::Own(why.into()));
             }
+            Event::NoSearch => self.top().no_search = true,
             Event::Other(name) => {
                 *self.top().unknown.entry(name).or_default() += 1;
             }
@@ -482,9 +576,11 @@ impl Inner {
     fn held_back(&mut self, why: Problem) {
         self.all_over();
         self.sheet.none_waits();
+        self.last_count();
         self.opencode = None;
         let top = self.top();
         top.about.clear();
+        top.allowed.clear();
         (top.sleeps, top.wakes) = (false, false);
         top.server = Server::Ended { code: None, asked: false, last_words: String::new() };
         top.problem = Some(why);
@@ -801,7 +897,7 @@ impl Talk {
         inner.opencode = None;
         inner.before = open.as_ref().map(|open| open.spent).unwrap_or_default();
         inner.refusals = (0, 0, None);
-        inner.on_way = (0, 0);
+        (inner.on_way, inner.over) = ((0, 0), false);
         inner.text_over();
         inner.piece += 1;
         inner.sheet.forget_keys();
@@ -841,7 +937,8 @@ impl Talk {
                 (top.server, top.problem) = (Server::Failed, Some(problem));
             });
         };
-        let given = (what.key)().filter(|given| !given.key.trim().is_empty());
+        let is_good = |given: &Let| given.key.as_ref().is_none_or(|key| !key.trim().is_empty());
+        let given = (what.key)().filter(is_good);
         let Some(Let { key, until_over }) = given else { return fails(Problem::Key) };
         let how = earlier.clone().map_or(How::New, How::Again);
         let (opencode, events) = match OpenCode::open(begins(&what, key), &how) {
@@ -862,8 +959,11 @@ impl Talk {
                 spent: inner.before,
                 partly: before.map_or(earlier.is_some(), |before| before.partly),
             };
+            (inner.used, inner.new) = (None, Some(earlier.is_none()));
+            inner.priced = what.model.price.is_some();
             let top = inner.top();
             (top.server, top.conversation, top.earlier) = (Server::Alive, Some(open), None);
+            top.no_search = again.contains(&Event::NoSearch);
             if earlier.is_some() {
                 inner.given_back(again);
             }
@@ -1014,17 +1114,44 @@ impl Talk {
         });
     }
 
+    /// For what the person read outside the conversation: only when exactly that still waits.
+    fn decide_seen(&self, seen: &Glance, allows: bool) -> Result<(), String> {
+        let inner = self.lock();
+        let now = inner.glance().filter(|now| seen.is_still(now, allows));
+        let now = now.filter(|now| !allows || now.may()).ok_or(desk_talk::other_by_now())?;
+        let decision = if allows { Decision::Accept } else { Decision::Decline };
+        self.decide_in(inner, now.number, decision)
+    }
+
     fn decide(&self, number: u32, decision: Decision) -> Result<(), String> {
+        self.decide_in(self.lock(), number, decision)
+    }
+
+    /// The request is marked as answered in the lock in which it was looked at, and OpenCode hears of it
+    /// after that.
+    fn decide_in(
+        &self,
+        mut inner: MutexGuard<'_, Inner>,
+        number: u32,
+        decision: Decision,
+    ) -> Result<(), String> {
         let gone = text("OpenCode вече не чака това.", "OpenCode is no longer waiting for this.");
-        let mut inner = self.lock();
         let run = inner.run;
         let asked = inner.sheet.of(number).ok_or(gone)?;
         let (id, tool, in_script) = (asked.id, asked.tool.clone(), asked.in_script);
+        let session = asked.session.clone().filter(|_| decision == Decision::AcceptSession);
+        if decision == Decision::AcceptSession && session.is_none() {
+            return Err(text(
+                "Това не може да се разреши до края на сесията.",
+                "This cannot be allowed until the end of the session.",
+            )
+            .into());
+        }
         let opencode = inner.opencode.clone().ok_or(gone)?;
         if !inner.answering.insert(id) {
             return Err(gone.into());
         }
-        let yes = decision == Decision::Accept;
+        let yes = matches!(decision, Decision::Accept | Decision::AcceptSession);
         if !yes {
             // Before it hears of it: its end can come at once. In a script only the step was refused.
             if !in_script {
@@ -1036,18 +1163,31 @@ impl Talk {
         let answer = opencode.answer(id, yes);
         let how = match (&answer, decision) {
             (Err(_), _) => Waits::Gone,
-            (_, Decision::Accept) => Waits::Accepted,
+            (_, Decision::Accept | Decision::AcceptSession) => Waits::Accepted,
             (_, Decision::Decline) => Waits::Declined,
             (_, Decision::Cancel) => Waits::Cancelled,
         };
+        let yes_heard = answer.is_ok();
         self.change(run, |inner| {
             inner.answering.remove(&id);
             inner.settled(number, how);
+            if let Some(one) = session.filter(|_| yes_heard) {
+                let allowed = &mut inner.top().allowed;
+                allowed.retain(|other| !other.is_again(&one));
+                allowed.push(one);
+            }
         });
         if decision == Decision::Cancel {
             self.stop();
         }
         answer.map_err(|_| gone.into())
+    }
+
+    /// From now on it asks for this again.
+    fn take_back(&self, one: &Allowed) {
+        let mut inner = self.lock();
+        inner.top().allowed.retain(|other| other != one);
+        inner.flush();
     }
 
     /// Ends OpenCode. The conversation stays to be read, and can go on later.
@@ -1074,9 +1214,11 @@ impl Talk {
                 inner.turn_ended(TurnEnd::Stopped);
             }
             inner.all_over();
+            inner.last_count();
             inner.sheet.none_waits();
             let top = inner.top();
             top.about.clear();
+            top.allowed.clear();
             (top.sleeps, top.wakes) = (false, false);
             top.server = Server::Ended { code: None, asked: true, last_words: String::new() };
             // What it still says belongs to nobody.
@@ -1091,10 +1233,13 @@ impl Talk {
         let opencode = inner.opencode.take();
         inner.run += 1;
         drop(inner);
-        if let Some(opencode) = opencode {
-            let count = farewell(&opencode);
-            self.lock().count(&count);
+        let count = opencode.map(|opencode| farewell(&opencode));
+        let mut inner = self.lock();
+        if let Some(count) = count {
+            inner.count(&count);
         }
+        // Also when it had ended by itself: a count can have come after that.
+        inner.last_count();
     }
 
     /// Nothing is told after this. `closed` tells that its place was closed.
@@ -1153,25 +1298,27 @@ fn farewell(opencode: &OpenCode) -> Count {
 fn paid(what: &What) -> Paid {
     Paid {
         model: what.model.id.clone(),
-        service: what.service.clone(),
-        input: what.model.price.input.into(),
-        output: what.model.price.output.into(),
+        service: what.to.name.clone(),
+        here: what.here,
+        price: what.model.price.map(|price| [price.input, price.output]),
         priced: what.priced.clone(),
     }
 }
 
-fn begins(what: &What, key: String) -> Start {
+fn begins(what: &What, key: Option<String>) -> Start {
     Start {
         program: what.program.clone(),
         project: what.project.clone(),
         data: what.data.clone(),
         variables: what.variables.clone(),
         model: what.model.clone(),
-        to: what.to,
+        to: what.to.clone(),
         key,
+        servers: what.servers.clone(),
         answer: what.answer,
         patience: what.patience,
-        begun: what.begun.clone(),
+        before: what.before.clone(),
+        search: what.search.clone(),
     }
 }
 
@@ -1201,6 +1348,11 @@ fn said(error: &Error) -> String {
             "This is another version of OpenCode: {}.",
             found.as_deref().unwrap_or("?")
         ),
+        Error::Changed => text(
+            "Изтегленият OpenCode е променен, затова нищо не е пуснато. Премахни го в „Други модели“ и го изтегли отново.",
+            "The downloaded OpenCode was changed, so nothing was started. Remove it in “Other models” and download it again.",
+        )
+        .into(),
         Error::NoAnswer(_) => {
             text("OpenCode не отговори навреме.", "OpenCode did not answer in time.").into()
         }
@@ -1244,6 +1396,7 @@ pub struct Talks {
     open: Mutex<HashMap<Place, Arc<Talk>>>,
     teller: Option<Sender<Told>>,
     folders: Option<Folders>,
+    uses: Option<Uses>,
     panels: AtomicU32,
 }
 
@@ -1255,7 +1408,13 @@ impl Default for Talks {
 
 impl Talks {
     pub fn new() -> Self {
-        Self { open: Mutex::default(), teller: None, folders: None, panels: AtomicU32::new(0) }
+        Self {
+            open: Mutex::default(),
+            teller: None,
+            folders: None,
+            uses: None,
+            panels: AtomicU32::new(0),
+        }
     }
 
     /// As [`Talks::new`], and `take` gets every change of how a conversation stands, in the order in
@@ -1276,6 +1435,14 @@ impl Talks {
         folders: impl Fn(&str, &str) -> Option<Keep> + Send + Sync + 'static,
     ) -> Self {
         self.folders = Some(Arc::new(folders));
+        self
+    }
+
+    /// From now on `uses` hears what each conversation has used, with its place: when a turn has ended
+    /// and when it is closed, also after its panel is gone. It is called while the conversation is held,
+    /// so it may only hand the word on.
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
         self
     }
 
@@ -1320,7 +1487,8 @@ impl Talks {
                     None => None,
                 };
                 let project = first.project.clone();
-                let inner = Inner { teller, top, project, ..Inner::default() };
+                let uses = self.uses.clone().map(|uses| (place.into(), uses));
+                let inner = Inner { teller, top, project, uses, ..Inner::default() };
                 let talk = Arc::new_cyclic(|this| Talk {
                     inner: Mutex::new(inner),
                     what: Mutex::new(Arc::new(first)),
@@ -1442,6 +1610,12 @@ impl Talks {
         self.get(owner, place)?.decide(number, decision)
     }
 
+    /// Takes back what was allowed until the end of the session.
+    pub fn take_back(&self, owner: &str, place: &str, one: &Allowed) -> Result<(), String> {
+        self.get(owner, place)?.take_back(one);
+        Ok(())
+    }
+
     /// Ends all that works now: the turn, the helpers and the commands.
     pub fn stop(&self, owner: &str, place: &str) -> Result<(), String> {
         self.get(owner, place)?.stop();
@@ -1503,6 +1677,23 @@ impl Talks {
         self.get(owner, place).ok()?.lock().sheet.first()?.1
     }
 
+    /// The same whole, when it can be answered without opening the conversation: see [`Glance`].
+    pub fn glance(&self, owner: &str, place: &str) -> Option<Glance> {
+        self.get(owner, place).ok()?.lock().glance()
+    }
+
+    /// The person answered what [`Talks::glance`] gave. Nothing is answered when something else waits by
+    /// now. A "yes" is for this once.
+    pub fn decide_seen(
+        &self,
+        owner: &str,
+        place: &str,
+        seen: &Glance,
+        allows: bool,
+    ) -> Result<(), String> {
+        self.get(owner, place)?.decide_seen(seen, allows)
+    }
+
     fn close_where(&self, told: bool, which: impl Fn(&Place) -> bool) {
         let mut open = lock(&self.open);
         let gone: Vec<_> = open.extract_if(|key, _| which(key)).collect();
@@ -1534,5 +1725,39 @@ impl Talks {
 impl Drop for Talks {
     fn drop(&mut self) {
         self.close_all();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_count_that_comes_after_the_end_counts_nothing_twice() {
+        let used = Arc::new(Mutex::new(vec![]));
+        let to = Arc::clone(&used);
+        let uses: Uses = Arc::new(move |_: &str, says: Says| lock(&to).push(says));
+        let mut inner = Inner {
+            uses: Some(("a".into(), uses)),
+            new: Some(true),
+            priced: true,
+            ..Inner::default()
+        };
+        let (id, model) = ("one".into(), "made-up".into());
+        let spent = Spent::default();
+        inner.top.conversation = Some(Open { id, model, spent, partly: false });
+        let running = |running: u32| Count {
+            running,
+            running_at_most: u64::from(running) * 10,
+            ..Count::default()
+        };
+        inner.count(&running(2));
+        inner.last_count();
+        // One of them was let go meanwhile, and nobody hears of the other.
+        inner.count(&Count { unknown: 1, unknown_at_most: 10, ..running(1) });
+        inner.last_count();
+        let sums: Vec<_> = lock(&used).iter().map(|says| says.all[0].sum).collect();
+        assert_eq!(sums.len(), 1, "{sums:?}");
+        assert_eq!((sums[0].unknown, sums[0].most), (Some(2), Some(20)));
     }
 }

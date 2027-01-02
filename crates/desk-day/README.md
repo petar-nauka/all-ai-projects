@@ -23,5 +23,5 @@ cargo test
 - A clock that is set back breaks an interval; nothing negative is counted.
 - The switch holds at once, also for what is under way, and stays over a restart: the file `off`. While it is off nothing is written.
 - `erase` takes every day away, with today. With the switch on, the record begins again from that moment.
-- 14 days are kept, with today.
+- 14 days are kept, with today. How long each session worked on a day goes on in `desk-costs`, for 31 days; erasing takes both.
 - A line that cannot be read is passed over, and `damaged` says so.

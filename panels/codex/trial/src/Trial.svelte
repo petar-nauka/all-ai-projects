@@ -77,6 +77,7 @@
     strange: "Непознати съобщения",
     reviewer: "Codex иска сам да разрешава",
     version: "Друга версия на Codex",
+    newer: "По-нова версия на Codex, неизпробвана",
   };
   /** What the tree of files would give. The last ones are refused, each for its own reason. */
   const GIVEN = {

@@ -24,7 +24,7 @@ export default defineConfig({
     port: 1464,
     strictPort: true,
     // The colours, the forms and the signs come from project-desk/theme, the drawing and the switches from two panels.
-    fs: { allow: ["..", "../../theme", "../../words", "../files/src", "../files/trial", "../keys/src", "../terminal/trial/src"] },
+    fs: { allow: ["..", "../../theme", "../../words", "../files/src", "../files/trial", "../keys/src", "../../crates/desk-keys-in-files", "../terminal/trial/src"] },
     watch: { ignored: ["**/src-tauri/**", "**/target/**"] },
   },
   build: { target: "esnext", outDir: "../dist", emptyOutDir: true, chunkSizeWarningLimit: 1000 },

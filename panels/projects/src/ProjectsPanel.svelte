@@ -14,6 +14,7 @@
   import Remove from "./Remove.svelte";
   import Rename from "./Rename.svelte";
   import ToGroup from "./ToGroup.svelte";
+  import { type Act, isOfHost, isPage, menuOf, ofHost } from "./ofProject";
   import { W, whyWords } from "./words";
 
   type Props = {
@@ -167,17 +168,10 @@
       ];
     const project = byId.get(row.project.id);
     if (!project) return [];
-    return [
-      { id: "open", words: W.open, hint: "Enter" },
-      { id: "favourite", words: project.favourite === null ? W.favourite : W.notFavourite },
-      ...(canGo(row, -1) ? [{ id: "up", words: W.up, hint: inForce.keys.shown("projects.up") }] : []),
-      ...(canGo(row, 1) ? [{ id: "down", words: W.down, hint: inForce.keys.shown("projects.down") }] : []),
-      { id: "group", words: W.toGroup },
-      ...(project.group === null ? [] : [{ id: "out", words: W.outOfGroup }]),
-      ...(host.harness ? [{ id: "harness", words: W.harness }] : []),
-      ...(host.save ? [{ id: "save", words: W.save }] : []),
-      { id: "remove", words: W.remove, danger: true },
-    ];
+    const can: Partial<Record<Act, boolean>> = { up: canGo(row, -1), down: canGo(row, 1) };
+    for (const act of ofHost) can[act] = !!host[act];
+    const hints = { open: "Enter", up: inForce.keys.shown("projects.up"), down: inForce.keys.shown("projects.down") };
+    return menuOf({ favourite: project.favourite !== null, inGroup: project.group !== null, open: project.open, front: project.front }, (act) => can[act] ?? true, hints);
   });
   // The project of the open menu, or of the question, is gone.
   $effect(() => {
@@ -194,11 +188,13 @@
       else press(row);
     } else if (what === "group" || what === "remove") ask = { is: what, project: project.id };
     else if (what === "open") press(row);
-    else if (what === "harness") void wish(() => host.harness!(project.id));
-    else if (what === "save") void wish(() => host.save!(project.id));
+    else if (isOfHost(what)) {
+      void wish(() => host[what]!(project.id));
+      if (isPage(what)) return;
+    }
     else if (what === "up" || what === "down") void favourites.step(`${project.id}`, what === "up" ? -1 : 1);
     else if (what === "favourite") void wish(() => host.setFavourite(project.id, project.favourite === null));
-    else void wish(() => host.setGroup(project.id, null));
+    else if (what === "out") void wish(() => host.setGroup(project.id, null));
     if (!ask) void back();
   }
 

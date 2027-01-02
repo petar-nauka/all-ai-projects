@@ -69,7 +69,7 @@ impl Spare {
                 text("Всичко е, както е било преди това. Нищо тук не се трие само.", "Everything is as it was before that. Nothing here is deleted by itself.").into(),
                 String::new(),
                 text("Как да върнеш файл: отвори „files“. Там всичко е подредено както в папката на проекта. Копирай файла оттук на мястото му там.", "How to bring a file back: open “files”. Everything there is arranged as in the project folder. Copy the file from here to its place there.").into(),
-                text("Чернова се чете тук, но не се връща в програмата.", "A draft can be read here, but it does not go back into the program.").into(),
+                text("Чернова се чете тук, но не се връща в програмата.", "A draft can be read here, but it does not go back into the app.").into(),
                 String::new(),
                 text("files    файловете на проекта", "files    the files of the project").into(),
                 text("git      историята на Git, цялата", "git      the history of Git, all of it").into(),
@@ -78,8 +78,8 @@ impl Spare {
             .into(),
             Self::Texts => [
                 say!("Това е предишният текст на сесиите в проекта „{name}“, когато в него беше взет файл от {NAME}.", "This is the earlier text of the sessions in the project “{name}”, from when a file from “{NAME}” was imported into it."),
-                text("Чете се тук, но не се връща в програмата.", "It can be read here, but it does not go back into the program.").into(),
-                text("Маха се заедно с пазените текстове: „Облик“, „Пази текста на сесиите след затваряне“.", "It is removed together with the kept texts: “Appearance”, “Keep the text of the sessions after the program is closed”.").into(),
+                text("Чете се тук, но не се връща в програмата.", "It can be read here, but it does not go back into the app.").into(),
+                text("Маха се заедно с пазените текстове: „Облик“, „Пази текста на сесиите след затваряне“.", "It is removed together with the kept texts: “Appearance”, “Keep the text of the sessions after the app is closed”.").into(),
                 String::new(),
             ]
             .into(),

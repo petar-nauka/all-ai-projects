@@ -13,6 +13,11 @@
     // The box shows what is kept, also when the change was not.
     box.checked = newer.stands?.lets === true;
   }
+  async function changeNpm(e: Event & { currentTarget: HTMLInputElement }) {
+    const box = e.currentTarget;
+    await newer.chooseNpm(box.checked);
+    box.checked = newer.stands?.npm === true;
+  }
 </script>
 
 {#if newer.stands}
@@ -34,6 +39,15 @@
         {N.lets}
       </label>
     </dd>
+    {#if newer.stands.lets}
+      <dd>
+        <label>
+          <input type="checkbox" data-do="newer-npm" checked={newer.stands.npm === true} onchange={changeNpm} />
+          {N.letsNpm}
+        </label>
+      </dd>
+    {/if}
+    {#if newer.stands.opencode}<dd data-what="newer-opencode">{N.opencode(newer.stands.opencode)}</dd>{/if}
     <dd class="soft">{N.about}</dd>
     <dd class="presses">
       <button data-control="quiet" data-do="newer-check" disabled={newer.checking} onclick={newer.check}>{N.check}</button>

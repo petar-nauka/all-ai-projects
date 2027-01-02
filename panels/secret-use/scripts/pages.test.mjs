@@ -35,7 +35,7 @@ const now = (more = {}) => ({ questions: [], running: [], ended: [], notes: [], 
 const corner = (name, given, folded = false) => [`corner ${name}`, "Corner.svelte", {}, { now: now(given), folded }];
 const ENDS = ["runs", "saidNo", "nobodyAnswered", "unknown", { notStarted: "x" }, ...[{ exit: 0 }, { exit: 3 }, "stopped_by_user", "session_over", "asker_gone", "window_closed", "server_changed"].map((how) => ({ ended: { how, seconds: 5 } }))];
 const kept = (more = {}) => ({ past: [], more: false, allowed: [], why: null, ...more });
-const uses = (name, given) => [`uses ${name}`, "UsesPage.svelte", { back: { words: "x", go() {} }, line: true, copy: async () => {} }, { now: now(), ...given }];
+const uses = (name, given) => [`uses ${name}`, "UsesPage.svelte", { back: { words: "x", go() {} }, line: true, sessions: [{ id: 1, name: "S" }], tells: async () => "x" }, { now: now(), ...given }];
 const end = { how: "whole", into: 1, out: 1, cost: 5, seconds: 1 };
 const look = { signs: 4, unseen: false, worst: 5, left: 9 };
 const chosen = { models: [], keys: [{ number: 1, name: "K", eachTime: false }], choice: { models: ["m", "n"], key: 1, asks: true, leastOfPlan: null }, day: 9 };
@@ -102,8 +102,8 @@ test("the pages show the texts, and not only others beside them", async () => {
     for (const one of all()) drawn += await pages.draw(one);
     return Object.keys(W).filter((name) => typeof W[name] === "string" && !drawn.includes(W[name]));
   });
-  // These two come after a press.
-  assert.deepEqual(missing, ["copied", "notCopied"]);
+  // It comes only with the answer of the window.
+  assert.deepEqual(missing, ["toldNothing"]);
 });
 
 test("what is put together is in English too", () =>

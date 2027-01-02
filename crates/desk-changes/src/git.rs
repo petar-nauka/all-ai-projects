@@ -1,6 +1,9 @@
 //! How Git is asked. Every argument and every variable that it gets is in this file.
 
-use crate::{Changes, File, Kind, OfDay, Side, Stop, Texts, Unseen, place, state, text, win};
+use crate::{
+    Changes, File, Kind, Listed, Middle, OfDay, Side, Standing, Stop, Texts, Unseen, place, state,
+    text, win,
+};
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -194,6 +197,56 @@ impl Git {
             None => 0,
         };
         Ok(OfDay { files, more: seen.more > 0, commits })
+    }
+
+    /// What of the project Git keeps and what it does not see. `None`: a larger repository is told not to
+    /// see the whole project.
+    pub fn listed(&self, project: &Path, stop: &Stop) -> Result<Option<Listed>, Unseen> {
+        let mut asked = self.ask(project, stop)?;
+        asked.place()?;
+        asked.filters_off()?;
+        // Deep in such a folder Git 2.52 falls over the second question below.
+        let whole = asked.run(&["check-ignore", "-q", "--", "."], vec![], all)?;
+        if whole.code == 0 {
+            return Ok(None);
+        }
+        let list = |what: &[&str]| -> Result<Vec<String>, Unseen> {
+            let always = ["ls-files", "-z", "--exclude-standard"];
+            let answer = asked.say(&[&always, what, &["--", "."]].concat())?;
+            Ok(answer.split_terminator('\0').map(String::from).collect())
+        };
+        // A file in the middle of a merge stands there three times without `--deduplicate`.
+        let files = list(&["--cached", "--others", "--deduplicate"])?;
+        let ignored = list(&["--others", "--ignored", "--directory"])?;
+        Ok(Some(Listed { files, ignored }))
+    }
+
+    pub fn standing(&self, project: &Path, stop: &Stop) -> Result<Standing, Unseen> {
+        let asked = self.ask(project, stop)?;
+        asked.place()?;
+        // No branch and no commit are answers too.
+        let one = |what: &[&str]| -> Result<Option<String>, Unseen> {
+            let answer = asked.run(what, vec![], all)?;
+            Ok(Some(answer.out.trim().to_owned()).filter(|out| answer.code == 0 && !out.is_empty()))
+        };
+        let folder = PathBuf::from(asked.say(&["rev-parse", "--absolute-git-dir"])?.trim_end());
+        let begun = [
+            ("index.lock", Middle::Locked),
+            ("rebase-merge", Middle::Rebase),
+            ("rebase-apply", Middle::Rebase),
+            ("MERGE_HEAD", Middle::Merge),
+            ("CHERRY_PICK_HEAD", Middle::Pick),
+            ("REVERT_HEAD", Middle::Revert),
+            ("BISECT_LOG", Middle::Bisect),
+        ];
+        Ok(Standing {
+            branch: one(&["symbolic-ref", "-q", "--short", "HEAD"])?,
+            commit: one(&["rev-parse", "-q", "--verify", "HEAD"])?,
+            middle: begun
+                .into_iter()
+                .find(|(name, _)| folder.join(name).exists())
+                .map(|(_, what)| what),
+        })
     }
 
     /// The two texts of a file from the list.

@@ -99,31 +99,43 @@ export interface Problem {
 const call = <T>(command: string, given: Record<string, unknown>) =>
   invoke<T>(`plugin:desk-files|${command}`, given);
 
+/** So many seconds without a new portion, after the call was answered, and the rest is given up. */
+export const PATIENCE = 5;
+
 /** Takes an answer that comes in portions. The answer to the call itself can arrive before the
- * last portions do, so `all` waits until as many as it names are here. */
+ * last portions do, so `all` waits until as many as it names are here. A portion that never comes
+ * holds back those after it too: then `all` says `false`, and what came may not be everything. */
 function portions<T>(give: (part: T[]) => void) {
   const channel = new Channel<T[]>();
   let got = 0;
+  let silent = 0;
   let wake = () => {};
   channel.onmessage = (part) => {
     got += part.length;
+    silent = 0;
     give(part);
     wake();
   };
   const all = (count: number) =>
-    new Promise<void>((done) => {
-      wake = () => got >= count && done();
+    new Promise<boolean>((done) => {
+      silent = 0;
+      // Counted, not measured: a computer that slept meanwhile did not wait.
+      const clock = setInterval(() => ++silent >= PATIENCE && end(false), 1000);
+      const end = (whole: boolean) => {
+        clearInterval(clock);
+        done(whole);
+      };
+      wake = () => got >= count && end(true);
       wake();
     });
   return { channel, all };
 }
 
-/** Answers with the stamp of the folder. */
+/** Answers with the stamp of the folder, and whether all its rows came. */
 export async function list(root: number, path: string, give: (rows: Row[]) => void) {
   const { channel, all } = portions(give);
   const { count, stamp } = await call<{ count: number; stamp: string }>("list", { root, path, rows: channel });
-  await all(count);
-  return stamp;
+  return { stamp, whole: await all(count) };
 }
 export const read = (root: number, path: string) => call<Reading>("read", { root, path });
 export const view = (root: number, path: string, encoding: Encoding) =>
@@ -160,8 +172,7 @@ export function search(root: number, words: string, give: (hits: Hit[]) => void)
       id,
       hits: channel,
     });
-    if (!end.cancelled) await all(end.found);
-    return end;
+    return { ...end, whole: end.cancelled || (await all(end.found)) };
   };
   return { ended: ended(), cancel: () => void call("cancel_search", { id }) };
 }
@@ -182,8 +193,7 @@ export function searchInside(root: number, text: string, give: (files: Inside[])
   const { channel, all } = portions(give);
   const ended = async () => {
     const end = await call<EndedInside>("search_inside", { root, text, id, found: channel });
-    if (!end.cancelled) await all(end.given);
-    return end;
+    return { ...end, whole: end.cancelled || (await all(end.given)) };
   };
   return { ended: ended(), cancel: () => void call("cancel_search_inside", { id }) };
 }

@@ -15,6 +15,7 @@ mod kept;
 mod running;
 mod talk;
 mod trust;
+mod untried;
 mod view;
 
 pub use around::{After, Guard, Holds, Load};
@@ -22,9 +23,9 @@ pub use desk_codex::{Approvals, Decision, Me, Sandbox, Start};
 pub use desk_talk::kept::{Keep, LARGEST as LARGEST_KEPT};
 pub use desk_talk::search::{End as SaidEnd, Found as SaidPlace, Portion as SaidPart};
 pub use desk_talk::{
-    Act, Ask, By, Change, Deed, Drag, Earlier, Fallen, Fill, Found, Held, How, LastTurn, Line,
-    Mark, Message, Named, NotGiven, NotTaken, Other, Outcome, Picture, Place, Queued, Ran, Request,
-    Rests, Search, Sent, Server, Spot, Stage, Turn, Waits, Wrote,
+    Act, Ask, By, Change, Deed, Drag, Earlier, Fallen, Fill, Found, Glance, Held, How, LastTurn,
+    Line, Mark, Message, Named, NotGiven, NotTaken, Other, Outcome, Picture, Place, Queued, Ran,
+    Request, Rests, Search, Sent, Server, Spot, Stage, Turn, Waits, Wrote,
 };
 pub use inside::{Inside, Several};
 pub use kept::{is_kept, remove_kept};
@@ -36,6 +37,7 @@ pub use view::{
 };
 
 use around::Around;
+use desk_costs::{Says, Uses};
 use desk_talk::drops::{self, Drops};
 use desk_words::{say, text};
 use std::collections::{BTreeMap, HashMap};
@@ -116,8 +118,10 @@ pub struct Setup<R: Runtime> {
     may: Option<May<R>>,
     keeper: Option<(Kept<R>, Chosen<R>)>,
     folders: Option<Folders<R>>,
+    uses: Option<Uses>,
     around: Option<Around>,
     answers: Option<PathBuf>,
+    untried: Option<PathBuf>,
     opener: Opener,
 }
 
@@ -137,8 +141,10 @@ impl<R: Runtime> Setup<R> {
             may: None,
             keeper: None,
             folders: None,
+            uses: None,
             around: None,
             answers: None,
+            untried: None,
             opener,
         }
     }
@@ -222,8 +228,33 @@ impl<R: Runtime> Setup<R> {
         self
     }
 
+    /// That the person has let in a Codex that was not tried is kept in this file: see [`Talks::letting_in`].
+    pub fn letting_in(mut self, file: PathBuf) -> Self {
+        self.untried = Some(file);
+        self
+    }
+
+    /// `uses` hears what each conversation has used, with its place: see [`Talks::counting`].
+    pub fn counting(mut self, uses: impl Fn(&str, Says) + Send + Sync + 'static) -> Self {
+        self.uses = Some(Arc::new(uses));
+        self
+    }
+
     pub fn build(self) -> TauriPlugin<R> {
-        let Self { me, list, told, did, may, keeper, folders, around, answers, opener } = self;
+        let Self {
+            me,
+            list,
+            told,
+            did,
+            may,
+            keeper,
+            folders,
+            uses,
+            around,
+            answers,
+            untried,
+            opener,
+        } = self;
         Builder::new("desk-conversation")
             .invoke_handler(tauri::generate_handler![
                 open,
@@ -235,6 +266,7 @@ impl<R: Runtime> Setup<R> {
                 account_seen,
                 approves,
                 trust,
+                let_in,
                 stop,
                 end,
                 close,
@@ -292,6 +324,9 @@ impl<R: Runtime> Setup<R> {
                         move |window, place, choice| chosen(&b, window, place, choice),
                     );
                 }
+                if let Some(uses) = uses {
+                    talks = talks.counting(move |place, says| uses(place, says));
+                }
                 if let Some(folders) = folders {
                     let handle = app.clone();
                     talks = talks.keeping(move |window, place| folders(&handle, window, place));
@@ -302,6 +337,9 @@ impl<R: Runtime> Setup<R> {
                 }
                 if let Some(file) = answers {
                     talks = talks.trusting(file);
+                }
+                if let Some(file) = untried {
+                    talks = talks.letting_in(file);
                 }
                 app.manage(Codexes {
                     talks: Arc::new(talks),
@@ -366,6 +404,22 @@ pub fn init_asking<R: Runtime>(
 /// nothing waits: for a list of what waits. The one who hears `told` may ask from there.
 pub fn asks<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<String> {
     app.state::<Codexes>().talks.asks(window, place)
+}
+
+/// What waits there, whole, when it can be answered without opening the conversation, and the answer.
+pub fn glance<R: Runtime>(app: &AppHandle<R>, window: &str, place: &str) -> Option<Glance> {
+    app.state::<Codexes>().talks.glance(window, place)
+}
+
+/// It waits for Codex: not on the thread of the window. See [`Talks::decide_seen`].
+pub fn decide_seen<R: Runtime>(
+    app: &AppHandle<R>,
+    window: &str,
+    place: &str,
+    seen: &Glance,
+    allows: bool,
+) -> Result<(), String> {
+    app.state::<Codexes>().talks.decide_seen(window, place, seen, allows)
 }
 
 /// How much of its limits the account has used, as the conversation of this place knows it, or nothing
@@ -689,6 +743,11 @@ async fn reply<R: Runtime>(
 #[tauri::command]
 async fn trust<R: Runtime>(webview: Webview<R>, place: String, yes: Option<bool>) -> Answer {
     apart(&webview, move |t, owner| t.trust(owner, &place, yes)).await
+}
+
+#[tauri::command]
+async fn let_in<R: Runtime>(webview: Webview<R>, place: String) -> Answer {
+    apart(&webview, move |t, owner| t.let_in(owner, &place)).await
 }
 
 #[tauri::command]

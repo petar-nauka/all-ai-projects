@@ -30,12 +30,12 @@ export const W = inBoth(
     retry: "Опитай пак",
     notRead: "Списъкът не може да се прочете.",
     now: "Какво е разрешено и отказано сега",
-    howTitle: "Как една сесия научава за тайните",
-    howText: `Сложи този ред в папката на проекта: в CLAUDE.md за Claude Code, в AGENTS.md за Codex. Без него сесията не знае, че може да поиска тайна. Чете го, когато започва, затова пусни наново онази, която вече работи. ${NAME} не пише там вместо теб.`,
-    whoCan: "Тайна може да поиска само сесия с Claude Code или Codex. Обикновеният терминал не може.",
-    copy: "Копирай",
-    copied: "Редът е копиран.",
-    notCopied: "Редът не може да се копира.",
+    howTitle: "Какво се казва на сесията при старта ѝ",
+    howText: "Програмата сама казва на всяка нова сесия с Claude Code, Codex или OpenCode какво има за нея: имената, адресите и бележките на тайните, MCP сървърите и помощниците, ако са включени. На друг модел казва и как да поиска имената в .env, без стойностите. Текстът е на английски, защото го чете моделът. Нищо не се пише в папката на проекта. Ред, който си слагал в CLAUDE.md или AGENTS.md, вече не е нужен.",
+    howLater: "Разговор, започнат по-рано, може да не знае за нова тайна. Тогава кажи на сесията да пусне „desk-secret list“.",
+    whoCan: "Тайна може да поиска само сесия с Claude Code, Codex или OpenCode. Обикновеният терминал не може.",
+    whose: "Сесия",
+    toldNothing: "На тази сесия не се казва нищо: тя още не може да иска тайна.",
 
     /** What the panel puts together. */
     said: {
@@ -112,12 +112,12 @@ export const W = inBoth(
     retry: "Try again",
     notRead: "The list cannot be read.",
     now: "What is allowed and refused now",
-    howTitle: "How a session learns about the secrets",
-    howText: `Put this line in the project folder: in CLAUDE.md for Claude Code, in AGENTS.md for Codex. Without it the session does not know that it can ask for a secret. The session reads it when it begins, so start again any session that is already running. The app does not write there for you.`,
-    whoCan: "Only a session with Claude Code or Codex can ask for a secret. A plain terminal cannot.",
-    copy: "Copy",
-    copied: "The line is copied.",
-    notCopied: "The line cannot be copied.",
+    howTitle: "What a session is told at its start",
+    howText: "The app itself tells each new session with Claude Code, Codex or OpenCode what there is for it: the names, addresses and notes of the secrets, the MCP servers, and the helpers if they are on. Another model is also told how to ask for the names in .env, without the values. The text is in English, because the model reads it. Nothing is written in the project folder. A line that you have put in CLAUDE.md or AGENTS.md is no longer needed.",
+    howLater: "A conversation that began earlier may not know about a new secret. Then tell the session to run “desk-secret list”.",
+    whoCan: "Only a session with Claude Code, Codex or OpenCode can ask for a secret. A plain terminal cannot.",
+    whose: "Session",
+    toldNothing: "This session is told nothing: it cannot ask for a secret yet.",
 
     said: {
       place: (project) => `Project “${project}”, folder`,
@@ -167,10 +167,6 @@ export const W = inBoth(
     },
   },
 );
-
-/** For a model, so in English. As in work/2026-12-29-secret-used-not-seen/design.md, section 6. */
-export const LINE =
-  'Keys and passwords: `desk-secret list` shows which ones this project may use. `desk-secret run --as VARIABLE="Name" -- program arguments` runs one command with a key in that variable. The user sees the whole command and decides, so allow up to 10 minutes. You get the output without the key. Never ask for the value itself.';
 
 export const placeWords = (project: string) => W.said.place(project);
 export const othersWords = (others: number) => (others ? W.said.others(count(others, W.said.question, W.said.questions)) : "");

@@ -4,6 +4,7 @@
   import { onMount } from "svelte";
   import Sign from "../../../theme/signs/Sign.svelte";
   import { around, pieces } from "../../../words/both.ts";
+  import AccountParts from "./AccountParts.svelte";
   import { L } from "./accountWords";
   import {
     accounts,
@@ -19,23 +20,24 @@
     type Account,
     type Listed,
   } from "./accounts";
-  import { clients, type InWindows, openAddress, type Profile, windowsLoginNames } from "./desk";
-  import { addOtherAccount, changeOtherAccount, chosenNoKey, hasNoKey, keyNames, priceOf, type KeyName } from "./otherModels";
+  import { type Client, clients, type InWindows, openAddress, type Profile, windowsLoginNames } from "./desk";
+  import { changeOtherAccount, chosenNoKey, hasNoKey, keyNames, priceOf, type KeyName } from "./otherModels";
+  import { O } from "./modelPlacesWords";
   import { P } from "./pageWords";
-  import { type Kind, paidIn } from "./programs";
-  import { W } from "./words";
+  import { howPaid, paidRow } from "./paidWords";
   import { room } from "./room.svelte";
   import { T as OfWindows } from "./windowsLoginWords";
+  import { N } from "./menuWords";
   import WindowsLogin from "./WindowsLogin.svelte";
 
-  let { back }: { back: () => void } = $props();
+  let { back }: { back: { words: string; go: () => void } } = $props();
 
   let kept = $state.raw<Account[]>([]);
   /** The one place in which something is asked or typed now; without an account it is the new one. */
   type Doing = "forget" | "rename" | "take-off" | "other-model";
   let doing = $state<{ what: Doing; id: string } | { what: "add" } | null>(null);
-  let client = $state<Kind>("claude-code");
-  /** Of a model that is paid with a key. Each program has one service now. */
+  let client = $state<Client>("claude-code");
+  /** Of a model that is paid with a key. Such an account is made in „Други модели“, and can be changed here. */
   let service = $state("");
   let model = $state("");
   let key = $state<number | null>(null);
@@ -69,19 +71,6 @@
   const readKeys = () => keyNames().then((all) => (keys = all), () => (keys = null));
   const keyName = (number: number) => keys?.find((one) => one.number === number)?.name;
 
-  const serviceIn = (kind: Kind) => room.services.find((s) => s.client === paidIn(kind));
-  /** With its key and its model, in place of a login. */
-  const paid = $derived(paidIn(client) !== null);
-
-  function choose(kind: Kind) {
-    const before = offered?.name;
-    if (paidIn(kind)) {
-      const first = serviceIn(kind);
-      [service, model, key] = [first?.id ?? "", first?.models[0]?.name ?? "", null];
-      if (!name) name = first?.name ?? "";
-    } else if (name === before) name = "";
-  }
-
   function open(what: Doing, p: Profile) {
     if (p.other) [service, model, key] = [p.other.service, p.other.model, p.other.key];
     doing = { what, id: p.id };
@@ -91,8 +80,8 @@
 
   function openNew() {
     doing = { what: "add" };
-    [client, name, everywhere] = [room.profiles.find((p) => p.id === asker?.session.profile)?.client ?? "claude-code", "", true];
-    if (paidIn(client)) choose(client);
+    const from = room.profiles.find((p) => p.id === asker?.session.profile)?.client;
+    [client, name, everywhere] = [from && from !== "opencode" ? from : "claude-code", "", true];
     said = null;
   }
 
@@ -136,9 +125,8 @@
   function add(e: SubmitEvent) {
     e.preventDefault();
     const kind = client;
-    // One that is paid with a key is never for all projects: he ticks it in each.
-    const [to, all] = [asker, everywhere && !paid];
-    const work = () => (kind === "other-model" || kind === "opencode" ? addOtherAccount(service, name, model.trim(), key ?? 0) : addAccount(kind, name, all));
+    const [to, all] = [asker, everywhere];
+    const work = () => addAccount(kind, name, all);
     if (to) return void change(null, work, "", (id) => take(to, id, all));
     const text = all
       ? L.page.addedAll
@@ -199,7 +187,7 @@
   </label>
   <p class="soft wide" data-what="price">
     {#each pieces(2, (service, secrets) => L.page.price(offered?.name ?? "", priceOf(offered, model.trim()), service, secrets)) as piece, at (at)}
-      {#if piece === 0}<button type="button" data-control="quiet" data-do="keys-page" title={offered?.keysPage} onclick={() => offered && openAddress(offered.keysPage)}>{offered?.name} ↗</button>
+      {#if piece === 0}<button type="button" data-control="quiet" data-do="keys-page" title={offered?.keysPage} onclick={() => offered?.keysPage && openAddress(offered.keysPage)}>{offered?.name} ↗</button>
       {:else if piece === 1}<button type="button" data-control="quiet" data-do="to-secrets" onclick={() => room.toSecrets()}>{P.secrets}</button>
       {:else}{piece}{/if}
     {/each}
@@ -208,11 +196,12 @@
 
 <div class="page" data-what="accounts">
   <header>
-    <button data-control="quiet" data-do="back" onclick={asker ? () => room.fromNewAccount(false) : back}>← {asker ? asker.session.name : P.overview}</button>
+    <button data-control="quiet" data-do="back" onclick={asker ? () => room.fromNewAccount(false) : back.go}>{asker ? `← ${asker.session.name}` : back.words}</button>
     <div class="title">
-      <h1>{P.accounts}</h1>
+      <h1>{N.accounts}</h1>
       {#if doing?.what !== "add"}<button data-control="main" data-do="add-account" onclick={openNew}>{L.page.add}</button>{/if}
     </div>
+    {#if !asker}<AccountParts />{/if}
     <p class="soft">
       {L.page.about}
     </p>
@@ -225,31 +214,22 @@
         <fieldset>
           <legend>{L.page.program}</legend>
           {#each Object.entries(clients) as [value, title] (value)}
-            {#if value !== "opencode" || serviceIn(value)}
-              <label class="tick"><input type="radio" name="client" {value} bind:group={client} onchange={() => choose(value as Kind)} /> {value === "opencode" ? L.page.withKey(title) : title}</label>
-            {/if}
+            {#if value !== "opencode"}<label class="tick"><input type="radio" name="client" {value} bind:group={client} /> {title}</label>{/if}
           {/each}
-          {#if serviceIn("other-model")}
-            <label class="tick"><input type="radio" name="client" value="other-model" bind:group={client} onchange={() => choose("other-model")} /> {L.page.withKey(W.otherModel)}</label>
-          {/if}
         </fieldset>
         <label class="name">{L.page.name} <input name="account-name" maxlength="40" required bind:value={name} {@attach typed} /></label>
-        {#if paid}
-          {@render withKey()}
-          <p class="soft wide" data-what="where">
-            {asker ? L.page.only(asker.project.name) : L.page.nowhere}
-          </p>
-        {:else}
         <label class="tick"><input type="checkbox" name="everywhere" bind:checked={everywhere} /> {L.page.everywhere}</label>
         {#if asker && !everywhere}<p class="soft" data-what="only-here">{L.page.only(asker.project.name)}</p>{/if}
-        {/if}
         <div class="actions">
-          <button type="submit" data-control="main" data-do="add-yes" disabled={working || (paid && key === null)}>{L.page.addNow}</button>
+          <button type="submit" data-control="main" data-do="add-yes" disabled={working}>{L.page.addNow}</button>
           <button type="button" data-control="quiet" data-do="add-no" onclick={close}>{P.cancel}</button>
         </div>
       </form>
       <p class="soft">
-        {client === "opencode" ? L.page.openSays(offered?.name ?? "") : paid ? L.page.modelSays(offered?.name ?? "") : L.page.nameSays}
+        {L.page.nameSays}
+      </p>
+      <p class="soft">
+        {L.page.otherSays} <button type="button" data-control="quiet" data-do="to-models" onclick={() => room.toModels()}>{O.title}</button>
       </p>
       {@render result(null)}
     </section>
@@ -260,15 +240,15 @@
       <h2><Sign name={p.client} size={16} /> {p.label}</h2>
       <dl>
         {#if p.other}
-          {const from = $derived(room.services.find((s) => s.id === p.other?.service))}
+          {const from = $derived(room.serviceOf(p.id))}
           <dt>{L.page.worksIn}</dt>
           <dd>{clients[p.client]}</dd>
           <dt>{L.page.model}</dt>
-          <dd data-what="model" title={p.other.model}>{p.other.model}, {priceOf(from, p.other.model)}</dd>
+          <dd data-what="model" title={p.other.model}>{p.other.model}{#if from && howPaid(from) === "account"}, {priceOf(from, p.other.model)}{/if}</dd>
           <dt>{L.page.key}</dt>
-          <dd data-what="key">{keys === null ? L.page.shut : (keyName(p.other.key) ?? (hasNoKey(p.other) ? chosenNoKey() : L.page.keyGone))}</dd>
+          <dd data-what="key">{keys === null ? L.page.shut : (keyName(p.other.key) ?? (from?.place === "ollama-here" ? L.page.noKeyNeeded : hasNoKey(p.other) ? chosenNoKey() : L.page.keyGone))}</dd>
           <dt>{L.page.payment}</dt>
-          <dd>{L.page.credit(from?.name ?? "")}</dd>
+          <dd>{from ? paidRow(from) : ""}</dd>
         {:else if account?.confirmed}
           {#each parts(account.confirmed, p.fromWindows ? OfWindows.paysHow : undefined) as [name, value] (name)}
             <dt>{name}</dt>
@@ -332,7 +312,9 @@
         <div class="actions">
           <button data-control="quiet" data-do="rename-account" aria-label={L.page.renameOf(p.label)} onclick={() => open("rename", p)}>{L.page.rename}</button>
           <button data-control="quiet" data-do="take-off" aria-label={L.page.takeOffOf(p.label)} onclick={() => open("take-off", p)}>{L.page.takeOff}</button>
-          {#if p.other}
+          {#if p.other && room.serviceOf(p.id)?.place === "ollama-here"}
+            <!-- It has no key, and its model is chosen in the session. -->
+          {:else if p.other}
             <button data-control="quiet" data-do="other-model" aria-label={L.page.changeModelOf(p.label)} onclick={() => open("other-model", p)}>{L.page.changeModel}</button>
           {:else if account?.confirmed}
             <button data-control="quiet" data-do="forget-account" onclick={() => open("forget", p)}>{L.page.forget}</button>

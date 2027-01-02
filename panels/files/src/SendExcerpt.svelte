@@ -11,14 +11,19 @@
   import { W } from "./words";
 
   interface Given {
-    files: ProjectFiles;
+    /** Who got the last one: it is offered again. */
+    files: Pick<ProjectFiles, "recipient">;
     recipients: Recipient[];
-    part: { doc: Doc; text: string; dropped: number };
+    part: { doc: Pick<Doc, "unsaved">; text: string; dropped: number };
+    /** What it is, where it is no excerpt. */
+    title?: string;
+    /** Files that hold keys by custom, by their names: said before the press. */
+    keys?: string[];
     /** Answers why the window did not take it, or `null`. */
     hand: (to: Recipient, text: string) => Promise<string | null>;
     close: () => void;
   }
-  let { files, recipients, part, hand, close }: Given = $props();
+  let { files, recipients, part, title = W.excerpt.title, keys = [], hand, close }: Given = $props();
 
   /** Signs. About five pages: from here on it is better to name the file to the session. */
   const LONG = 10_000;
@@ -73,10 +78,15 @@
 
 {#snippet signs(names: string, hidden: string)}<span class="sign" title={OF_TASKS.signTitle} data-sign={names}><span>{hidden}</span></span>{/snippet}
 
-<dialog {@attach (d) => d.showModal()} oncancel={close} aria-label={W.excerpt.title}>
-  <h2>{W.excerpt.title}</h2>
+<dialog {@attach (d) => d.showModal()} oncancel={close} aria-label={title}>
+  <h2>{title}</h2>
   <Recipients {recipients} bind:chosen nobody={W.excerpt.nobody} />
 
+  {#if keys.length}
+    <p class="note" data-note="keys">
+      {W.excerpt.keys(keys.join(", "))}
+    </p>
+  {/if}
   {#if part.doc.unsaved}
     <p class="note" data-note="unsaved">
       {W.excerpt.unsaved}

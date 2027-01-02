@@ -1,10 +1,15 @@
 <script lang="ts">
   import { colourOf, projectColour, ProjectNumbers } from "desk-overview-panel";
   import { untrack } from "svelte";
+  import { W } from "../../../panels/projects/src/words";
+  import Sign from "../../../theme/signs/Sign.svelte";
   import type { Project } from "./desk";
-  import { helperWords } from "../../../panels/secret-use/src";
+  import { boards } from "./board/boards.svelte";
   import { count, goes } from "./goes";
+  import { type Place, titleOf } from "./modelPlaces";
+  import { O } from "./modelPlacesWords";
   import { P } from "./pageWords";
+  import ProjectMenu from "./ProjectMenu.svelte";
   import { room } from "./room.svelte";
   import { T as OfWindows } from "./windowsLoginWords";
 
@@ -16,31 +21,41 @@
   let profile = $state("");
   let allowed = $state<string[]>([]);
   let problem = $state("");
+  let menu = $state.raw<{ x: number; y: number } | null>(null);
 
   function change() {
     ({ name, group, profile } = project);
     allowed = [...project.allowed];
     problem = "";
+    leadsBack = false;
     doing = "changing";
   }
 
-  // Asked for from the page of a session.
+  /** Asked for from another place, to which they then lead back. */
+  let leadsBack = $state(false);
   $effect(() => {
-    if (room.wantsSettings !== project.id) return;
+    const wanted = room.wantsSettings;
+    if (wanted?.project !== project.id) return;
     room.wantsSettings = null;
     untrack(change);
+    leadsBack = wanted.leadsBack;
   });
+
+  function putAway() {
+    doing = "nothing";
+    if (leadsBack) room.back.go();
+  }
 
   async function save(e: SubmitEvent) {
     e.preventDefault();
     problem = await room.change(project.id, name, group, profile, allowed);
-    if (!problem) doing = "nothing";
+    if (!problem) putAway();
   }
 
-  let counted = $state.raw({ drafts: 0, tasks: 0, proposal: false, table: false } as Awaited<ReturnType<typeof count>>);
+  let counted = $state.raw({ drafts: 0, tasks: 0, proposal: false, table: false, versions: { count: 0, bytes: 0 }, copies: [] } as Awaited<ReturnType<typeof count>>);
 
   async function ask() {
-    counted = { drafts: 0, tasks: 0, proposal: false, table: false };
+    counted = { drafts: 0, tasks: 0, proposal: false, table: false, versions: { count: 0, bytes: 0 }, copies: [] };
     doing = "removing";
     counted = await count(project.id);
   }
@@ -50,20 +65,41 @@
     if (!allowed.includes(profile)) profile = allowed[0] ?? profile;
   });
 
+  /** A place of „Други модели“ is one tick, whichever programs it works through. */
+  const places = $derived(room.places.filter((one) => one.connected && one.accounts.length));
+  const inPlace = $derived(new Set(places.flatMap((one) => one.accounts)));
+  function tickPlace({ accounts }: Place, yes: boolean) {
+    const others = allowed.filter((one) => !accounts.includes(one));
+    allowed = yes ? [...others, ...accounts] : others;
+  }
+
+  /** The press began while the menu was open: that has closed it, and the click is not to open it again. */
+  let wasOpen = false;
+  function openMenu(e: MouseEvent & { currentTarget: HTMLElement }) {
+    if (wasOpen && e.type === "click" && e.detail) return;
+    // While he changes it or is asked about it, a right press is for the field under it. What the menu opens lies in this row too.
+    if (doing !== "nothing" || (e.target as Element).closest("[popover], dialog")) return;
+    e.preventDefault();
+    const { left, bottom } = e.currentTarget.getBoundingClientRect();
+    menu = e.button === 2 ? { x: e.clientX, y: e.clientY } : { x: left, y: bottom + 2 };
+  }
+
   const live = $derived(room.liveIn(project.id));
   const focus = (field: HTMLElement) => field.focus();
 </script>
 
-<svelte:window onkeydown={(e) => e.key === "Escape" && doing === "changing" && (doing = "nothing")} />
+<svelte:window onkeydown={(e) => e.key === "Escape" && doing === "changing" && putAway()} />
 
 <li
   data-project={project.id}
   data-colour={projectColour(project.id)}
   class={{ added: room.added === project.id }}
   style:border-inline-start-color={projectColour(project.id) && colourOf(projectColour(project.id))}
+  oncontextmenu={openMenu}
 >
   {#if doing === "changing"}
     <form onsubmit={save}>
+      {#if leadsBack}<div class="back"><button type="button" data-control="quiet" data-do="back" onclick={putAway}>{room.back.words}</button></div>{/if}
       <label>{P.row.name} <input name="name" maxlength="80" required bind:value={name} {@attach focus} /></label>
       <label>{P.row.group} <input name="group" maxlength="80" list="groups" placeholder={P.row.noGroup} bind:value={group} /></label>
       <label>
@@ -75,7 +111,7 @@
       </label>
       <fieldset>
         <legend>{P.row.allowed}</legend>
-        {#each room.listed as p (p.id)}
+        {#each room.listed.filter((p) => !inPlace.has(p.id)) as p (p.id)}
           <!-- The default account stays allowed: another one has to become the default first. -->
           <label class="tick">
             <input type="checkbox" name="allowed" value={p.id} disabled={p.id === profile} bind:group={allowed} />
@@ -85,9 +121,21 @@
           </label>
         {/each}
       </fieldset>
+      {#if places.length}
+        <fieldset data-what="places">
+          <legend>{O.inProject}</legend>
+          <p class="soft">{O.inProjectSays}</p>
+          {#each places as one (one.id)}
+            <label class="tick">
+              <input type="checkbox" name="place" value={one.id} disabled={one.accounts.includes(profile)} checked={one.accounts.some((id) => allowed.includes(id))} onchange={(e) => tickPlace(one, e.currentTarget.checked)} />
+              {titleOf(one)}
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
       <div class="actions">
         <button type="submit" data-control="main">{P.save}</button>
-        <button type="button" data-control="quiet" onclick={() => (doing = "nothing")}>{P.cancel}</button>
+        <button type="button" data-control="quiet" onclick={putAway}>{P.cancel}</button>
       </div>
       {#if problem}<p class="bad" role="alert">{problem}</p>{/if}
     </form>
@@ -103,22 +151,22 @@
         {P.row.asks}
       </span>
       <div class="actions">
-        <button data-control="main" data-tone="danger" data-do="remove" onclick={() => room.remove(project.id)}>{P.remove}</button>
+        <button data-control="main" data-tone="danger" data-do="remove" onclick={() => room.remove(project.id)}>{W.removeNow}</button>
         <button data-control="quiet" onclick={() => (doing = "nothing")} {@attach focus}>{P.cancel}</button>
       </div>
     {:else}
       <ProjectNumbers project={project.id} />
+      {#if boards.waits(project.id)}<button data-control="quiet" data-do="board" title={P.row.boardHint} onclick={() => room.toBoard(project.id)}>{P.row.forYou(boards.waits(project.id))}</button>{/if}
       {#if live}<span class="live">{P.row.running(live)}</span>{/if}
       {#if project.allowed.length}<span class="profile">{room.profileLabel(project.profile)}</span>
       {:else}<span class="bad" data-what="no-account">{P.row.noAccount}</span>{/if}
       <div class="actions">
         <button data-control="quiet" data-do="change" aria-label={P.row.settingsOf(project.name)} onclick={change}>{P.settings}</button>
-        {#if !room.shut}<button data-control="quiet" data-do="helpers" aria-label={`${helperWords.page}. ${helperWords.ofProject(project.name)}`} onclick={() => room.toHelpers(project.id)}>{helperWords.page}</button>{/if}
-        <button data-control="quiet" data-do="save" aria-label={P.row.saveOf(project.name)} onclick={() => room.save(project.id).catch((e) => (room.problem = String(e)))}>{P.row.saveProject}</button>
-        <button data-control="quiet" data-do="ask" aria-label={P.row.removeOf(project.name)} onclick={ask}>{P.remove}</button>
+        <button data-control="sign" data-do="more" aria-label={W.menuOf(project.name)} title={W.more} aria-haspopup="menu" aria-expanded={!!menu} onpointerdown={() => (wasOpen = !!menu)} onclick={openMenu}><Sign name="menu" /></button>
       </div>
     {/if}
   {/if}
+  {#if menu}<ProjectMenu {project} at={menu} label={W.menuOf(project.name)} done={() => (menu = null)} remove={ask} />{/if}
 </li>
 
 <style>
@@ -170,6 +218,7 @@
     align-items: end;
     gap: 10px 14px;
   }
+  .back,
   form p {
     flex-basis: 100%;
     margin: 0;

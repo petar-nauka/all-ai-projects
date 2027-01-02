@@ -65,7 +65,7 @@ try {
   await say("команда");
   await appears("[data-request]");
   await state("Чака теб");
-  check("what a no does is said, and only so", [(await text("[data-is=about-request]")), await w.js(`[...document.querySelectorAll("[data-request] .soft")].filter(e=>e.offsetParent&&e.innerText.includes("продължава")).length`)], ["След „Откажи“ OpenCode спира целия ход.", 0]);
+  check("what a no does is said, and only so", [(await text("[data-is=about-request]")), await w.js(`[...document.querySelectorAll("[data-request] .soft")].filter(e=>e.offsetParent&&e.innerText.includes("продължава")).length`)], ["„До края на сесията“ е за точно тези думи. Какво прави самият скрипт зад тях, не се проверява. След „Откажи“ OpenCode спира целия ход.", 0]);
   check("the title of the button too", await w.js(`document.querySelector("[data-do=decline]").title`), "Отказва, и OpenCode спира хода");
   await w.picture("03-command");
   await press("accept");
@@ -88,6 +88,25 @@ try {
   await press("decline");
   await state("Готов");
 
+  console.log("Until the end of the session");
+  await say("команда");
+  await appears("[data-request]");
+  await w.picture("05b-until-the-end");
+  await press("accept-session");
+  await appears("[data-is=until-end]");
+  check("it stands over the conversation", await text("[data-is=until-end] summary"), "Разрешено до края на сесията: 1");
+  await state("Готов");
+  const asked = (await all("[data-request]")).length;
+  await say("команда");
+  await state("Готов");
+  check("the same words ask no more", (await all("[data-request]")).length, asked);
+  await w.js(`document.querySelector("[data-is=until-end]").open = true`);
+  await press("take-back");
+  await goes("[data-is=until-end]");
+  await say("команда");
+  await appears("[data-request]");
+  await press("decline");
+
   console.log("A script and a search");
   await say("скрипт");
   await appears("[data-request]");
@@ -98,6 +117,8 @@ try {
   await press("accept");
   await reads("Разрешени стъпки: 1.");
   await say("търси");
+  await appears("[data-request]");
+  check("a search says what it looks for", (await text("[data-request] h3")).startsWith("OpenCode иска да търси „семена“ в текста на файловете"), true);
   await press("accept");
   await reads("Думата е в план.md");
 

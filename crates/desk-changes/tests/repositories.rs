@@ -2,7 +2,7 @@
 //! file as the settings of the user and none of the computer.
 
 use desk_changes::{Changes, Ends, File, Git, Kind, LIST_LIMIT, Same, Side, Stop, TEXT_LIMIT};
-use desk_changes::{OfDay, Taken, Texts, Unseen};
+use desk_changes::{Listed, Middle, OfDay, Standing, Taken, Texts, Unseen};
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
@@ -87,6 +87,14 @@ impl Place {
 
     fn look(&self) -> Changes {
         self.git.look(&self.root, &Stop::default()).unwrap()
+    }
+
+    fn listed(&self) -> Option<Listed> {
+        self.git.listed(&self.root, &Stop::default()).unwrap()
+    }
+
+    fn standing(&self) -> Standing {
+        self.git.standing(&self.root, &Stop::default()).unwrap()
     }
 
     fn file(&self, path: &str) -> File {
@@ -467,6 +475,8 @@ fn no_program_that_the_repository_names_is_started_and_nothing_is_changed() {
         let both = place.git.texts(&place.root, file, &Stop::default()).unwrap();
         assert_eq!((text(&both.old), text(&both.new)), ("едно\n", "друг\n"));
     }
+    place.listed().unwrap();
+    place.standing();
     assert!(!mark.exists(), "{}", fs::read_to_string(&mark).unwrap());
     assert_eq!(place.whole(), before);
 }
@@ -737,4 +747,62 @@ fn a_day_of_a_folder_without_git() {
     let day = UNIX_EPOCH..SystemTime::now();
     let answer = place.git.of_day(&place.root, &day, &Stop::default());
     assert_eq!(answer, Err(Unseen::NoRepository));
+}
+
+#[test]
+fn what_git_keeps_and_what_it_does_not_see_is_listed_once() {
+    let mut place = Place::with(&[
+        (".gitignore", "скрито/\n*.log\n"),
+        ("а.md", "1"),
+        ("под/б.md", "1"),
+        ("под/изтрит.md", "1"),
+    ]);
+    for new in ["под/нов.md", "под/а.log", "скрито/дълбоко/в.md", "хранилище/г.md"]
+    {
+        place.write(new, "2");
+    }
+    place.remove("под/изтрит.md");
+    let inside = place.root.join("хранилище");
+    place.try_run(&["init", "-q", inside.to_str().unwrap()]);
+    let listed = place.listed().unwrap();
+    let mut files: Vec<_> = listed.files.iter().map(String::as_str).collect();
+    files.sort();
+    let all = [".gitignore", "а.md", "под/б.md", "под/изтрит.md", "под/нов.md", "хранилище/"];
+    assert_eq!(files, all);
+    assert_eq!(listed.ignored, ["под/а.log", "скрито/"]);
+
+    // A project that is a folder of it, and two that the larger one is told not to see.
+    let top = place.root.clone();
+    place.root = top.join("под");
+    let listed = place.listed().unwrap();
+    assert!(listed.files.contains(&"нов.md".into()), "{listed:?}");
+    assert_eq!(listed.ignored, ["а.log"]);
+    for hidden in ["скрито", "скрито/дълбоко"] {
+        place.root = top.join(hidden);
+        assert_eq!(place.listed(), None, "{hidden}");
+    }
+}
+
+#[test]
+fn where_a_repository_stands_is_said_also_in_the_middle_of_a_merge() {
+    let place = Place::fresh();
+    let branch = Some("главен".to_owned());
+    assert_eq!(place.standing(), Standing { branch: branch.clone(), commit: None, middle: None });
+    place.write("а.md", "едно\n");
+    place.commit();
+    let commit = Some(place.run(&["rev-parse", "HEAD"]).trim().to_owned());
+    assert_eq!(place.standing(), Standing { branch, commit, middle: None });
+
+    place.run(&["checkout", "-q", "-b", "друг"]);
+    place.write("а.md", "две\n");
+    place.commit();
+    place.run(&["checkout", "-q", "главен"]);
+    place.write("а.md", "три\n");
+    place.commit();
+    assert!(!place.try_run(&["merge", "друг"]).status.success());
+    assert_eq!(place.standing().middle, Some(Middle::Merge));
+    let listed = place.listed().unwrap();
+    assert_eq!(listed.files, ["а.md"], "once, and not once for each side");
+    place.write(".git/index.lock", "");
+    assert_eq!(place.standing().middle, Some(Middle::Locked));
 }

@@ -49,8 +49,8 @@ export const H = inBoth(
     noBill: "Смята се по цените по-горе, а преди отговора по най-лошия случай. Сметката ти е при Ollama и в нея влизат и другите ти програми.",
 
     lineTitle: "Как една сесия научава за помощниците",
-    lineHow: `Сложи този ред в папката на проекта: в CLAUDE.md за Claude Code, в AGENTS.md за Codex. Всяка нова сесия го чете, когато започва. ${NAME} не пише там вместо теб.`,
-    lineNow: "Сесия, която вече работи, научава веднага, ако ѝ изпратиш реда. Бутонът само го слага в полето ѝ, а Enter натискаш ти.",
+    lineHow: "Нова сесия с Claude Code или Codex научава сама, че има помощници, при старта си. Редът по-долу е за сесия, която вече работи.",
+    lineNow: "Сесия, която вече работи, научава веднага, ако ѝ го изпратиш. Бутонът само го слага в полето ѝ, а Enter натискаш ти.",
     lineInto: (session: string) => `Сложи в полето на „${session}“`,
     lineWho: "Сесия, на която отговаря модел, платен с ключ, не получава помощник.",
     copy: "Копирай",
@@ -233,7 +233,7 @@ export const H = inBoth(
     noBill: "Counted by the prices above, and before the answer by the worst case. Your bill is with Ollama, and it includes your other programs too.",
 
     lineTitle: "How a session learns about the helpers",
-    lineHow: `Put this line in the project folder: in CLAUDE.md for Claude Code, in AGENTS.md for Codex. Every new session reads it when it begins. The app does not write there for you.`,
+    lineHow: "A new session with Claude Code or Codex learns by itself at its start that there are helpers. The line below is for a session that is already running.",
     lineNow: "A session that is already running learns of the helpers at once if you send it the line. The button only puts it into the field, and you press Enter.",
     lineInto: (session) => `Put into the field of “${session}”`,
     lineWho: "A session that is answered by a model paid for with a key gets no helper.",

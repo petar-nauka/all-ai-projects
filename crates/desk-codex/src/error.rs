@@ -18,8 +18,8 @@ pub enum Error {
     Windows(String),
     /// The program ended before the first exchange was over.
     DidNotStart(End),
-    /// The library was not written for this version, or the server does not name one. The
-    /// server is ended. The plain Codex in a terminal can be offered instead.
+    /// The library was not tried with this version and nobody has let it in, or the server does not name
+    /// one. The server is ended. The plain Codex in a terminal can be offered instead.
     Version(Option<String>),
     /// No answer to this call in time. The server still runs, and an answer that comes
     /// later is given as an unknown message.

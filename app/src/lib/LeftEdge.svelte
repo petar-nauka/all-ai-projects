@@ -1,5 +1,6 @@
 <!--
-  The left edge of the window: every project of the program, and above them the sessions that wait.
+  The left edge of the window: every project of the program, and above them the sessions that wait
+  and the menu of the window.
   The list is the panel in project-desk/panels/projects; here is what the window owes it, its width
   and the one switch. In a narrow window it lies over the rest until a project is pressed.
 -->
@@ -11,6 +12,7 @@
   import { harness } from "./harness.svelte";
   import { colourNumber, firstLetter } from "./look.svelte";
   import { FRONT_LINE, room } from "./room.svelte";
+  import WindowMenu from "./WindowMenu.svelte";
   import { W } from "./words";
 
   const [LEAST, MOST] = [180, 420];
@@ -56,6 +58,12 @@
     foldGroup: (group, folded) => room.foldGroup(group, folded),
     save: (id) => room.save(id),
     harness: (id) => (harness.show(id), room.show(id)),
+    settings: (id) => room.toSettings(id),
+    helpers: (id) => room.toHelpers(id),
+    versions: (id) => room.toVersions(id),
+    copies: (id) => room.toCopies(id),
+    ideas: (id) => room.toIdeas(id),
+    close: (id) => room.close(id),
     goesWith: (id) => goesWith(room.projects.find((one) => one.id === id)!),
     remove: (id) => room.takeOut(id),
   };
@@ -134,6 +142,8 @@
   onkeydown={keys}
 >
   <div class="list">
+    <WindowMenu />
+    <div class="projects">
     <ProjectsPanel {projects} folded={room.edge.folded} {...host}>
       {#snippet numbers(project)}<ProjectNumbers {project} />{/snippet}
       {#snippet groupNumbers(_group, projects)}<ProjectNumbers projects={projects.map((one) => one.id)} />{/snippet}
@@ -141,6 +151,7 @@
         {#if room.edge.waiting}<WaitingSessions {chipOf} go={room.go} open={room.edge.worksOpen} setOpen={(worksOpen) => room.keepEdge({ worksOpen })} />{/if}
       {/snippet}
     </ProjectsPanel>
+    </div>
   </div>
   <footer>
     <button
@@ -199,12 +210,18 @@
     --f-control-on-ink: var(--on-chosen);
   }
   .list {
+    display: flex;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
     overflow: var(--f-edge-clip);
     border-radius: var(--f-edge-list-corner);
     corner-shape: var(--f-curve);
     background: var(--f-edge-list-ground);
+  }
+  .projects {
+    flex: 1;
+    min-height: 0;
   }
   footer {
     display: flex;

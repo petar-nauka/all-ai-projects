@@ -1,9 +1,10 @@
 //! What the window shows: the question, a use that goes on, and the news of the rest. The words are
 //! ready, in the language in which the program speaks at that moment.
-use crate::command::{Command, Piece, pieces};
+use crate::command::{Command, Piece, pieces, readable};
 use crate::mcp::{McpServer, McpWay};
 use crate::record::{How, Wanted};
 use crate::refusal::Refusal;
+use desk_secrets::Entry;
 use desk_words::{name, say, text};
 use serde::Serialize;
 use std::path::Path;
@@ -86,6 +87,11 @@ pub enum News {
     },
     /// Something was not given, and he should know. The newest for a session is enough.
     Refused {
+        session: String,
+        words: String,
+    },
+    /// It got the names in a `.env`, and no value. Of each file it is said once in a run.
+    Named {
         session: String,
         words: String,
     },
@@ -232,6 +238,46 @@ pub(crate) fn warnings(command: &Command, many: bool) -> Vec<String> {
         )
         .into()
     });
+    all
+}
+
+/// A line when the command names another place than he wrote beside the secret. It is a help and no lock: a
+/// command can hide where it goes. Nothing when one of the secrets has no address, for the place can be its.
+pub(crate) fn elsewhere(command: &Command, entries: &[Entry]) -> Option<String> {
+    let own: Vec<_> =
+        entries.iter().map(|one| places(&one.address).into_iter().next()).collect::<Option<_>>()?;
+    let words: Vec<String> = command.words().skip(1).collect();
+    let named = words.iter().filter(|word| word.contains("://")).flat_map(|word| places(word));
+    let other = named.into_iter().find(|place| !own.contains(place))?;
+    let (other, own) = (readable(&other), readable(&own.join(", ")));
+    Some(say!(
+        "Командата сочи към {other}, а при тайната е записан адрес {own}.",
+        "The command names {other}, and the address beside the secret is {own}."
+    ))
+}
+
+/// The servers in a text, in small letters and with the port where it is not the usual one. A text with no `://`
+/// is taken for an address whole.
+fn places(text: &str) -> Vec<String> {
+    let mut all = Vec::new();
+    let mut add = |scheme: &str, rest: &str| {
+        let ends = |c: char| c.is_whitespace() || "/?#\\\"'`<>|;,)}".contains(c);
+        let place = rest.split(ends).next().unwrap_or_default();
+        let place = place.rsplit('@').next().unwrap_or_default().to_lowercase();
+        let usual = if scheme.ends_with("http") { ":80" } else { ":443" };
+        let place = place.strip_suffix(usual).unwrap_or(&place).trim_end_matches('.');
+        if !place.is_empty() {
+            all.push(place.to_owned());
+        }
+    };
+    if !text.contains("://") {
+        add("", text.trim());
+        return all;
+    }
+    let parts: Vec<&str> = text.split("://").collect();
+    for pair in parts.windows(2) {
+        add(&pair[0].to_lowercase(), pair[1]);
+    }
     all
 }
 
@@ -394,6 +440,24 @@ mod tests {
         assert_eq!(changed(None), "не се знае кога е променен");
         let later = SystemTime::now() + Duration::from_secs(9000);
         assert_eq!(changed(Some(later)), "променен преди по-малко от минута");
+    }
+
+    #[test]
+    fn a_place_is_the_server_to_which_an_address_leads() {
+        for (text, place) in [
+            ("https://N8N.example.com/api/v1?limit=1", "n8n.example.com"),
+            ("n8n.example.com", "n8n.example.com"),
+            ("https://n8n.example.com:443", "n8n.example.com"),
+            ("http://localhost:5678/", "localhost:5678"),
+            ("http://localhost:80/x", "localhost"),
+            ("https://n8n.example.com@other.example/x", "other.example"),
+            ("--url=https://other.example?a=n8n.example.com", "other.example"),
+            ("fetch('https://other.example')", "other.example"),
+        ] {
+            assert_eq!(places(text), [place], "{text}");
+        }
+        assert_eq!(places("https://a.example https://b.example/"), ["a.example", "b.example"]);
+        assert!(places("").is_empty() && places("https:///x").is_empty());
     }
 
     #[test]

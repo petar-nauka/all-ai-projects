@@ -3,7 +3,9 @@
 // writes down the names of its variables, and of a key never the value.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
 import { join } from "node:path";
+import { tellsLists } from "./made-up-cloud.mjs";
 import { began, built, check, family, open, place, prepare, screen, sleep, standing, text, trial } from "./window.mjs";
 
 const q = JSON.stringify;
@@ -22,7 +24,12 @@ const filesIn = (at) => readdirSync(at, { withFileTypes: true }).flatMap((e) => 
 const shapes = [KEY, SECOND_KEY].flatMap((v) => [Buffer.from(v), Buffer.from(v, "utf16le"), Buffer.from(Buffer.from(v).toString("base64").slice(0, -4))]);
 
 /** A paid press, past the page. */
-const PAY = (id) => `window.__TAURI_INTERNALS__.invoke("pay_for_start",{id:${id},versionIsFine:false}).then(()=>"pressed",String)`;
+const PAY = (id) => `window.__TAURI_INTERNALS__.invoke("pay_for_start",{id:${id},versionIsFine:false,service:"ollama",model:"glm-5.3-flash"}).then(()=>"pressed",String)`;
+
+/** Its lists alone: no model is played here, and Claude Code is a stand-in that asks nobody. */
+const told = [];
+const cloud = createServer((request, answer) => void (tellsLists(request, answer, KEY, told) || answer.writeHead(404).end()));
+await new Promise((r) => cloud.listen(0, "127.0.0.1", r));
 
 await trial(async () => {
   const [data, folders, programs] = ["данни", "Моите проекти", "програми"].map((n) => join(place, n));
@@ -33,7 +40,7 @@ await trial(async () => {
   const home = (account) => join(data, "profiles", account);
   const nameOfPath = Object.keys(process.env).find((k) => k.toUpperCase() === "PATH");
   // A key and an address that the user has for something else: none of them may reach a session.
-  const start = () => open(data, { [nameOfPath]: `${programs};${process.env.SystemRoot}\\System32`, ANTHROPIC_API_KEY: "made-up", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" });
+  const start = () => open(data, { [nameOfPath]: `${programs};${process.env.SystemRoot}\\System32`, PROJECT_DESK_MODEL_PORTS: `ollama-cloud=${cloud.address().port}`, ANTHROPIC_API_KEY: "made-up", ANTHROPIC_BASE_URL: "http://127.0.0.1:9" });
   let w;
   const words = async (selector) => (await w.js(text(selector)))?.replace(/\s+/g, " ").trim();
   const has = (selector) => w.js(`!!document.querySelector(${q(selector)})`);
@@ -43,8 +50,6 @@ await trial(async () => {
     await w.until(`document.querySelector(${q(selector)})?.disabled===false`);
     await w.click(selector);
   };
-  const pick = (selector, part) =>
-    w.js(`(()=>{const s=document.querySelector(${q(selector)});s.selectedIndex=[...s.options].findIndex(o=>o.text.includes(${q(part)}));s.dispatchEvent(new Event("change",{bubbles:true}));return s.selectedIndex})()`);
   const agents = () => family(w.pid).filter((p) => /^(codex|claude|desk-claude-.*)\.exe$/i.test(p.name));
   const refused = async (what, why, part) => {
     await appears(`${HELD}[data-why=${why}]`);
@@ -53,7 +58,7 @@ await trial(async () => {
   };
   const toAccounts = async () => {
     await w.click("#tab-overview");
-    if (await has("#accounts")) await w.click("#accounts");
+    await w.page("#accounts");
     await appears("[data-what=accounts]");
   };
   /** The tick of the account in „Настройки“ of the first project is turned over. */
@@ -61,19 +66,22 @@ await trial(async () => {
     await w.click("#tab-overview");
     if (!(await has("[data-project='1']"))) await w.click("[data-control=quiet]");
     await press(`[data-project="1"] [data-do=change]`);
-    await w.click(`[data-project="1"] input[name=allowed][value="${id}"]`);
+    await w.click(`[data-project="1"] input[name=place][value="ollama-cloud"]`);
     await press(`[data-project="1"] form button[type=submit]`);
     await goes(`[data-project="1"] form`);
   };
   const toProject = (n) => w.click(`[data-tab="${n}"] .name`);
-  const secret = async (name, value) => {
-    await press(".secrets [data-do=add]");
-    await w.click("dialog [data-field=name]");
-    await w.type(name);
-    await w.click("dialog [data-field=value]");
-    await w.type(value);
-    await press("dialog [data-do=act]");
-    await goes("dialog");
+  /** „Друг модел“ in the open new session, through Claude Code. OpenCode is not on this computer, so the way to
+   * the other program stands in sight and not under „Още“. */
+  const inClaude = async () => {
+    await w.click("input[name=program][value=opencode]");
+    await appears("[data-what=chosen][data-chosen='glm-5.3-flash']");
+    await press("[data-do=other-program]");
+    // It stands under „Още“: what is folded has no text of its own to read.
+    await w.until(`(d=>d&&(d.open=true)&&d.querySelector("[data-what=works-through]")?.textContent.includes("Claude Code"))(document.querySelector("[data-what=more]"))`).catch(async (e) => {
+      await w.picture("where-it-stopped");
+      throw e;
+    });
   };
   // The text of the start before can still be there: the session has to be started too.
   const works = () => w.until(`${began} && ${standing(1)}.startsWith("пусната") && ${screen}.some(r=>r.startsWith("[updates off"))`);
@@ -87,55 +95,39 @@ await trial(async () => {
   w = await start();
   await w.size(1500, 900);
 
-  console.log("The key in „Тайни“, and the account in „Акаунти“");
-  await toAccounts();
-  await press("[data-do=add-account]");
-  await w.click("input[name=client][value=other-model]");
-  check("no key yet: nothing can be added, and it says where a key goes", [await w.js(`document.querySelector("[data-do=add-yes]").disabled`), (await words("[data-what=price]")).includes("Тук ключ не се пише и не се показва.")], [true, true]);
-  check("there is no tick for all projects", await has("input[name=everywhere]"), false);
-  check("there is no field in which a key could be written", await w.js(`document.querySelectorAll("[data-what=new-account] input[type=password], [data-what=new-account] textarea").length`), 0);
-  await w.picture("1-no-key");
-  await press("[data-do=to-secrets]");
-  await appears(".secrets");
-  await secret("Ollama, пробен", KEY);
-  await toAccounts();
-  await press("[data-do=add-account]");
-  await w.click("input[name=client][value=other-model]");
-  check("the name of the key is offered", (await pick("select[name=key]", "Ollama, пробен")) > 0);
-  check("the price stands beside the model", (await words("[data-what=price]")).includes("0,15 $ / 0,50 $"));
-  await w.picture("2-form");
-  await w.picture("2-form-dark", true);
-  await press("[data-do=add-yes]");
-  await w.until(`[...document.querySelectorAll("[data-account-of]")].length===5`);
-  const id = await w.js(`[...document.querySelectorAll("[data-account-of]")].map(s=>s.dataset.accountOf).find(i=>!["claude-personal","claude-work","codex-personal","codex-work"].includes(i))`);
-  const card = `[data-account-of="${id}"]`;
-  check("its card: the model, its price and the name of the key", [await words(`${card} [data-what=model]`), await words(`${card} [data-what=key]`)], ["glm-5.3-flash, 0,15 $ / 0,50 $", "Ollama, пробен"]);
-  await w.picture("3-account");
-  writeFileSync(join(home(id), "stand-in.txt"), "started commands remembers");
-
-  console.log("In no project until it is ticked");
+  console.log("The key in „Други модели“, and a session through Claude Code");
   await toProject(1);
   await w.make("claude-personal", "terminal"); // 1
-  await w.click("input[name=program][value=other-model]");
-  await sleep(500);
-  check("the third choice does not move the session to it", await w.js(`document.querySelector("input[name=program]:checked").value`), "claude-code");
-  await w.picture("4-not-allowed");
+  await w.click("input[name=program][value=opencode]");
+  await appears("[data-place=ollama-cloud] [data-do=connect]");
+  await w.click("[data-place=ollama-cloud] [data-field=key]");
+  await w.type(KEY);
+  await press("[data-place=ollama-cloud] [data-do=connect]");
+  await appears("[data-what=models]");
+  await inClaude();
+  const id = await w.js(`window.__TAURI_INTERNALS__.invoke("model_places").then(all=>all.find(p=>p.id==="ollama-cloud").accounts.find(a=>a.startsWith("claude")))`);
+  const card = `[data-account-of="${id}"]`;
+  check("the program is under „Още“, and the choice above stays „Друг модел“", [await w.js(`document.querySelector("input[name=program]:checked").value`), (await words("[data-what=works-through]")).includes("Claude Code")], ["opencode", true]);
+  await toAccounts();
+  check("its card: the model, its price and the name of the key", [await words(`${card} [data-what=model]`), await words(`${card} [data-what=key]`)], ["glm-5.3-flash, 0,15 $ / 0,50 $", "Ollama"]);
+  await w.picture("3-account");
+  writeFileSync(join(home(id), "stand-in.txt"), "started commands remembers");
   await w.click("#tab-overview");
   if (!(await has("[data-project='1']"))) await w.click("[data-control=quiet]");
   await press(`[data-project="1"] [data-do=change]`);
-  check("no project has it by itself", await w.js(`document.querySelector("[data-project='1'] input[name=allowed][value='${id}']").checked`), false);
-  await w.click(`[data-project="1"] input[name=allowed][value="${id}"]`);
+  check("every project has it by itself", await w.js(`document.querySelector("[data-project='1'] input[name=place][value='ollama-cloud']").checked`), true);
   await press(`[data-project="1"] form button[type=submit]`);
   await goes(`[data-project="1"] form`);
 
   console.log("The start");
   await toProject(1);
   await w.choose(1);
-  await w.click("input[name=program][value=other-model]");
-  await appears("[data-what=other-model-card]");
-  const all = await words("[data-what=other-model-card]");
-  check("before the first message: where the text goes, who pays, who approves", ["При Ollama, не при Anthropic", "0,15 $ за милион", "Кой разрешава Ти", "не може да им пише"].filter((one) => !all.includes(one)), []);
-  check("the button says that it is paid", await words(START), "Пусни с Ollama, плаща се");
+  await appears(START);
+  await w.js(`document.querySelector("[data-what=more]").open=true`);
+  const all = await words("[data-what=more]");
+  check("before the first message: where the text goes, who approves", ["При Ollama, не при Anthropic", "Кой разрешава Ти", "не може да им пише"].filter((one) => !all.includes(one)), []);
+  check("who is paid stands over the button", await words("[data-what=pays-how]"), "Плаща се от сметката ти в Ollama.");
+  check("the button", await words(START), "Пусни");
   await w.picture("5-before-start");
   await w.picture("5-before-start-dark", true);
   await w.js(`document.querySelector("article details:not([data-what])")?.setAttribute("open","")`);
@@ -154,7 +146,8 @@ await trial(async () => {
     await appears(`.sessions-row [data-session="1"] [data-mark][data-class=${mark}]`);
   }
   // The page asks for it on its own, a moment after the mark.
-  await appears("[data-what=answers]");
+  // For a moment it is not there again, when the page has read the accounts anew.
+  await w.until(`document.querySelector("[data-what=pays]")?.innerText.includes("Модел: ")`);
   check("after an answer it says which model was asked and through whom", await words("[data-what=pays]"), "Модел: glm-5.3-flash, през Ollama плаща се текстът отива при ollama.com Виж разхода ↗");
   check("the model is told in one line who it is", (await rows()).join("").includes("--append-system-prompt"));
   await w.picture("6-answers");
@@ -167,7 +160,7 @@ await trial(async () => {
   await press("[data-what=several] [data-do=cancel]");
   await toProject(1);
   await end(1);
-  check("each start waits for a press of its own", (await words(START)).endsWith("с Ollama, плаща се"));
+  check("each start waits for a press of its own", await words(START), "Продължи");
   await press(START);
   await w.until(`${began} && ${screen}.some(r=>r.includes("--resume"))`);
   check("and that one press is enough: it goes on with its conversation", await has(HELD), false);
@@ -223,9 +216,8 @@ await trial(async () => {
 
   console.log("As a conversation");
   await w.click("[data-new=claude-code]");
-  await appears("input[name=program][value=other-model]");
-  await w.click("input[name=program][value=other-model]"); // 2
-  await appears("[data-what=other-model-card]");
+  await appears("input[name=program][value=opencode]"); // 2
+  await inClaude();
   await w.click("article input[name=way][value=conversation]");
   await sleep(500);
   await press(START);
@@ -242,7 +234,7 @@ await trial(async () => {
   check("the address is that of the service, and not the one of the user", how.variables.find(([n]) => n === "ANTHROPIC_BASE_URL")?.[1], "https://ollama.com");
   const given = how.arguments.filter((a) => a === "--settings").length;
   const settings = JSON.parse(how.arguments[how.arguments.indexOf("--settings") + 1]);
-  check("the settings stand once, with the rules for it", [given, settings.crossSessionInbound, ["Bash(claude *)", "SendMessage", "ListAgents"].every((rule) => settings.permissions.deny.includes(rule)), settings.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB], [1, "refuse", true, "1"]);
+  check("the settings stand once, with the rules for it", [given, settings.crossSessionInbound, ["Bash(claude *)", "SendMessage", "ListAgents", "Read(//**/*.env)"].every((rule) => settings.permissions.deny.includes(rule)) && settings.permissions.ask.includes("Read(//**/*.pem)"), settings.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB], [1, "refuse", true, "1"]);
   await w.click(".panel .write textarea");
   await w.type("Първи въпрос");
   await w.key("Enter", "Enter", 13);
@@ -294,7 +286,7 @@ await trial(async () => {
   await w.picture("10-both-english");
   await speak("bg");
   await again();
-  check("nothing starts by itself, and both buttons say that they are paid", [agents().length, await words(GO), await words(FRESH)], [0, "Продължи с Ollama, плаща се", "Нов разговор с Ollama, плаща се"]);
+  check("nothing starts by itself, and both buttons say that they are paid", [agents().length, await words(GO), await words(FRESH)], [0, "Продължи", "Нов разговор"]);
   await w.picture("11-after-closing");
   // Past the page, by the way of the real start: a press, a start that the project refuses, the tick is back,
   // and a start for which nobody has pressed.
@@ -361,7 +353,7 @@ await trial(async () => {
   await toProject(1);
   await w.choose(1);
   await goes(HELD);
-  check("with the tick back it can be started again", (await words(START)).endsWith("с Ollama, плаща се"));
+  check("with the tick back it can be started again", await words(START), "Продължи");
 
   console.log("In the nine looks");
   const opened = `document.querySelector("#look-choice")?.matches(":popover-open")`;
@@ -373,16 +365,15 @@ await trial(async () => {
     await sleep(150);
   };
   await w.click("[data-new=claude-code]"); // 3
-  await appears("input[name=program][value=other-model]");
-  await w.click("input[name=program][value=other-model]");
-  await appears("[data-what=other-model-card]");
+  await appears("input[name=program][value=opencode]");
+  await inClaude();
   for (const theme of ["light", "dark"]) {
     await look("theme", theme);
     for (const colours of LOOKS) {
       await look("colours", colours);
       await w.key("Escape", "Escape", 27);
       await w.until(`!${opened}`);
-      check(`${colours}, ${theme}: nothing is cut`, await w.js(`[...document.querySelectorAll("article button, article [data-what=other-model-card]")].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText.slice(0,40))`), []);
+      check(`${colours}, ${theme}: nothing is cut`, await w.js(`[...document.querySelectorAll("article button, article [data-what=more]")].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText.slice(0,40))`), []);
       await w.picture(`look-${colours}-${theme}`);
     }
   }

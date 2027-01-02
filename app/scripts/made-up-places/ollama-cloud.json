@@ -1,0 +1,73 @@
+{
+  "about": "One entry of each list of ollama.com, read on 2027-01-01 by project-code-76; the long text is left out.",
+  "tag": {
+    "name": "glm-5.3",
+    "model": "glm-5.3",
+    "modified_at": "2026-08-28T08:00:00-07:00",
+    "size": 755433728000,
+    "digest": "632dfda18c6d",
+    "details": {
+      "parent_model": "",
+      "format": "",
+      "family": "",
+      "families": null,
+      "parameter_size": "",
+      "quantization_level": ""
+    },
+    "capabilities": [
+      "completion",
+      "thinking",
+      "tools"
+    ]
+  },
+  "data": {
+    "id": "glm-5.2",
+    "object": "model",
+    "created": 1781622000,
+    "owned_by": "ollama"
+  },
+  "model": {
+    "slug": "beam",
+    "display_name": "beam",
+    "default_reasoning_level": "max",
+    "supported_reasoning_levels": [
+      {
+        "effort": "low",
+        "description": "low reasoning effort"
+      },
+      {
+        "effort": "medium",
+        "description": "medium reasoning effort"
+      },
+      {
+        "effort": "high",
+        "description": "high reasoning effort"
+      },
+      {
+        "effort": "xhigh",
+        "description": "xhigh reasoning effort"
+      },
+      {
+        "effort": "max",
+        "description": "max reasoning effort"
+      }
+    ],
+    "shell_type": "unified_exec",
+    "visibility": "list",
+    "supported_in_api": true,
+    "priority": 0,
+    "base_instructions": "left out here",
+    "supports_reasoning_summary_parameter": false,
+    "support_verbosity": false,
+    "truncation_policy": {
+      "mode": "tokens",
+      "limit": 10000
+    },
+    "context_window": 1048576,
+    "max_context_window": 1048576,
+    "experimental_supported_tools": [],
+    "input_modalities": [
+      "text"
+    ]
+  }
+}

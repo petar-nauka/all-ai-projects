@@ -1,5 +1,7 @@
 //! The file of the secrets, with made-up values in folders of the test.
-use desk_secrets::{Change, For, Hidden, LONGEST_NAME, LONGEST_VALUE, Project, SecretError, Store};
+use desk_secrets::{
+    Change, For, Hidden, LONGEST_NAME, LONGEST_NOTE, LONGEST_VALUE, Project, SecretError, Store,
+};
 use std::fs;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
@@ -314,4 +316,64 @@ fn many_write_at_once_and_none_is_lost() {
     assert_eq!(list.len(), 40);
     let numbers: std::collections::BTreeSet<_> = list.iter().map(|e| e.number).collect();
     assert_eq!(numbers.len(), 40);
+}
+
+#[test]
+fn a_note_is_kept_beside_the_value_and_told() {
+    let (folder, store) = begun();
+    let note = "заглавка X-N8N-API-KEY";
+    let one = store
+        .add_told("n8n", (" https://n8n.example.com ", note), &hidden(VALUE), For::All, false)
+        .unwrap();
+    let two = store.add("Без", &hidden(VALUE), vec![], false).unwrap();
+    let store = Store::at(folder.path());
+    let notes = || store.list().unwrap().into_iter().map(|e| e.note).collect::<Vec<_>>();
+    assert_eq!(notes(), [note, ""]);
+    assert_eq!(store.list().unwrap()[0].address, "https://n8n.example.com");
+
+    let renamed = Change { name: Some("Друго".into()), ..Change::default() };
+    assert_eq!(store.change(one, renamed).unwrap().note, note, "it stays when it is not named");
+    let other = Change { note: Some("друга".into()), ..Change::default() };
+    assert_eq!(store.change(two, other).unwrap().note, "друга");
+    let none = Change { note: Some(String::new()), ..Change::default() };
+    store.change(one, none).unwrap();
+    assert_eq!(notes(), ["", "друга"]);
+    let moved = Change { address: Some("https://new.example.com".into()), ..Change::default() };
+    assert_eq!(store.change(one, moved).unwrap().address, "https://new.example.com");
+    assert_eq!(store.value(one).unwrap().expose(), VALUE);
+}
+
+#[test]
+fn a_note_that_cannot_be_told_changes_nothing() {
+    let (folder, store) = begun();
+    let one = store.add("Магазин", &hidden(VALUE), vec![], false).unwrap();
+    let before = fs::read(file(&folder)).unwrap();
+    let note = |note: &str| {
+        store.change(one, Change { note: Some(note.into()), ..Change::default() }).unwrap_err()
+    };
+    assert!(matches!(note("two\nlines"), SecretError::BadNote));
+    assert!(matches!(note(&"я".repeat(LONGEST_NOTE + 1)), SecretError::LongNote));
+    let address = Change { address: Some(format!("https://x/?key={VALUE}")), ..Change::default() };
+    assert!(matches!(store.change(one, address).unwrap_err(), SecretError::ValueInNote));
+    // He has pasted the key into the wrong field.
+    assert!(matches!(note(&format!("ключ {VALUE}")), SecretError::ValueInNote));
+    let new = store.add_told("Нов", (VALUE, ""), &hidden(VALUE), vec![], false).unwrap_err();
+    assert!(matches!(new, SecretError::ValueInNote));
+    let named = store.add(VALUE, &hidden(VALUE), vec![], false).unwrap_err();
+    assert!(matches!(named, SecretError::ValueInNote));
+    let named = Change { name: Some(format!("К {VALUE}")), ..Change::default() };
+    assert!(matches!(store.change(one, named).unwrap_err(), SecretError::ValueInNote));
+    assert_eq!(fs::read(file(&folder)).unwrap(), before);
+
+    // As it stands in an address. What only looks so is left as it is.
+    let by_percent = ("https://x/?100%&key=ab%2bcd%2Fef%3D%3D", "");
+    let new = store.add_told("Нов", by_percent, &hidden("ab+cd/ef=="), vec![], false).unwrap_err();
+    assert!(matches!(new, SecretError::ValueInNote));
+
+    // And a value that stands in the note already.
+    let note = Change { note: Some("виж example-new-not-real".into()), ..Change::default() };
+    store.change(one, note).unwrap();
+    let value = Change { value: Some(hidden("example-new-not-real")), ..Change::default() };
+    assert!(matches!(store.change(one, value).unwrap_err(), SecretError::ValueInNote));
+    assert_eq!(store.value(one).unwrap().expose(), VALUE);
 }

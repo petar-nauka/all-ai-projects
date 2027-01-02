@@ -28,6 +28,8 @@ export interface Shown {
   /** It rests in its panel, and only the panel can go on with it. */
   readonly inPanel: boolean;
   readonly above: Panel;
+  /** The press is for the conversation from before: without it nothing starts. */
+  readonly onlyReturns?: boolean;
 }
 
 /** What was found out before a start. `folder`: the problem may be the folder. */
@@ -116,7 +118,8 @@ export async function begin(view: Shown, from: From, fine: boolean, room: Asks, 
   try {
     const found = await asked.answer.catch((e: unknown): Found => ({ go: false, problem: String(e) }));
     // The session may have been closed meanwhile, and nobody sees what starts then.
-    const go = found.go && holds() && room.isHere(one.project, id) && hasPlace(from, one, own);
+    const anew = one.onlyReturns && one.inPanel && one.above.rests !== "returns";
+    const go = found.go && holds() && room.isHere(one.project, id) && hasPlace(from, one, own) && !anew;
     if (go && from !== "panel") {
       if (!one.asTalk) room.start(id);
       else if (!one.inPanel) room.pressTalk(id);

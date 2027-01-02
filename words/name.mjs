@@ -20,10 +20,10 @@ export const PLACES = [
   ["app/src-tauri/tauri.conf.json", '"publisher": "', '"'],
   ["app/src-tauri/tauri.installer.conf.json", '"publisher": "', '"'],
   ["app/index.html", "<title>", "</title>"],
-  ["portable/back-to-051.cmd", "$NAME = '", "'"],
+  ["portable/back-to-061.cmd", "$NAME = '", "'"],
 ];
 
-/** The text before the name, the name, and the text after it. The public copy of the source has no way back to 0.5.1. */
+/** The text before the name, the name, and the text after it. The public copy of the source has no way back to the version before. */
 function parts(root, [file, before, after]) {
   let text;
   try {

@@ -22,7 +22,7 @@ pub struct Count {
     pub running: u32,
     /// The most that these can cost. After a sudden end nobody knows more of them.
     pub running_at_most: u64,
-    /// Those that the service counted.
+    /// Those that the service counted. Without a price the tokens are known and the cost is not.
     pub counted: u32,
     pub into: u64,
     pub out: u64,
@@ -57,7 +57,7 @@ impl Count {
     }
 
     /// `at_most` is what [`Count::begin`] was given.
-    pub fn end(&mut self, how: Ended, price: Price, at_most: u64) {
+    pub fn end(&mut self, how: Ended, price: Option<Price>, at_most: u64) {
         self.running = self.running.saturating_sub(1);
         self.running_at_most = self.running_at_most.saturating_sub(at_most);
         match how {
@@ -65,7 +65,7 @@ impl Count {
                 self.counted += 1;
                 self.into += into;
                 self.out += out;
-                self.cost = self.cost.saturating_add(price.of(into, out));
+                self.cost = self.cost.saturating_add(price.map_or(0, |price| price.of(into, out)));
             }
             Ended::Unknown => {
                 self.unknown += 1;

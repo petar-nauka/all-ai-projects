@@ -60,12 +60,20 @@ fn every_event_of_the_strip_gives_its_mark_and_one_notice() {
     let question = || room.page.see(|p| p.rows.get("s1").and_then(|row| row.question.clone()));
     assert_eq!(question().as_deref(), Some("Да изпълня ли „npm test“?"));
 
+    // What can be answered on the row goes with its question, and with nothing else.
+    let answer = || room.page.see(|p| p.rows.get("s1").and_then(|row| row.answer.clone()));
+    assert_eq!(answer(), None);
+    room.desk.set_answer(1, Some(serde_json::json!({ "who": "Codex" })));
+    room.settled();
+    assert_eq!(answer().unwrap()["who"], "Codex");
+
     // Answered: the notice is no longer true, and the question belongs to what is over.
     room.claude(1, Claude::Works);
     assert_eq!(room.words(1), "Работи");
     room.claude(1, permission());
     room.settled();
     assert_eq!(question(), None);
+    assert_eq!(answer(), None);
     room.claude(1, failed());
     assert_eq!(room.words(1), "Грешка: лимитът е достигнат");
     room.claude(2, Claude::Works);
@@ -110,7 +118,9 @@ fn never_started_and_stopped_reach_the_page_apart_from_the_rest() {
     room.claude(1, Claude::Works);
     room.claude(1, Claude::Over { how: desk_claude_state::End::Interrupted, background: 0 });
     assert_eq!(look(1), ("Спряна от теб".into(), Look::Stopped));
+    assert!(room.desk.broke_off(1) && !room.desk.rests(1) && !room.desk.broke_off(2));
     room.claude(1, done());
+    assert!(!room.desk.broke_off(1));
     assert_eq!(look(1), ("Готово".into(), Look::Over));
     assert_eq!(look(2), ("Не е пускана".into(), Look::NotStarted));
     room.desk.set_running([1]);
@@ -457,10 +467,12 @@ fn a_task_has_its_own_row_and_goes_when_forgotten() {
     // Its session asks about something else: that is not the question of this task.
     room.claude(8, permission());
     room.desk.set_question(8, Some("Да изпълня ли „npm test“?".into()));
+    room.desk.set_answer(8, Some(serde_json::json!({})));
     room.settled();
     room.page.see(|p| {
         assert_eq!(p.order, ["s8", "t7"]);
         assert!(p.rows["s8"].question.is_some() && p.rows["t7"].question.is_none());
+        assert!(p.rows["s8"].answer.is_some() && p.rows["t7"].answer.is_none());
     });
     room.claude(8, Claude::Ready);
     room.desk.forget_task(7);

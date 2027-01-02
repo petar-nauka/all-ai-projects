@@ -1,5 +1,6 @@
 //! What is asked, as far as the relay has to understand it.
 
+use crate::relay::Service;
 use serde_json::Value;
 use serde_json::value::{RawValue, to_raw_value};
 use std::collections::BTreeMap;
@@ -27,7 +28,7 @@ const PASSED: [&str; 16] = [
 
 /// The request as it goes on, or `None` when it is not one that may. Everything inside stays letter by
 /// letter as it was; only the names that the relay sets itself are changed.
-pub fn bounded(body: &[u8], model: &str, most: u32) -> Option<Vec<u8>> {
+pub fn bounded(body: &[u8], model: &str, most: u32, service: &Service) -> Option<Vec<u8>> {
     let mut asked: BTreeMap<String, Box<RawValue>> = serde_json::from_slice(body).ok()?;
     asked.retain(|name, _| PASSED.contains(&&**name));
     let read = |name: &str| {
@@ -42,14 +43,16 @@ pub fn bounded(body: &[u8], model: &str, most: u32) -> Option<Vec<u8>> {
     }
     let wanted = ["max_completion_tokens", "max_tokens"].into_iter().filter_map(read);
     let most = wanted.filter_map(|n| n.as_u64()).filter(|n| *n > 0).fold(most.into(), u64::min);
-    // Both names are known to the service, by its source of 0.40.26 the first counts more.
+    // Both names are known to Ollama, by its source of 0.40.26 the first counts more. Another service can
+    // refuse a request with two.
+    asked.remove("max_completion_tokens");
     let set = [
-        ("max_completion_tokens", most.into()),
-        ("max_tokens", most.into()),
-        ("stream", true.into()),
-        ("stream_options", serde_json::json!({ "include_usage": true })),
+        service.both_limits.then(|| ("max_completion_tokens", most.into())),
+        Some(("max_tokens", most.into())),
+        Some(("stream", true.into())),
+        Some(("stream_options", serde_json::json!({ "include_usage": true }))),
     ];
-    for (name, value) in set {
+    for (name, value) in set.into_iter().flatten().chain(service.also.iter().cloned()) {
         asked.insert(name.into(), to_raw_value::<Value>(&value).ok()?);
     }
     serde_json::to_vec(&asked).ok()
@@ -58,10 +61,39 @@ pub fn bounded(body: &[u8], model: &str, most: u32) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::relay::Goal;
+    use desk_web::Server;
 
     fn passed(body: &str) -> Option<Value> {
-        let body = bounded(body.as_bytes(), "ours", 1000)?;
+        passed_to(&ollama(), body)
+    }
+
+    fn ollama() -> Service {
+        Service::new("Ollama", Goal::Known(Server::Here(1), String::new()))
+    }
+
+    fn passed_to(service: &Service, body: &str) -> Option<Value> {
+        let body = bounded(body.as_bytes(), "ours", 1000, service)?;
         serde_json::from_slice(&body).ok()
+    }
+
+    /// What the place has to hold to is set here, whatever the program says of it.
+    #[test]
+    fn what_is_set_for_a_place_goes_in_every_request_and_replaces_what_was_asked() {
+        let deny = serde_json::json!({ "data_collection": "deny" });
+        let service = Service {
+            both_limits: false,
+            also: vec![("provider", deny.clone())],
+            ..Service::new("OpenRouter", Goal::Known(Server::Here(1), String::new()))
+        };
+        for more in ["", r#","provider":{"data_collection":"allow"}"#] {
+            let body =
+                format!(r#"{{"model":"ours","messages":[],"max_completion_tokens":50{more}}}"#);
+            let body = passed_to(&service, &body).unwrap();
+            assert_eq!(body["provider"], deny);
+            assert_eq!(body["max_tokens"], 50);
+            assert!(body.get("max_completion_tokens").is_none());
+        }
     }
 
     #[test]
@@ -121,7 +153,8 @@ mod tests {
     fn what_is_inside_stays_letter_by_letter() {
         let inside = r#"[{"z":1, "a":1.10, "text":"я\u0041"}]"#;
         let body = format!(r#"{{"tools":{inside},"model":"ours","messages":{inside}}}"#);
-        let body = String::from_utf8(bounded(body.as_bytes(), "ours", 9).unwrap()).unwrap();
+        let body =
+            String::from_utf8(bounded(body.as_bytes(), "ours", 9, &ollama()).unwrap()).unwrap();
         assert_eq!(body.matches(inside).count(), 2, "{body}");
     }
 }

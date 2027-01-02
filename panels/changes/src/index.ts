@@ -2,3 +2,5 @@
 import "../../../theme/controls.css";
 
 export { default as ChangesPanel } from "./ChangesPanel.svelte";
+export { ChangeNotes } from "./notes.svelte";
+export { type Note, notesFrom } from "./notes";

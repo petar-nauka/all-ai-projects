@@ -3,8 +3,8 @@
 #![cfg(windows)]
 
 use desk_opencode::{
-    Error, Event, Held, HelperState, Model, Open, OpenCode, Patience, Price, Server, Start,
-    TurnEnd, Works,
+    After, Begins, Error, Event, Goal, Held, HelperState, Model, Open, OpenCode, Patience, Price,
+    Server, Service, Start, TurnEnd, Works,
 };
 use std::net::TcpListener;
 use std::sync::mpsc::Receiver;
@@ -36,15 +36,23 @@ impl Place {
             variables: vec![("SystemRoot".into(), r"C:\Windows".into())],
             model: Model {
                 id: "made-up".into(),
-                price: Price { input: 1, output: 1 },
+                price: Some(Price { input: 1, output: 1 }),
                 context: 1000,
                 output: 100,
             },
-            to: Server::Here(self.service.local_addr().unwrap().port()),
-            key: "sk-made-up-KEY-333\r\n".into(),
+            to: Service::new(
+                "Ollama",
+                Goal::Known(
+                    Server::Here(self.service.local_addr().unwrap().port()),
+                    "/v1/chat/completions".into(),
+                ),
+            ),
+            servers: serde_json::Map::new(),
+            key: Some("sk-made-up-KEY-333\r\n".into()),
             answer: Patience { step: LONG, all: LONG },
             patience: LONG,
-            begun: None,
+            before: None,
+            search: None,
         }
     }
 }
@@ -167,6 +175,18 @@ fn a_permission_waits_for_a_person_and_is_answered_once() {
         assert!(all.contains(&Event::PermissionGone(asked.id)));
         assert_eq!(all.last(), Some(&Event::TurnEnded(end)));
     }
+}
+
+/// With ours it asks nothing: that was seen on the real one, which alone has the ripgrep.
+#[test]
+fn a_search_in_the_project_asks_as_long_as_our_own_program_for_it_is_not_there() {
+    let place = Place::new();
+    let (talk, events) = open(&place);
+    talk.send("search").unwrap();
+    let all = until(&events, |e| matches!(e, Event::Permission(_)));
+    let Some(Event::Permission(asked)) = all.last() else { unreachable!() };
+    talk.answer(asked.id, false).unwrap();
+    assert_eq!(until(&events, ended).last(), Some(&Event::TurnEnded(TurnEnd::Stopped)));
 }
 
 /// OpenCode does not listen here, and what it started goes on by itself.
@@ -334,6 +354,73 @@ fn it_is_started_in_an_empty_folder_and_without_the_key() {
     assert!(said.1.contains("SystemRoot=") && !said.1.contains("KEY-333"), "{}", said.1);
 }
 
+/// The caller gives the text and the variables anew before each start, also before the one after a stop.
+#[test]
+fn each_run_is_told_what_the_caller_says_just_before_it() {
+    let place = Place::new();
+    let (runs, holds) = (Arc::new(Mutex::new(0)), Arc::new(Mutex::new(vec![])));
+    let kept = Arc::clone(&holds);
+    let before = move |variables: &mut Vec<_>, searches| -> Begins {
+        let mut runs = runs.lock().unwrap();
+        *runs += 1;
+        assert!(!searches);
+        // Only those of this run: the one before left nothing.
+        assert_eq!(variables.len(), 1);
+        variables.push(("FOR_THIS_RUN".into(), format!("run {runs}").into()));
+        let kept = Arc::clone(&kept);
+        let after: After = Box::new(move |_, holds, _| {
+            kept.lock().unwrap().push(holds);
+            Box::new(())
+        });
+        // The second is shorter: nothing of the first may stay behind it.
+        let told = ["", "a long text\nin two lines", "къс"][*runs].into();
+        Begins { told, asks_itself: Box::new(|_| false), after }
+    };
+    let start = Start { before: Some(Arc::new(before)), ..place.start() };
+    let (talk, events) = OpenCode::open(start, &Open::New).unwrap();
+    talk.send("told").unwrap();
+    assert!(texts(&until(&events, ended)).ends_with("run 1: a long text\nin two lines"));
+    talk.stop();
+    talk.send("told").unwrap();
+    assert!(texts(&until(&events, ended)).ends_with("run 2: къс"));
+    // This test is in no run.
+    use std::os::windows::io::{AsHandle, BorrowedHandle};
+    let own = std::process::Command::new("cmd.exe").arg("/c").spawn().unwrap();
+    let holds = holds.lock().unwrap();
+    let is = |process: BorrowedHandle<'_>| holds.iter().map(|one| one(process)).collect::<Vec<_>>();
+    assert_eq!(is(own.as_handle()), [false, false]);
+}
+
+/// The stand-in asks for the command `dir`, in the name of a helper when it is `ask`.
+#[test]
+fn a_command_that_asks_by_itself_is_asked_for_once() {
+    for (word, asks_itself, is_asked) in
+        [("own", true, false), ("own", false, true), ("ask", true, true)]
+    {
+        let place = Place::new();
+        let before = move |_: &mut Vec<_>, _| Begins {
+            told: String::new(),
+            asks_itself: Box::new(move |line| asks_itself && line == "dir"),
+            after: Box::new(|_, _, _| Box::new(())),
+        };
+        let start = Start { before: Some(Arc::new(before)), ..place.start() };
+        let (talk, events) = OpenCode::open(start, &Open::New).unwrap();
+        talk.send(word).unwrap();
+        let of_it = |e: &Event| matches!(e, Event::Permission(_) | Event::Tool(_));
+        let all = until(&events, of_it);
+        let asked = all.iter().find_map(|event| match event {
+            Event::Permission(asked) => Some(asked.id),
+            _ => None,
+        });
+        assert_eq!(asked.is_some(), is_asked, "{word} {asks_itself}");
+        if let Some(id) = asked {
+            talk.answer(id, true).unwrap();
+        }
+        // The stand-in goes on only after a yes.
+        assert_eq!(until(&events, ended).last(), Some(&Event::TurnEnded(TurnEnd::Done)));
+    }
+}
+
 /// OpenCode runs a file `hg.cmd` of such a project without a question.
 #[test]
 fn a_project_of_mercurial_is_not_opened() {
@@ -418,12 +505,16 @@ fn each_run_is_told_with_its_processes_and_its_end() {
     let place = Place::new();
     let told = Arc::new(Mutex::new(Told::new()));
     let runs = Arc::clone(&told);
-    let begun = move |first, load| -> Box<dyn Send + Sync> {
-        let lives = Arc::new(());
-        runs.lock().unwrap().push((first, load, Arc::downgrade(&lives)));
-        Box::new(lives)
+    let before = move |_: &mut Vec<_>, _| -> Begins {
+        let runs = Arc::clone(&runs);
+        let after: After = Box::new(move |first, _, load| {
+            let lives = Arc::new(());
+            runs.lock().unwrap().push((first, load, Arc::downgrade(&lives)));
+            Box::new(lives)
+        });
+        Begins { told: String::new(), asks_itself: Box::new(|_| false), after }
     };
-    let start = Start { begun: Some(Arc::new(begun)), ..place.start() };
+    let start = Start { before: Some(Arc::new(before)), ..place.start() };
     let (talk, events) = OpenCode::open(start, &Open::New).unwrap();
     let is_there = |at: usize| told.lock().unwrap()[at].2.upgrade().is_some();
     let has = |at: usize| {
